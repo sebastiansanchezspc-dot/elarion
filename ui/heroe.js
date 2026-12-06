@@ -11,7 +11,7 @@ const HEROE = (() => {
   const ANC = { cabeza: .13, cuerpo: .33, manos: .5, pies: .8, arma: .5, espalda: .3, anillo: .55, colgante: .25,
     full: .38, cara: .17, boca: .22, cola: .6, mascota: .82, aura: .45 };
   const SRC = { tienda: 'Tienda', evento: 'Evento', mazmorra: 'Mazmorra', logro: 'Logro' };
-  const CY = '#5fe1ff';
+  const CY = '#e6c27a';
   const st = { on: false, modo: 'eq', tab: 'attr', bf: 'eq', flt: null, sel: null, op: null, res: null, enc: null, busy: false, cat: 'full', prev: null, pw: null };
   let H = null;
   const esc2 = s => typeof esc === 'function' ? esc(s) : String(s);
@@ -27,7 +27,7 @@ const HEROE = (() => {
 
   // ---------------- piezas: iconos hexagonales y fichas ----------------
   const mejor = it => { const e = S.eq[it.s]; return !e || F.poderPieza(it) > F.poderPieza(e) };
-  const corto = it => F.nombre(it).replace(/ (de|del) .*$/, '').replace(/ Astral$/, '');
+  const corto = it => it.s === 'arma' ? F.nombre(it) : F.nombre(it).replace(/ (de|del) .*$/, '').replace(/ Astral$/, '');
   const rfc = r => r >= 10 ? ' r3' : r >= 7 ? ' r2' : '';
   function hexIc(it, cls) { const E = F.ETAPAS[it.t], br = F.brilla(it);
     return `<span class="hx-ic q${it.q}${br ? ' brilla' : ''} ${cls || ''}" style="--rc:${RAR[it.q].c};--tc:${E.c}"><i class="hx-hx"></i>${F.ico(F.icono(it), E.c, br)}<b class="hx-tr">${F.ROM[it.t]}</b>${it.r ? `<b class="hx-rf${rfc(it.r)}">+${it.r}</b>` : ''}</span>` }
@@ -264,7 +264,45 @@ const HEROE = (() => {
   // ---------------- estudio 3D: pedestal holográfico, anillos, rejilla y luces ----------------
   let E3 = null, M = null, mKey = '', mTok = 0, yaw = .5, vYaw = 0, idle = 9, drag = null, zf = 1, t3 = 0;
   function tex(w, h, f, lin) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); if (!lin) t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t }
-  // anillo tipo interfaz futurista: marcas, arcos y segmentos (blanco, se tiñe con el color del material)
+  // incrustación de oro en el suelo de piedra: rosa de los vientos con volutas (blanco, se tiñe con el color del material)
+  function suelo3() {
+    return tex(1024, 1024, (g) => {
+      g.translate(512, 512); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineCap = 'round';
+      const ring = (r, w) => { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, 6.2832); g.stroke() };
+      ring(492, 5); ring(478, 1.5); ring(330, 3); ring(318, 1);
+      for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832; g.save(); g.rotate(a);  // volutas entre los anillos
+        g.lineWidth = 2.2; g.beginPath(); g.moveTo(0, -338); g.bezierCurveTo(28, -370, 60, -380, 70, -420); g.bezierCurveTo(74, -446, 50, -456, 40, -440); g.stroke();
+        g.beginPath(); g.moveTo(0, -338); g.bezierCurveTo(-28, -370, -60, -380, -70, -420); g.bezierCurveTo(-74, -446, -50, -456, -40, -440); g.stroke();
+        g.beginPath(); g.moveTo(0, -470); g.lineTo(9, -456); g.lineTo(0, -442); g.lineTo(-9, -456); g.closePath(); g.fill(); g.restore() }
+      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832, L = i % 2 ? 230 : 300; g.save(); g.rotate(a);  // puntas de la rosa
+        g.beginPath(); g.moveTo(0, -L); g.lineTo(18, -150); g.lineTo(0, -120); g.lineTo(-18, -150); g.closePath(); g.lineWidth = 2; g.stroke(); g.globalAlpha = .35; g.fill(); g.globalAlpha = 1; g.restore() }
+    });
+  }
+  // rosetón de catedral detrás del héroe: pétalos y tracería (sin marcas de interfaz)
+  function roseton() {
+    return tex(1024, 1024, (g) => {
+      g.translate(512, 512); g.strokeStyle = '#fff'; g.lineWidth = 3;
+      const ring = (r, w) => { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, 6.2832); g.stroke() };
+      ring(496, 6); ring(470, 2); ring(200, 3); ring(110, 2);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; g.save(); g.rotate(a);
+        g.lineWidth = 3; g.beginPath(); g.moveTo(0, -205); g.bezierCurveTo(90, -260, 90, -420, 0, -465); g.bezierCurveTo(-90, -420, -90, -260, 0, -205); g.stroke();
+        g.lineWidth = 1.5; g.beginPath(); g.arc(0, -330, 42, 0, 6.2832); g.stroke();
+        g.beginPath(); g.moveTo(0, -110); g.lineTo(0, -200); g.stroke(); g.restore() }
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, 500); gr.addColorStop(0, 'rgba(255,255,255,.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 470, 0, 6.2832); g.fill();
+    });
+  }
+  // losas de piedra del suelo del salón, con borde que se pierde en la penumbra
+  function losas() {
+    return tex(1024, 1024, (g, w) => {
+      g.fillStyle = '#4a443e'; g.fillRect(0, 0, w, w); let s = 7; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      g.translate(512, 512);
+      for (let k = 0; k < 7; k++) { const r0 = 60 + k * 66, n = 6 + k * 5;
+        for (let i = 0; i < n; i++) { const a0 = i / n * 6.2832 + k * .3, a1 = a0 + 6.2832 / n; const v = 58 + rn() * 22 | 0;
+          g.fillStyle = `rgb(${v + 6},${v + 2},${v - 4})`; g.beginPath(); g.arc(0, 0, r0 + 64, a0 + .006, a1 - .006); g.arc(0, 0, r0 + 2, a1 - .006, a0 + .006, true); g.closePath(); g.fill() } }
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-in';
+      const r = g.createRadialGradient(512, 512, 0, 512, 512, 512); r.addColorStop(0, '#fff'); r.addColorStop(.62, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w);
+    });
+  }
   function hudTex(seed) {
     return tex(1024, 1024, (g) => {
       let s = seed || 3; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -282,11 +320,11 @@ const HEROE = (() => {
   function estudio() {
     if (E3) return E3;
     const sc = new T.Scene(), add = (m, ...p) => { m.position.set(...p); sc.add(m); return m };
-    sc.background = tex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#050a18'); gr.addColorStop(.5, '#0d1a33'); gr.addColorStop(.72, '#0a1328'); gr.addColorStop(1, '#03050b'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
+    sc.background = tex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b0a14'); gr.addColorStop(.38, '#1c1a2a'); gr.addColorStop(.62, '#2b2430'); gr.addColorStop(.78, '#17131a'); gr.addColorStop(1, '#060508'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
     try { sc.environment = envMap() } catch (e) {}
-    sc.add(new T.HemisphereLight(0xdfe8ff, 0x1a2238, .5));
+    sc.add(new T.HemisphereLight(0xfff1dc, 0x2a2026, .55));
     const key = new T.DirectionalLight(0xfff0dc, 1.5); key.position.set(2.6, 4.2, 3.6); sc.add(key);
-    const rim = new T.DirectionalLight(0x6fd8ff, 2.2); rim.position.set(-3, 2.6, -3.2); sc.add(rim);
+    const rim = new T.DirectionalLight(0xa9b8ff, 1.5); rim.position.set(-3, 2.6, -3.2); sc.add(rim);
     const rim2 = new T.DirectionalLight(0xffc89a, 1); rim2.position.set(3.4, 1.6, -2.6); sc.add(rim2);
     const fill = new T.DirectionalLight(0xc8d8ff, .4); fill.position.set(-3, 1.2, 2.5); sc.add(fill);
     const add2 = o => Object.assign({ transparent: true, depthWrite: false, blending: T.AdditiveBlending }, o);
@@ -295,16 +333,19 @@ const HEROE = (() => {
     // suelo: rejilla holográfica que se desvanece
     const rej = tex(512, 512, (g, w) => { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2; for (let i = 0; i <= w; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, w); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke() }
       g.globalCompositeOperation = 'destination-in'; const r = g.createRadialGradient(256, 256, 0, 256, 256, 256); r.addColorStop(0, '#fff'); r.addColorStop(.55, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w) });
+    const piso = plano(7, new T.MeshStandardMaterial({ map: losas(), transparent: true, depthWrite: false, metalness: 0, roughness: .85 }), .002);
     const rejilla = plano(16, new T.MeshBasicMaterial(add2({ map: rej, color: cyan, opacity: .14 })), 0);
     const sombra = plano(5, new T.MeshBasicMaterial({ map: tex(128, 128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128) }), transparent: true, depthWrite: false }), .005);
     // anillo HUD grande en el suelo (gira lento) y otro detrás del personaje
-    const hudS = plano(5.6, new T.MeshBasicMaterial(add2({ map: hudTex(3), color: cyan, opacity: .5 })), .012);
-    const hudB = add(new T.Mesh(new T.PlaneGeometry(5.2, 5.2), new T.MeshBasicMaterial(add2({ map: hudTex(11), color: cyan, opacity: .16 }))), 0, 1.45, -2.2);
+    const hudS = plano(4.6, new T.MeshBasicMaterial(add2({ map: suelo3(), color: cyan, opacity: .5 })), .012);
+    const hudB = add(new T.Mesh(new T.PlaneGeometry(5.4, 5.4), new T.MeshBasicMaterial(add2({ map: roseton(), color: cyan, opacity: .16 }))), 0, 1.5, -2.4);
     // pedestal: base oscura de metal, canal de luz y placa con runas
     const met = (c, m, r) => new T.MeshStandardMaterial({ color: new T.Color(c).convertSRGBToLinear(), metalness: m, roughness: r });
-    add(new T.Mesh(new T.CylinderGeometry(1.12, 1.24, .12, 8), met('#121826', .8, .35)), 0, .06, 0).rotation.y = Math.PI / 8;
-    add(new T.Mesh(new T.CylinderGeometry(1.02, 1.1, .1, 72), met('#1a2234', .7, .3)), 0, .17, 0);
-    add(new T.Mesh(new T.CylinderGeometry(.94, .98, .05, 72), met('#28324a', .75, .22)), 0, .245, 0);
+    // pedestal de piedra tallada con ribetes de oro
+    add(new T.Mesh(new T.CylinderGeometry(1.12, 1.24, .12, 8), met('#36312c', .05, .8)), 0, .06, 0).rotation.y = Math.PI / 8;
+    add(new T.Mesh(new T.CylinderGeometry(1.02, 1.1, .1, 72), met('#433d37', .05, .75)), 0, .17, 0);
+    add(new T.Mesh(new T.CylinderGeometry(.94, .98, .05, 72), met('#4e4740', .1, .55)), 0, .245, 0);
+    for (const [r, y] of [[1.1, .222], [1.24, .002], [.98, .272]]) { const o = add(new T.Mesh(new T.TorusGeometry(r, .016, 8, 96), met('#d8b36a', 1, .3)), 0, y, 0); o.rotation.x = Math.PI / 2 }
     const canal = add(new T.Mesh(new T.CylinderGeometry(1.105, 1.105, .022, 72, 1, true), new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide })), 0, .2, 0);
     const borde = add(new T.Mesh(new T.TorusGeometry(.985, .01, 6, 128), new T.MeshBasicMaterial({ color: 0xffffff })), 0, .27, 0); borde.rotation.x = Math.PI / 2;
     const ocho = add(new T.Mesh(new T.TorusGeometry(1.2, .008, 4, 8), new T.MeshBasicMaterial({ color: 0xffffff })), 0, .121, 0); ocho.rotation.x = Math.PI / 2; ocho.rotation.z = Math.PI / 8;
@@ -333,7 +374,9 @@ const HEROE = (() => {
       s.userData = { a, r, y: Math.random() * 2.8, v: .22 + Math.random() * .45, z: .03 + Math.random() * .07 }; sc.add(s); motas.push(s) }
     const hold = new T.Group(); hold.position.y = .27; sc.add(hold);
     const cam3 = new T.PerspectiveCamera(26, 1, .1, 80);
-    E3 = { sc, cam: cam3, hold, canal, borde, ocho, runa, luzP, haz, halo, motas, arcos, orb, orbP, hudS, hudB, rejilla, cols, scan, scanD, sombra,
+    // nada de interfaz futurista: sin rejilla, sin órbitas ni columnas de luz; el escaneo es sólo un resplandor
+    for (const o of [rejilla, orb, orbP, scan, ...arcos, ...cols]) o.visible = false;
+    E3 = { sc, cam: cam3, piso, hold, canal, borde, ocho, runa, luzP, haz, halo, motas, arcos, orb, orbP, hudS, hudB, rejilla, cols, scan, scanD, sombra,
       col: new T.Color('#7fb6ff'), flash: 0, fcol: new T.Color('#ffffff'), box: { h: 1.9 }, intro: 1, sc0: -1, scol: new T.Color(CY), carga: 0, ccol: new T.Color('#ffd34a') };
     return E3;
   }
@@ -377,13 +420,13 @@ const HEROE = (() => {
     for (const m of [E.canal, E.borde, E.runa, E.luzP, E.haz, E.halo, E.ocho]) m.material.color.copy(cc);
     for (const m of [E.hudS, E.hudB, E.orb, E.orbP, ...E.arcos]) m.material.color.copy(_c2);
     // anillos y hud
-    E.runa.rotation.z += dt * (.12 + cg * 3); E.hudS.rotation.z -= dt * (.04 + cg * .8); E.hudB.rotation.z += dt * .03;
-    E.hudS.scale.setScalar(.6 + .4 * IN); E.hudS.material.opacity = (.42 + fl * .4 + cg * .4) * IN; E.hudB.material.opacity = (.14 + fl * .12) * IN;
+    E.runa.rotation.z += dt * (.12 + cg * 3); E.hudS.rotation.z -= dt * (.004 + cg * .3);
+    E.hudS.scale.setScalar(.6 + .4 * IN); E.hudS.material.opacity = (.2 + fl * .4 + cg * .4) * IN; E.hudB.material.opacity = (.1 + fl * .12) * IN;
     E.arcos.forEach((m, i) => { m.rotation.z += dt * m.userData.d * (1 + cg * 6); m.scale.setScalar(.7 + .3 * ez(E.intro * 1.4 - i * .15)); m.material.opacity = (.7 - i * .15 + fl * .3) * IN });
     E.orb.rotation.z += dt * (.5 + cg * 4); const oa = E.orb.rotation.z; // punto que viaja por la órbita
     E.orbP.position.set(Math.cos(-oa) * 1.05, 1.1 + Math.sin(-oa) * 1.05 * Math.sin(.32), Math.sin(-oa) * 1.05 * Math.cos(.32)); E.orb.material.opacity = (.35 + fl * .3) * IN; E.orbP.material.opacity = .9 * IN;
-    E.runa.material.opacity = .45 + Math.sin(t3 * 1.6) * .08 + fl * .5 + cg * .4; E.haz.material.opacity = (.05 + Math.sin(t3 * .9) * .015 + fl * .3 + cg * .25) * IN;
-    E.canal.material.opacity = 1; E.luzP.material.opacity = .28 + fl * .5 + cg * .4; E.halo.material.opacity = .18 + fl * .3; E.halo.scale.setScalar(6 + fl * 2.5);
+    E.runa.material.opacity = .13 + Math.sin(t3 * 1.6) * .04 + fl * .5 + cg * .4; E.haz.material.opacity = (.05 + Math.sin(t3 * .9) * .015 + fl * .3 + cg * .25) * IN;
+    E.canal.material.opacity = 1; E.luzP.material.opacity = .14 + fl * .5 + cg * .4; E.halo.material.opacity = .18 + fl * .3; E.halo.scale.setScalar(6 + fl * 2.5);
     E.rejilla.material.opacity = .12 * IN + fl * .08;
     for (const m of E.cols) m.material.opacity = (.18 + .17 * Math.sin(t3 * .7 + m.userData.ph)) * IN;
     // escaneo

@@ -64,8 +64,23 @@ const FORJA = (() => {
   }
   function afijo(t, g) { const a = AFX2[Math.floor(Math.random() * AFX2.length)], k = a[0], m = (1 + t * .6) * (g != null ? GRADO[g].m : 1); let v = rnd(a[1], a[2]) * m;
     v = a[1] < 1 ? Math.round(v * 1000) / 1000 : Math.max(1, Math.round(v)); return [k, v] }
-  function nombre(it) { const E = ETAPAS[it.t]; const n = it.s === 'arma' ? ARMA[it.b] || 'Arma' : it.s === 'anillo' ? 'Anillo' : it.s === 'colgante' ? 'Colgante' : (PIEZA[it.b] || PIEZA.placas)[it.s]; return n + ' ' + E.suf }
+  // cada arma tiene nombre propio en cada etapa; la armadura toma el nombre del juego de su etapa
+  const ARMA_NOM = {
+    espada: ['Hoja del Aprendiz', 'Filo del Centinela', 'Mordida del Osario', 'Sol Errante', 'Cortamareas', 'Escarcha Rúnica', 'Colmillo del Abismo', 'Ala del Dragón Estelar'],
+    pesada: ['Hacha del Leñador', 'Rompeescudos', 'Segadora de Huesos', 'Medialuna Solar', 'Hacha del Kraken', 'Mordisco Glacial', 'Cuerno del Soberano', 'Ira del Dragón Astral'],
+    dagas: ['Dagas del Aprendiz', 'Colmillos Gemelos', 'Aguijones de la Cripta', 'Destellos de la Duna', 'Aletas de Coral', 'Agujas de Escarcha', 'Garras Umbrías', 'Colmillos del Dragón Estelar'],
+    arco: ['Arco del Aprendiz', 'Arco del Vigía', 'Arco de Costillas', 'Arco del Sol Errante', 'Arco de la Marea', 'Arco Rúnico del Norte', 'Arco del Abismo', 'Arco Ala de Dragón'],
+    baculo: ['Vara del Aprendiz', 'Báculo de Raíz', 'Cetro del Osario', 'Báculo Solar', 'Tridente de las Mareas', 'Báculo de Escarcha Eterna', 'Báculo del Ojo Abisal', 'Báculo de la Estrella Dragón'],
+    escudo: ['Maza y Rodela del Aprendiz', 'Martillo del Centinela', 'Lucero del Osario', 'Maza del Sol', 'Maza Coralina', 'Martillo de Runas', 'Maza del Soberano Umbrío', 'Juicio del Dragón Astral'],
+    punos: ['Nudillos del Aprendiz', 'Puños de Hierro', 'Nudillos de Hueso', 'Garras del Sol', 'Puños de la Marea', 'Puños de Escarcha', 'Garras del Abismo', 'Zarpas del Dragón Estelar'],
+  };
+  const ARMA_EQ = { espada: 'espada', pesada: 'hacha', dagas: 'dagas', arco: 'arco', baculo: 'baculo', escudo: 'maza', punos: 'nudillos' };
+  function nombre(it) { const E = ETAPAS[it.t];
+    if (it.s === 'arma') { const L = ARMA_NOM[it.b]; return L ? L[it.t] : (ARMA[it.b] || 'Arma') + ' ' + E.suf }
+    const n = it.s === 'anillo' ? 'Anillo' : it.s === 'colgante' ? 'Colgante' : (PIEZA[it.b] || PIEZA.placas)[it.s]; return n + ' ' + E.set }
   function icono(it) {
+    const L = window.ICO3 || {}, q = 'eq/' + (it.s === 'arma' ? ARMA_EQ[it.b] : { cabeza: 'yelmo', cuerpo: it.b === 'tela' || it.b === 'gi' ? 'tunica' : 'coraza', manos: 'guantelete', pies: 'bota', espalda: 'capa', anillo: 'anillo', colgante: 'colgante' }[it.s]) + '_' + it.t;
+    if (L[q] != null) return q;
     if (it.s === 'arma') return ARMA_I[it.b] || 'espada';
     return { cabeza: 'yelmo', cuerpo: it.b === 'tela' || it.b === 'gi' ? 'tunica' : 'armadura', manos: 'guantelete', pies: 'bota', espalda: 'capa', anillo: 'anillo', colgante: 'colgante' }[it.s];
   }
