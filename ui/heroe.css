@@ -558,8 +558,6 @@ body.heroe-on>*:not(#cv):not(#heroe):not(#toast):not(#lvup):not(script){visibili
 #heroe .hx-li .hx-ic{width:44px;height:44px}
 @media (max-width:900px),(max-height:500px){ #heroe .hx-ic{width:44px;height:44px} #heroe .hx-ic .hx-tr{display:block;font-size:9.5px} }
 #heroe .hx-sl{min-width:0}#heroe .hx-sl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;font-size:12.5px}
-/* cielo claro detrás del personaje: sin viñeta oscura */
-#heroe{background:radial-gradient(120% 90% at 42% 50%,transparent 60%,rgba(40,70,120,.25))}
 /* textos sobre el cielo claro: placa oscura suave detrás para que siempre se lean */
 #heroe .hx-brand,#heroe .hx-id,#heroe .hx-pow{text-shadow:0 1px 2px rgba(10,20,40,.9),0 0 8px rgba(10,20,40,.55)}
 #heroe .hx-id small,#heroe .hx-brand small{color:#fff!important}

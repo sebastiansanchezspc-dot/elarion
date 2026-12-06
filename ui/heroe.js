@@ -317,6 +317,7 @@ const HEROE = (() => {
       g.setLineDash([6, 10]); ring(160, 2); g.setLineDash([]);
     });
   }
+  const CIELO = false;
   function cielo() {
     return tex(1024, 1024, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5f9fe3'); gr.addColorStop(.45, '#9cc8f2'); gr.addColorStop(.7, '#d6e9fb'); gr.addColorStop(1, '#eef6ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -331,10 +332,10 @@ const HEROE = (() => {
   function estudio() {
     if (E3) return E3;
     const sc = new T.Scene(), add = (m, ...p) => { m.position.set(...p); sc.add(m); return m };
-    // cielo claro con nubes (como el inventario de RO New World): el personaje flota sobre las nubes
-    sc.background = cielo();
+    // fondo oscuro del salón (el usuario lo prefiere al cielo claro); cielo() queda por si se quiere probar de nuevo
+    sc.background = CIELO ? cielo() : tex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b0a14'); gr.addColorStop(.38, '#1c1a2a'); gr.addColorStop(.62, '#2b2430'); gr.addColorStop(.78, '#17131a'); gr.addColorStop(1, '#060508'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
     try { sc.environment = envMap() } catch (e) {}
-    sc.add(new T.HemisphereLight(0xeaf4ff, 0xb9c9dc, .95));
+    sc.add(CIELO ? new T.HemisphereLight(0xeaf4ff, 0xb9c9dc, .95) : new T.HemisphereLight(0xfff1dc, 0x2a2026, .55));
     const key = new T.DirectionalLight(0xfff0dc, 1.5); key.position.set(2.6, 4.2, 3.6); sc.add(key);
     const rim = new T.DirectionalLight(0xa9b8ff, 1.5); rim.position.set(-3, 2.6, -3.2); sc.add(rim);
     const rim2 = new T.DirectionalLight(0xffc89a, 1); rim2.position.set(3.4, 1.6, -2.6); sc.add(rim2);
@@ -360,7 +361,7 @@ const HEROE = (() => {
     for (const [r, y] of [[1.1, .222], [1.24, .002], [.98, .272]]) { const o = add(new T.Mesh(new T.TorusGeometry(r, .016, 8, 96), met('#d8b36a', 1, .3)), 0, y, 0); o.rotation.x = Math.PI / 2; ped.push(o) }
     // nubes bajo los pies, en lugar del pedestal de piedra
     const nubeT = tex(128, 128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(.55, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128) });
-    const nubes = []; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + (i % 3) * .3, r = .55 + (i % 4) * .22, sp = new T.Sprite(new T.SpriteMaterial({ map: nubeT, transparent: true, depthWrite: false, opacity: .9 }));
+    const nubes = []; for (let i = 0; i < (CIELO ? 16 : 0); i++) { const a = i / 16 * 6.283 + (i % 3) * .3, r = .55 + (i % 4) * .22, sp = new T.Sprite(new T.SpriteMaterial({ map: nubeT, transparent: true, depthWrite: false, opacity: .9 }));
       sp.scale.set(1.1 + (i % 3) * .35, .55 + (i % 2) * .2, 1); add(sp, Math.cos(a) * r, .05 + (i % 3) * .05, Math.sin(a) * r * .7); sp.userData.ph = i; nubes.push(sp) }
     const canal = add(new T.Mesh(new T.CylinderGeometry(1.105, 1.105, .022, 72, 1, true), new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide })), 0, .2, 0);
     const borde = add(new T.Mesh(new T.TorusGeometry(.985, .01, 6, 128), new T.MeshBasicMaterial({ color: 0xffffff })), 0, .27, 0); borde.rotation.x = Math.PI / 2;
@@ -391,8 +392,8 @@ const HEROE = (() => {
     const hold = new T.Group(); hold.position.y = .27; sc.add(hold);
     const cam3 = new T.PerspectiveCamera(26, 1, .1, 80);
     // nada de interfaz futurista: sin rejilla, sin órbitas ni columnas de luz; el escaneo es sólo un resplandor
-    for (const o of [rejilla, orb, orbP, scan, ...arcos, ...cols, piso, hudS, hudB, runa, luzP, canal, borde, ocho, haz, ...ped]) o.visible = false;
-    sombra.material.opacity = .35;
+    for (const o of [rejilla, orb, orbP, scan, ...arcos, ...cols]) o.visible = false;
+    if (CIELO) { for (const o of [piso, hudS, hudB, runa, luzP, canal, borde, ocho, haz, ...ped]) o.visible = false; sombra.material.opacity = .35 }
     E3 = { sc, cam: cam3, piso, hold, canal, borde, ocho, runa, luzP, haz, halo, motas, arcos, orb, orbP, hudS, hudB, rejilla, cols, scan, scanD, sombra,
       col: new T.Color('#7fb6ff'), flash: 0, fcol: new T.Color('#ffffff'), box: { h: 1.9 }, intro: 1, sc0: -1, scol: new T.Color(CY), carga: 0, ccol: new T.Color('#ffd34a') };
     return E3;
