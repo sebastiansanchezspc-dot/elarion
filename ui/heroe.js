@@ -1,4 +1,4 @@
-// ui/heroe.js — pantalla del Héroe (como en los MMO modernos): el personaje en 3D sobre un pedestal en el centro,
+// ui/heroe.js — pantalla del Héroe (como en los MMO modernos): el personaje en 3D sobre un pedestal holográfico en el centro,
 // 8 ranuras de equipo + 8 ranuras de apariencia (costume) a los lados, y a la derecha atributos, bolsa, refinado y encantamientos.
 // Reglas: lo comprado es sólo apariencia (sin brillo ni poder); lo que brilla (rareza, refinado, auras) se gana jugando.
 const HEROE = (() => {
@@ -7,7 +7,11 @@ const HEROE = (() => {
   const CAT = { full: { n: 'Traje', ico: 'tunica' }, cabeza: { n: 'Sombrero', ico: 'yelmo' }, cara: { n: 'Cara', ico: 'gema' }, boca: { n: 'Boca', ico: 'sello' },
     espalda: { n: 'Espalda', ico: 'alas' }, cola: { n: 'Cola', ico: 'espiritu' }, mascota: { n: 'Mascota', ico: 'garra' }, aura: { n: 'Aura', ico: 'halo' } };
   const AL = ['full', 'cabeza', 'cara', 'boca'], AR = ['espalda', 'cola', 'mascota', 'aura'];
+  // a qué altura del cuerpo apunta la línea de luz de cada ranura (fracción del escenario)
+  const ANC = { cabeza: .13, cuerpo: .33, manos: .5, pies: .8, arma: .5, espalda: .3, anillo: .55, colgante: .25,
+    full: .38, cara: .17, boca: .22, cola: .6, mascota: .82, aura: .45 };
   const SRC = { tienda: 'Tienda', evento: 'Evento', mazmorra: 'Mazmorra', logro: 'Logro' };
+  const CY = '#5fe1ff';
   const st = { on: false, modo: 'eq', tab: 'attr', bf: 'eq', flt: null, sel: null, op: null, res: null, enc: null, busy: false, cat: 'full', prev: null, pw: null };
   let H = null;
   const esc2 = s => typeof esc === 'function' ? esc(s) : String(s);
@@ -21,36 +25,51 @@ const HEROE = (() => {
   const tuyo = (c, k) => k === 'none' || !!S.own[c + ':' + k] || G.prueba;
   function poner(c, k) { if (c === 'full') S.o.traje = k; else if (c === 'aura') S.o.aura = k; else S.o['t_' + c] = k; dressMe(); save() }
 
-  // ---------------- utilidades de equipo ----------------
+  // ---------------- piezas: iconos hexagonales y fichas ----------------
   const mejor = it => { const e = S.eq[it.s]; return !e || F.poderPieza(it) > F.poderPieza(e) };
   const corto = it => F.nombre(it).replace(/ (de|del) .*$/, '').replace(/ Astral$/, '');
-  function slotVacio(s) { return `<div class="fj-card vacia">${F.ico(F.icono({ s, b: s === 'arma' ? estilo() : 'placas' }), '#fff')}</div>` }
+  const rfc = r => r >= 10 ? ' r3' : r >= 7 ? ' r2' : '';
+  function hexIc(it, cls) { const E = F.ETAPAS[it.t], br = F.brilla(it);
+    return `<span class="hx-ic q${it.q}${br ? ' brilla' : ''} ${cls || ''}" style="--rc:${RAR[it.q].c};--tc:${E.c}"><i class="hx-hx"></i>${F.ico(F.icono(it), E.c, br)}<b class="hx-tr">${F.ROM[it.t]}</b>${it.r ? `<b class="hx-rf${rfc(it.r)}">+${it.r}</b>` : ''}</span>` }
+  function hexVac(ic, c) { return `<span class="hx-ic vac" style="${c ? '--rc:' + c : ''}"><i class="hx-hx"></i>${F.ico(ic, c || '#fff')}</span>` }
+  function tile(it, a, on) { const E = F.ETAPAS[it.t], br = F.brilla(it);
+    return `<button class="hx-tile q${it.q}${br ? ' brilla' : ''}${on ? ' on' : ''}" data-a="${a}" data-v="${it.u}" style="--rc:${RAR[it.q].c};--tc:${E.c}">${F.ico(F.icono(it), E.c, br)}<b class="hx-tr">${F.ROM[it.t]}</b>${it.r ? `<b class="hx-rf${rfc(it.r)}">+${it.r}</b>` : ''}${mejor(it) ? '<i class="hx-up">▲</i>' : ''}</button>` }
+  const pista = r => `<div class="hx-pista">${Array.from({ length: F.MAXR }, (_, i) => `<i class="${i < r ? 'ok' : ''} ${i >= 9 ? 'r3' : i >= 6 ? 'r2' : ''}"></i>`).join('')}</div>`;
+  function ficha(it, cmp) {
+    const E = F.ETAPAS[it.t], R0 = RAR[it.q];
+    return `<div class="hx-fi" style="--rc:${R0.c};--tc:${E.c}">
+      <div class="hx-fhd">${hexIc(it, 'big')}<div><b class="hx-fn">${esc2(F.nombre(it))}${it.r ? ` <em class="${rfc(it.r)}">+${it.r}</em>` : ''}</b>
+        <div class="hx-tags"><span class="r">${R0.n}</span><span>${F.SLOT_N[it.s]}</span><span class="t">${F.ROM[it.t]} · ${E.n}</span>${it.shop ? '<span>Tienda</span>' : ''}</div>${pista(it.r)}</div></div>
+      <div class="hx-h">Atributos</div><div class="hx-fst">${F.filas(it, cmp)}</div>
+      ${it.a.length ? `<div class="hx-h">Bonos de rareza</div><div class="hx-af">${it.a.map(([k, v]) => `<span>${F.NOMK(k)} <b>${F.fmtK(k, v)}</b></span>`).join('')}</div>` : ''}
+      <div class="hx-h">Encantamientos <small>${F.ranuras(it)} ranura${F.ranuras(it) > 1 ? 's' : ''}</small></div>
+      <div class="hx-sock">${Array.from({ length: F.ranuras(it) }, (_, i) => { const e = it.e[i];
+        return e ? `<span style="--gc:${F.GRADO[e[2]].c}"><i></i>${F.NOMK(e[0])} <b>${F.fmtK(e[0], e[1])}</b><small>${F.GRADO[e[2]].n}</small></span>` : '<span class="vac"><i></i>Ranura libre</span>' }).join('')}</div>
+      ${cmp ? `<p class="hx-cmp">Comparado con lo que llevas: <b>${esc2(F.nombre(cmp))}${cmp.r ? ' +' + cmp.r : ''}</b></p>` : ''}</div>`;
+  }
   function slotEq(s, der) {
-    const it = S.eq[s], up = S.inv.some(x => x.s === s && mejor(x)), on = it ? st.sel === it.u : st.flt === s;
-    return `<button class="hx-slot${der ? ' der' : ''}${it ? '' : ' vac'}${on ? ' on' : ''}" data-a="slot" data-v="${s}" style="${it ? `--rc:${RAR[it.q].c}` : ''}">
-      ${it ? F.card(it) : slotVacio(s)}${up ? '<i class="hx-up" title="Tienes algo mejor en la bolsa">▲</i>' : ''}
-      <span><small>${F.SLOT_N[s]}</small><b>${it ? esc2(corto(it)) + (it.r ? ` <em>+${it.r}</em>` : '') : 'Vacío'}</b></span></button>`;
+    const it = S.eq[s], up = S.inv.some(x => x.s === s && mejor(x)), on = it ? st.sel === it.u : st.flt === s, c = it ? RAR[it.q].c : '';
+    return `<button class="hx-slot${der ? ' der' : ''}${it ? ' q' + it.q : ' vac'}${on ? ' on' : ''}" data-a="slot" data-v="${s}" data-c="${c || CY}" style="${c ? '--rc:' + c : ''}">
+      ${it ? hexIc(it) : hexVac(F.icono({ s, b: s === 'arma' ? estilo() : 'placas' }))}${up ? '<i class="hx-up" title="Tienes algo mejor en la bolsa">▲</i>' : ''}
+      <span class="hx-sl"><small>${F.SLOT_N[s]}</small><b>${it ? esc2(corto(it)) : 'Vacío'}</b>${it ? `<em>${RAR[it.q].n}${it.r ? ` · <i class="${rfc(it.r)}">+${it.r}</i>` : ''}</em>` : '<em>Sin equipar</em>'}</span></button>`;
   }
   function slotAp(c, der) {
-    const k = actual(c), it = items(c)[k] || { n: '—' }, gan = k !== 'none' && origen(c, it) !== 'tienda', col = c === 'aura' && it.c ? it.c : gan ? '#ffd77a' : '#dfe8ff';
-    return `<button class="hx-slot ap${der ? ' der' : ''}${k === 'none' ? ' vac' : ''}${st.cat === c ? ' on' : ''}${gan ? ' gan' : ''}" data-a="cat" data-v="${c}" style="--rc:${col}">
-      <div class="fj-card ${k === 'none' ? 'vacia' : 'q0'}" style="--tc:${col};--rc:${col}"><i class="fj-plate"></i>${F.ico(CAT[c].ico, col)}</div>
-      <span><small>${CAT[c].n}</small><b>${k === 'none' ? 'Vacío' : esc2(it.n)}</b></span></button>`;
+    const k = actual(c), it = items(c)[k] || { n: '—' }, gan = k !== 'none' && origen(c, it) !== 'tienda', col = c === 'aura' && it.c ? it.c : gan ? '#ffd77a' : k === 'none' ? '' : '#cfe8ff';
+    return `<button class="hx-slot ap${der ? ' der' : ''}${k === 'none' ? ' vac' : ''}${st.cat === c ? ' on' : ''}${gan ? ' gan' : ''}" data-a="cat" data-v="${c}" data-c="${col || CY}" style="${col ? '--rc:' + col : ''}">
+      ${hexVac(CAT[c].ico, col)}<span class="hx-sl"><small>${CAT[c].n}</small><b>${k === 'none' ? 'Vacío' : esc2(it.n)}</b><em>${k === 'none' ? 'Apariencia' : SRC[origen(c, it)]}</em></span></button>`;
   }
 
   // ---------------- panel lateral ----------------
   function pAtributos() {
     const m = stats(), b = F.bonos(), rs = b.reson, eqN = F.SLOT_K.filter(s => S.eq[s]).length;
-    const fil = [['ATQ', nf(m.atk), 'espada'], ['DEF', nf(m.def), 'escudo'], ['Vida', nf(m.hp), 'cruz'], ['Maná', nf(m.sp), 'estrella'],
+    const fil = [['Ataque', nf(m.atk), 'espada'], ['Defensa', nf(m.def), 'escudo'], ['Vida', nf(m.hp), 'cruz'], ['Maná', nf(m.sp), 'estrella'],
       ['Crítico', (m.crit * 100).toFixed(1) + '%', 'estallido'], ['Ataques/s', (1 / m.aspd).toFixed(2), 'rayo'], ['Velocidad', '+' + Math.round((m.spd / SPEED - 1) * 100) + '%', 'bota']];
     const at = ['FUE', 'AGI', 'INT', 'VIT', 'DES'].filter(k => b[k] > 0);
-    let h = `<div class="hx-stats">${fil.map(([k, v, ic]) => `<div><span class="hx-si">${F.ico(ic, '#cfe0ff')}</span><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
-    if (at.length) h += `<div class="hx-h">Atributos del equipo</div><div class="hx-chips">${at.map(k => `<span>${k} <b>+${Math.round(b[k])}</b></span>`).join('')}</div>`;
-    // resonancia de refinado
+    let h = `<div class="hx-h">Combate</div><div class="hx-stats">${fil.map(([k, v, ic], i) => `<div class="${i < 3 ? 'big' : ''}"><span class="hx-si">${F.ico(ic, i < 3 ? '#ffd77a' : '#9fdcff')}</span><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
+    if (at.length) h += `<div class="hx-h">Atributos del equipo</div><div class="hx-chips">${at.map(k => `<span>${k}<b>+${Math.round(b[k])}</b></span>`).join('')}</div>`;
     const sig = rs.tiers.find(x => x.r > rs.min) || null;
     h += `<div class="hx-h">Resonancia de refinado <small>todo el equipo a +N</small></div><div class="hx-res">${rs.tiers.map((x, i) => `<div class="${i <= rs.t ? 'ok' : sig === x ? 'sig' : ''}"><i>+${x.r}</i><span>ATQ +${Math.round(x.atk * 100)}% · DEF +${Math.round(x.def * 100)}% · Vida +${Math.round(x.hp * 100)}%</span></div>`).join('')}</div>`;
-    if (sig) { const n = F.SLOT_K.filter(s => S.eq[s] && S.eq[s].r >= sig.r).length; h += `<div class="hx-prog"><i style="width:${n / 8 * 100}%"></i><span>${n}/8 piezas a +${sig.r}${eqN < 8 ? ' · te faltan ranuras por llenar' : ''}</span></div>` }
-    // conjuntos
+    if (sig) { const n = F.SLOT_K.filter(s => S.eq[s] && S.eq[s].r >= sig.r).length; h += `<div class="hx-prog"><i style="width:${n / 8 * 100}%"></i><span>${n}/8 piezas a +${sig.r}${eqN < 8 ? ' · llena todas las ranuras' : ''}</span></div>` }
     h += `<div class="hx-h">Conjuntos de forja</div>`;
     h += b.sets.length ? b.sets.map(x => `<div class="hx-set" style="--tc:${x.E.c}"><b>${esc2(x.E.set)}</b><span>${x.n}/8</span><div>${[3, 5, 8].map(n => `<i class="${x.n >= n ? 'ok' : ''}">${n}</i>`).join('')}</div></div>`).join('')
       : '<p class="hx-p">Lleva 3 o más piezas de la misma etapa para activar su conjunto.</p>';
@@ -58,60 +77,57 @@ const HEROE = (() => {
   }
   function pBolsa() {
     const tabs = [['eq', 'Equipo'], ['obj', 'Objetos'], ['mat', 'Materiales']].map(([k, n]) => `<button class="${st.bf === k ? 'on' : ''}" data-a="bf" data-v="${k}">${n}</button>`).join('');
-    let h = `<div class="hx-sub">${tabs}<span>${S.inv.length}/${F.BAG}</span></div>`;
+    let h = `<div class="hx-sub">${tabs}<span><b>${S.inv.length}</b>/${F.BAG}</span></div>`;
     if (st.bf === 'eq') {
       const L = S.inv.filter(it => !st.flt || it.s === st.flt);
-      h += `<div class="hx-tools">${st.flt ? `<button class="hx-flt" data-a="flt">${F.SLOT_N[st.flt]} ✕</button>` : '<small>Toca una pieza para verla y compararla.</small>'}<button class="fj-mini" data-a="ord">Ordenar</button></div>`;
-      h += `<div class="hx-bag">${L.map(it => `<button class="hx-bi${st.sel === it.u ? ' on' : ''}" data-a="sel" data-v="${it.u}">${F.card(it)}${mejor(it) ? '<i class="hx-up">▲</i>' : ''}</button>`).join('')}
-        ${Array.from({ length: Math.max(0, 20 - L.length) }, () => '<i class="hx-bi vac"></i>').join('')}</div>`;
+      h += `<div class="hx-tools">${st.flt ? `<button class="hx-flt" data-a="flt">${F.SLOT_N[st.flt]} ✕</button>` : '<small>Toca una pieza para verla y compararla.</small>'}<button class="hx-mini" data-a="ord">Ordenar</button></div>`;
+      h += `<div class="hx-bag">${L.map(it => tile(it, 'sel', st.sel === it.u)).join('')}${Array.from({ length: Math.max(0, 20 - L.length) }, () => '<i class="hx-tile vac"></i>').join('')}</div>`;
       if (!L.length) h += `<p class="hx-p">${st.flt ? 'No tienes piezas de ' + F.SLOT_N[st.flt].toLowerCase() + ' en la bolsa. Fórjalas con Torvald o cázalas.' : 'Tu bolsa no tiene equipo.'}</p>`;
     } else if (st.bf === 'obj') {
-      h += `<div class="hx-list">${[['pocion', 'Poción Roja', S.pots, 'cura 35% · tecla F', 'pot'], ['alas', 'Pluma de Regreso', S.plR, 'vuelve a ' + MAPAS[S.save].n, 'plr'], ['alas', 'Pluma Errante', S.plE, 'salto al azar en este mapa', 'ple']]
-        .map(([ic, n, c, d, a]) => `<div class="hx-li"><div class="fj-card q0" style="--tc:#9fb6d8;--rc:#d9d9d9"><i class="fj-plate"></i>${F.ico(ic, '#ffd34a')}<b class="fj-ref">${c}</b></div><span><b>${n}</b><small>${esc2(d)}</small></span><button class="fj-btn${c ? '' : ' dis'}" data-a="${a}">Usar</button></div>`).join('')}</div>`;
+      h += `<div class="hx-list">${[['pocion', 'Poción Roja', S.pots, 'cura 35% · tecla F', 'pot', '#ff6a6a'], ['alas', 'Pluma de Regreso', S.plR, 'vuelve a ' + MAPAS[S.save].n, 'plr', '#9fdcff'], ['alas', 'Pluma Errante', S.plE, 'salto al azar en este mapa', 'ple', '#c9b6ff']]
+        .map(([ic, n, c, d, a, col]) => `<div class="hx-li">${hexVac(ic, col)}<span><b>${n} <i>×${c}</i></b><small>${esc2(d)}</small></span><button class="hx-btn sec${c ? '' : ' dis'}" data-a="${a}">Usar</button></div>`).join('')}</div>`;
     } else {
       const L = Object.entries(S.mats).filter(([, n]) => n > 0);
       h += L.length ? `<div class="hx-mats">${L.map(([k, n]) => `<div title="${esc2((MATS[k] && MATS[k].d) || '')}">${F.orb(k)}<span><b>${esc2(F.matN(k))}</b><small>×${n}</small></span></div>`).join('')}</div>` : '<p class="hx-p">Vacía. Caza monstruos: el botín se recoge solo.</p>';
     }
     return h;
   }
-  // pista de refinado: 15 marcas, las de brillo (7+) y chispas (10+) se ven distintas
-  const pista = r => `<div class="hx-pista">${Array.from({ length: F.MAXR }, (_, i) => `<i class="${i < r ? 'ok' : ''} ${i >= 9 ? 'r3' : i >= 6 ? 'r2' : ''}"></i>`).join('')}</div>`;
+  function req(ok, html, n) { return `<div class="hx-req${ok ? ' ok' : ''}"><i>${ok ? '✔' : '✖'}</i><span>${html}</span><small>${n}</small></div>` }
   function pRefinar(it) {
     const c = F.refCosto(it), max = it.r >= F.MAXR, ok = !max && S.z >= c.z && F.has('temple') >= c.p, nx = Object.assign({}, it, { r: Math.min(F.MAXR, it.r + 1) });
     const R0 = st.res && st.res.u === it.u ? st.res : null;
-    let h = `<div class="hx-op ref${R0 ? (R0.ok ? ' exito' : ' fallo') : ''}">`;
-    if (R0) h += `<div class="hx-flash">${R0.ok ? `¡Éxito! <b>+${it.r}</b>` : `Falló · +${Math.round(R0.base * 50)}% de Fervor`}</div>`;
-    h += `<div class="hx-refrow"><div class="hx-gauge${st.busy ? ' gira' : ''}" style="--b:${Math.round(c.base * 100)}%;--f:${Math.round(c.ch * 100)}%"><div><b>${max ? 'MAX' : Math.round(c.ch * 100) + '%'}</b><small>${max ? 'refinado' : 'de éxito'}</small></div></div>
-      <div class="hx-refto"><span>+${it.r}</span><i>➜</i><span class="nx">+${nx.r}</span>${pista(it.r)}
-      ${max ? '' : `<div class="fj-fervor"><span>Fervor</span><i><b style="width:${Math.round((it.pf || 0) / .6 * 100)}%"></b></i><em>+${Math.round((it.pf || 0) * 100)}%</em></div>`}</div></div>`;
-    if (!max) h += `<div class="fj-st">${F.filas(nx, it)}</div>
+    let h = `<div class="hx-op ref${R0 ? (R0.ok ? ' exito' : ' fallo') : ''}"><div class="hx-h">Refinado <small>Piedra de Temple + zeny</small></div>`;
+    if (R0) h += `<div class="hx-flash">${R0.ok ? `Éxito · <b>+${it.r}</b>` : `Falló · +${Math.round(R0.base * 50)}% de Fervor`}</div>`;
+    h += `<div class="hx-refrow"><div class="hx-gauge${st.busy ? ' gira' : ''}" style="--b:${Math.round(c.base * 100)}%;--f:${Math.round(c.ch * 100)}%"><div><b>${max ? 'MAX' : Math.round(c.ch * 100) + '%'}</b><small>${max ? 'refinado' : 'éxito'}</small></div></div>
+      <div class="hx-refto"><div class="hx-ft"><span>+${it.r}</span><i>➜</i><span class="nx${rfc(nx.r)}">+${nx.r}</span></div>
+      ${max ? '' : `<div class="hx-fervor"><span>Fervor</span><i><b style="width:${Math.round((it.pf || 0) / .6 * 100)}%"></b></i><em>+${Math.round((it.pf || 0) * 100)}%</em></div>`}</div></div>`;
+    if (!max) h += `<div class="hx-fst">${F.filas(nx, it)}</div>
       ${req(S.z >= c.z, `${F.ico('moneda', '#ffd34a')} ${nf(c.z)} zeny`, nf(S.z))}${req(F.has('temple') >= c.p, `${F.orb('temple')} Piedra de Temple`, F.has('temple') + '/' + c.p)}
       <p class="hx-p">Nunca se rompe ni baja de nivel. Cada fallo suma Fervor al próximo intento. Desde +7 la pieza brilla.</p>
-      <button class="fj-btn big${ok && !st.busy ? '' : ' dis'}" data-a="refinar">${F.ico('martillo', '#ffd34a')} Refinar a +${nx.r}</button>`;
+      <button class="hx-btn big${ok && !st.busy ? '' : ' dis'}" data-a="refinar">${F.ico('martillo', '#2a1a04')} Refinar a +${nx.r}</button>`;
     return h + '</div>';
   }
   function pEncantar(it) {
     const c = F.encCosto(it), ok = F.has('polvo') >= c.p && S.z >= c.z, P = st.enc && st.enc.u === it.u ? st.enc : null;
     const linea = e => e ? `<b style="color:${F.GRADO[e[2]].c}">${F.NOMK(e[0])} ${F.fmtK(e[0], e[1])}</b><small>${F.GRADO[e[2]].n}</small>` : '<small>Vacía</small>';
-    let h = `<div class="hx-op enc">`;
+    let h = `<div class="hx-op enc"><div class="hx-h">Grimorio <small>Polvo Arcano + zeny</small></div>`;
     if (P) h += `<div class="hx-elige"><div class="hx-h">¿Qué línea te quedas? <small>ranura ${P.i + 1}</small></div>
-      <div class="hx-vs"><div class="old">${linea(P.old)}<button class="fj-btn sec" data-a="encold">Conservar anterior</button></div><i>⇄</i>
-      <div class="new" style="--gc:${F.GRADO[P.nuevo[2]].c}">${linea(P.nuevo)}<button class="fj-btn" data-a="encnew">Quedarme la nueva</button></div></div></div>`;
+      <div class="hx-vs"><div class="old"><em>Anterior</em>${linea(P.old)}<button class="hx-btn sec" data-a="encold">Conservar</button></div><i>⇄</i>
+      <div class="new" style="--gc:${F.GRADO[P.nuevo[2]].c}"><em>Nueva</em>${linea(P.nuevo)}<button class="hx-btn" data-a="encnew">Quedármela</button></div></div></div>`;
     h += Array.from({ length: F.ranuras(it) }, (_, i) => { const e = it.e[i];
-      return `<div class="fj-slot" style="--gc:${e ? F.GRADO[e[2]].c : 'rgba(255,255,255,.3)'}"><i>${i + 1}</i><span>${linea(e)}</span><button class="fj-btn${ok && !P && !st.busy ? '' : ' dis'}" data-a="enc" data-v="${i}">${e ? 'Reescribir' : 'Encantar'}</button></div>` }).join('');
+      return `<div class="hx-enc" style="--gc:${e ? F.GRADO[e[2]].c : 'rgba(255,255,255,.3)'}"><i>${i + 1}</i><span>${linea(e)}</span><button class="hx-btn sec${ok && !P && !st.busy ? '' : ' dis'}" data-a="enc" data-v="${i}">${e ? 'Reescribir' : 'Encantar'}</button></div>` }).join('');
     h += `${req(F.has('polvo') >= c.p, `${F.orb('polvo')} Polvo Arcano`, F.has('polvo') + '/' + c.p)}${req(S.z >= c.z, `${F.ico('moneda', '#ffd34a')} ${nf(c.z)} zeny`, nf(S.z))}
-      <div class="fj-odds">${[.6, .28, .1, .02].map((o, i) => `<i style="flex:${o};--rc:${F.GRADO[i].c}"><span>${F.GRADO[i].n} ${Math.round(o * 100)}%</span></i>`).join('')}</div>
+      <div class="hx-odds">${[.6, .28, .1, .02].map((o, i) => `<i style="flex:${o};--rc:${F.GRADO[i].c}"><span>${F.GRADO[i].n} ${Math.round(o * 100)}%</span></i>`).join('')}</div>
       <p class="hx-p">Al reescribir eliges: quedarte la línea nueva o conservar la anterior.</p>`;
     return h + '</div>';
   }
-  function req(ok, html, n) { return `<div class="fj-req${ok ? ' ok' : ''}"><i>${ok ? '✔' : '✖'}</i><span class="hx-rq">${html}</span><small>${n}</small></div>` }
   function pDetalle(x) {
     const it = x.it, cmp = x.eq ? null : S.eq[it.s], pw = F.poderPieza(it), d = cmp ? pw - F.poderPieza(cmp) : pw;
-    let h = `<div class="hx-tools"><button class="hx-back" data-a="back">‹ Volver</button><span class="hx-pp">Poder ${nf(pw)}${x.eq ? '' : ` <em class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '▲' : '▼'}${nf(Math.abs(d))}</em>`}</span></div>`;
-    h += F.ficha(it, cmp);
-    h += `<div class="hx-acts">${x.eq ? `<button class="fj-btn sec" data-a="quitar" data-v="${it.s}">Quitar</button>` : `<button class="fj-btn" data-a="equip" data-v="${it.u}">Equipar</button>`}
-      <button class="fj-btn sec${st.op === 'ref' ? ' act' : ''}" data-a="op" data-v="ref">${F.ico('martillo', '#ffd34a')} Refinar</button>
-      <button class="fj-btn sec${st.op === 'enc' ? ' act' : ''}" data-a="op" data-v="enc">${F.ico('pergamino', '#d59bff')} Encantar</button></div>`;
+    let h = `<div class="hx-tools"><button class="hx-back" data-a="back">‹ Volver</button><span class="hx-pp"><small>PODER</small> ${nf(pw)}${x.eq ? '' : ` <em class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '▲' : '▼'}${nf(Math.abs(d))}</em>`}</span></div>`;
+    h += ficha(it, cmp);
+    h += `<div class="hx-acts">${x.eq ? `<button class="hx-btn sec" data-a="quitar" data-v="${it.s}">Quitar</button>` : `<button class="hx-btn" data-a="equip" data-v="${it.u}">Equipar</button>`}
+      <button class="hx-btn sec${st.op === 'ref' ? ' act' : ''}" data-a="op" data-v="ref">${F.ico('martillo', '#ffd34a')} Refinar</button>
+      <button class="hx-btn sec${st.op === 'enc' ? ' act' : ''}" data-a="op" data-v="enc">${F.ico('pergamino', '#d59bff')} Encantar</button></div>`;
     if (st.op === 'ref') h += pRefinar(it); else if (st.op === 'enc') h += pEncantar(it);
     return h;
   }
@@ -130,8 +146,8 @@ const HEROE = (() => {
     if (it && sk !== 'none') {
       const o = origen(c, it), mio = tuyo(c, sk);
       h += `<div class="hx-apd"><b>${esc2(it.n)}</b><span class="hx-src s-${o}">${SRC[o]}</span><p>${esc2(it.d || '')}</p>`;
-      if (pv) h += mio ? `<button class="fj-btn big" data-a="aput">Ponérmelo</button>` : o === 'tienda'
-        ? `<button class="fj-btn big${S.cris >= 300 ? '' : ' dis'}" data-a="abuy">Comprar por 300 ✦ <small>(tienes ${S.cris})</small></button>` : `<p class="hx-lock">🔒 Se gana jugando. Te lo estás probando.</p>`;
+      if (pv) h += mio ? `<button class="hx-btn big" data-a="aput">Ponérmelo</button>` : o === 'tienda'
+        ? `<button class="hx-btn big${S.cris >= 300 ? '' : ' dis'}" data-a="abuy">Comprar por 300 ✦ <small>(tienes ${S.cris})</small></button>` : `<p class="hx-lock">🔒 Se gana jugando. Te lo estás probando.</p>`;
       h += '</div>';
     }
     return h;
@@ -143,42 +159,61 @@ const HEROE = (() => {
     const eq = st.modo === 'eq', cls = (ADV[S.cls] || CL[S.cls] || { n: '' }).n, pw = F.poderHeroe();
     const side = eq ? (st.tab === 'bag' ? (x ? pDetalle(x) : pBolsa()) : x ? pDetalle(x) : pAtributos()) : pApariencia();
     const ob = H.querySelector('.hx-body'), sy = ob ? ob.scrollTop : 0, sk = st.modo + st.tab + st.cat + st.bf + (st.sel || '');
-    H.innerHTML = `<div class="hx-top">
+    H.innerHTML = `<i class="hx-scan"></i><i class="hx-frame t"></i><i class="hx-frame b"></i>
+      <div class="hx-top">
+        <div class="hx-brand"><span class="hx-logo">${F.ico(eq ? 'armadura' : 'tunica', CY)}</span><div><b>${eq ? 'Equipamiento' : 'Apariencia'}</b><small>Héroe · ${esc2(S.name)}</small></div></div>
         <div class="hx-modos"><button class="${eq ? 'on' : ''}" data-a="modo" data-v="eq">Equipo</button><button class="${eq ? '' : 'on'}" data-a="modo" data-v="ap">Apariencia</button></div>
-        <div class="hx-cur"><span>${F.ico('moneda', '#ffd34a')}<b>${nf(S.z)}</b></span><span class="cr">✦<b>${nf(S.cris)}</b></span><span>${F.orb('temple')}<b>${F.has('temple')}</b></span><span>${F.orb('polvo')}<b>${F.has('polvo')}</b></span></div>
-        <button class="hx-x" data-a="x" aria-label="Cerrar">×</button></div>
+        <div class="hx-cur"><span>${F.ico('moneda', '#ffd34a')}<b>${nf(S.z)}</b></span><span class="cr"><i>✦</i><b>${nf(S.cris)}</b></span><span>${F.orb('temple')}<b>${F.has('temple')}</b></span><span>${F.orb('polvo')}<b>${F.has('polvo')}</b></span></div>
+        <button class="hx-x" data-a="x" aria-label="Cerrar"><i>×</i></button></div>
       <div class="hx-main">
-        <div class="hx-col">${(eq ? GL : AL).map(s => eq ? slotEq(s) : slotAp(s)).join('')}</div>
+        <svg class="hx-lines" id="hxLines"></svg>
+        <div class="hx-col">${(eq ? GL : AL).map((s, i) => (eq ? slotEq(s) : slotAp(s)).replace('class="hx-slot', `style="--i:${i}" class="hx-slot`)).join('')}</div>
         <div class="hx-stage" id="hxStage">
-          <div class="hx-id"><b>${esc2(S.name)}</b><small>Nivel ${S.L} · ${esc2(cls)}</small></div>
+          <i class="hx-brk a"></i><i class="hx-brk b"></i><i class="hx-brk c"></i><i class="hx-brk d"></i>
+          <div class="hx-id"><span class="hx-lv"><small>NV</small><b>${S.L}</b></span><div><b>${esc2(S.name)}</b><small>${esc2(cls)}</small></div></div>
+          <div class="hx-pow"><small>Poder de combate</small><b id="hxPow">${nf(st.pw == null ? pw : st.pw)}</b><i id="hxDelta"></i></div>
           ${st.prev ? '<div class="hx-prueba">Probándote · no está puesto</div>' : ''}
-          <div class="hx-pow"><small>PODER</small><b id="hxPow">${nf(st.pw == null ? pw : st.pw)}</b><i id="hxDelta"></i></div>
-          <div class="hx-hint">Arrastra para girar</div>
+          <div class="hx-hint"><i></i>Arrastra para girar<i></i></div>
         </div>
-        <div class="hx-col der">${(eq ? GR : AR).map(s => eq ? slotEq(s, 1) : slotAp(s, 1)).join('')}</div>
-        <aside class="hx-side">${eq ? `<div class="hx-tabs"><button class="${st.tab === 'attr' ? 'on' : ''}" data-a="tab" data-v="attr">Atributos</button><button class="${st.tab === 'bag' ? 'on' : ''}" data-a="tab" data-v="bag">Bolsa</button></div>` : ''}
+        <div class="hx-col der">${(eq ? GR : AR).map((s, i) => (eq ? slotEq(s, 1) : slotAp(s, 1)).replace('class="hx-slot', `style="--i:${i}" class="hx-slot`)).join('')}</div>
+        <aside class="hx-side">${eq ? `<div class="hx-tabs"><button class="${st.tab === 'attr' ? 'on' : ''}" data-a="tab" data-v="attr">Atributos</button><button class="${st.tab === 'bag' ? 'on' : ''}" data-a="tab" data-v="bag">Bolsa <small>${S.inv.length}</small></button></div>` : `<div class="hx-tabs"><button class="on">Guardarropa</button></div>`}
           <div class="hx-body">${side}</div></aside>
       </div>`;
     if (sk === st.sk) { const nb = H.querySelector('.hx-body'); if (nb) nb.scrollTop = sy } st.sk = sk;
-    poder(pw);
+    poder(pw); requestAnimationFrame(lineas);
+  }
+  // líneas de luz: de cada ranura al punto del cuerpo que equipa
+  function lineas() {
+    if (!H || !st.on) return; const m = H.querySelector('.hx-main'), sv = H.querySelector('#hxLines'), sg = H.querySelector('#hxStage'); if (!m || !sv || !sg) return;
+    const R0 = m.getBoundingClientRect(), rs = sg.getBoundingClientRect(); sv.setAttribute('viewBox', `0 0 ${R0.width} ${R0.height}`);
+    const cx = rs.left + rs.width / 2 - R0.left; let p = '';
+    H.querySelectorAll('.hx-slot').forEach(s => { const r = s.getBoundingClientRect(); if (!r.width) return; const der = s.classList.contains('der'), dir = der ? -1 : 1;
+      const y = r.top + r.height / 2 - R0.top, x0 = (der ? r.left : r.right) - R0.left, x1 = x0 + dir * 16, tx = cx - dir * Math.min(70, rs.width * .12), ty = rs.top - R0.top + rs.height * (ANC[s.dataset.v] || .5);
+      const c = s.dataset.c || CY, on = s.classList.contains('on'), vac = s.classList.contains('vac');
+      p += `<g class="${on ? 'on' : ''}${vac ? ' vac' : ''}" style="--lc:${c}"><path d="M${x0} ${y}H${x1}L${tx} ${ty}"/><path class="fl" d="M${x0} ${y}H${x1}L${tx} ${ty}"/><circle cx="${x0}" cy="${y}" r="2.6"/><circle class="dt" cx="${tx}" cy="${ty}" r="3"/></g>` });
+    sv.innerHTML = p;
   }
   // el número de poder sube contando (y muestra cuánto cambió)
   let powA = null;
   function poder(pw) {
     const el = H.querySelector('#hxPow'); if (!el) return; const de = st.pw == null ? 0 : pw - st.pw, from = st.pw == null ? pw : st.pw; st.pw = pw;
     if (!de) return; const dl = H.querySelector('#hxDelta'); dl.textContent = (de > 0 ? '▲ ' : '▼ ') + nf(Math.abs(de)); dl.className = de > 0 ? 'up' : 'dn';
+    el.classList.add(de > 0 ? 'sube' : 'baja');
     cancelAnimationFrame(powA); const t0 = performance.now();
-    const step = n => { const k = Math.min(1, (n - t0) / 700), e = 1 - Math.pow(1 - k, 3), v = H.querySelector('#hxPow'); if (v) v.textContent = nf(from + de * e); if (k < 1) powA = requestAnimationFrame(step) };
+    const step = n => { const k = Math.min(1, (n - t0) / 800), e = 1 - Math.pow(1 - k, 3), v = H.querySelector('#hxPow'); if (v) v.textContent = nf(from + de * e); if (k < 1) powA = requestAnimationFrame(step) };
     powA = requestAnimationFrame(step); if (de > 0) destello();
   }
+  // texto grande sobre el escenario (+8, FALLO, Divino…)
+  function fxTexto(html, cls) { const s = H && H.querySelector('#hxStage'); if (!s) return; const d = document.createElement('div'); d.className = 'hx-fx ' + (cls || ''); d.innerHTML = `<i class="rays"></i><div>${html}</div>`; s.appendChild(d); setTimeout(() => d.remove(), 2000) }
 
   // ---------------- acciones ----------------
   function clic(ev) {
     const b = ev.target.closest('[data-a]'); if (!b || !H.contains(b)) return; const a = b.dataset.a, v = b.dataset.v;
     if (a === 'prueba') { if (ev.type !== 'change') return; G.prueba = b.checked; return pintar() }
     if (ev.type !== 'click') return;
+    let fx = null;
     if (a === 'x') return cerrar();
-    if (a === 'modo') { st.modo = v; st.prev = null; modelo() }
+    if (a === 'modo') { if (st.modo === v) return; st.modo = v; st.prev = null; modelo(); entrada(); escanear() }
     else if (a === 'tab') { st.tab = v; if (v === 'attr') st.sel = null; st.op = null }
     else if (a === 'slot') { const it = S.eq[v]; st.tab = 'bag'; st.bf = 'eq'; st.op = null; st.res = null; if (it) { st.sel = it.u; st.flt = v } else { st.sel = null; st.flt = v } }
     else if (a === 'sel') { st.sel = v; st.op = null; st.res = null }
@@ -186,7 +221,7 @@ const HEROE = (() => {
     else if (a === 'bf') { st.bf = v; st.sel = null }
     else if (a === 'flt') st.flt = null;
     else if (a === 'ord') S.inv.sort((x, y) => y.t - x.t || y.q - x.q || F.SLOT_K.indexOf(x.s) - F.SLOT_K.indexOf(y.s) || y.r - x.r);
-    else if (a === 'equip') { const it = S.inv.find(i => i.u === v); F.equipar(v); if (it) { st.sel = it.u; pose(it.s) } }
+    else if (a === 'equip') { const it = S.inv.find(i => i.u === v); F.equipar(v); if (it) { st.sel = it.u; pose(it.s); escanear(RAR[it.q].c); fx = ['<small>Equipado</small><b>' + esc2(corto(it)) + '</b>', 'eq', RAR[it.q].c] } }
     else if (a === 'quitar') { F.quitar(v); st.sel = null }
     else if (a === 'op') { st.op = st.op === v ? null : v; st.res = null }
     else if (a === 'refinar') return refinar();
@@ -198,71 +233,116 @@ const HEROE = (() => {
     else if (a === 'ple' && S.plE) { S.plE--; const p = freeSpot(5); G.me.x = p.x; G.me.z = p.z; G.me.dest = null; G.tgt = null; cerrar(); heroFxEvent('blink', G.me.P, '#bfe4ff'); return }
     else if (a === 'cat') { st.cat = v; st.prev = null; modelo() }
     else if (a === 'ap') {
-      const c = st.cat, it = items(c)[v];
-      if (tuyo(c, v)) { st.prev = null; poner(c, v); destello() } else { st.prev = { c, k: v } }
+      const c = st.cat;
+      if (tuyo(c, v)) { st.prev = null; poner(c, v); destello(); escanear() } else { st.prev = { c, k: v }; escanear('#ffd77a') }
       modelo();
     }
-    else if (a === 'aput') { const P = st.prev; if (P && tuyo(P.c, P.k)) { poner(P.c, P.k); st.prev = null; destello() } }
+    else if (a === 'aput') { const P = st.prev; if (P && tuyo(P.c, P.k)) { poner(P.c, P.k); st.prev = null; destello(); escanear() } }
     else if (a === 'abuy') { const P = st.prev; if (!P) return; const it = items(P.c)[P.k]; if (origen(P.c, it) !== 'tienda' || S.cris < 300) return;
-      S.cris -= 300; S.own[P.c + ':' + P.k] = 1; log('Compraste ' + it.n + ' (apariencia).', 'loot'); poner(P.c, P.k); st.prev = null; destello() }
+      S.cris -= 300; S.own[P.c + ':' + P.k] = 1; log('Compraste ' + it.n + ' (apariencia).', 'loot'); poner(P.c, P.k); st.prev = null; destello(); escanear() }
     else return;
     updHud(true); save(); pintar();
+    if (fx) { const c = fx[2]; fxTexto(fx[0], fx[1]); const d = H.querySelector('.hx-fx:last-child'); if (d) d.style.setProperty('--fc', c) }
   }
   function refinar() {
     const x = F.find(st.sel); if (!x || st.busy) return; const it = x.it, c = F.refCosto(it);
     if (it.r >= F.MAXR || S.z < c.z || F.has('temple') < c.p) return;
-    st.busy = true; st.res = null; pintar(); golpe();
-    setTimeout(() => { st.busy = false; const r = F.refinarPieza(it); if (r) { st.res = { u: it.u, ok: r.ok, base: c.base }; if (r.ok) { destello(it.r >= 7 ? '#ffd34a' : null); pose(it.s) } }
-      updHud(true); if (st.on) pintar() }, 850);
+    st.busy = true; st.res = null; pintar(); golpe(); carga();
+    setTimeout(() => { st.busy = false; const r = F.refinarPieza(it); if (r) { st.res = { u: it.u, ok: r.ok, base: c.base }; if (r.ok) { destello(it.r >= 7 ? '#ffd34a' : null); pose(it.s); escanear(it.r >= 7 ? '#ffd34a' : null) } else fallo() }
+      updHud(true); if (!st.on) return; pintar();
+      if (r) fxTexto(r.ok ? `<small>Refinado con éxito</small><b>+${it.r}</b>` : `<small>Falló · la pieza no se daña</small><b>+${Math.round(c.base * 50)}% Fervor</b>`, r.ok ? 'ok' + rfc(it.r) : 'mal') }, 950);
   }
   function encantar(i) {
     const x = F.find(st.sel); if (!x || st.busy || st.enc) return; const it = x.it;
-    st.busy = true; pintar();
-    setTimeout(() => { st.busy = false; const r = F.encantarPieza(it, i); if (r) { if (r.old) st.enc = { u: it.u, i, old: r.old, nuevo: r.nuevo }; destello(F.GRADO[r.nuevo[2]].c) }
-      updHud(true); if (st.on) pintar() }, 650);
+    st.busy = true; pintar(); carga('#d59bff');
+    setTimeout(() => { st.busy = false; const r = F.encantarPieza(it, i); if (r) { if (r.old) st.enc = { u: it.u, i, old: r.old, nuevo: r.nuevo }; const g = F.GRADO[r.nuevo[2]]; destello(g.c); escanear(g.c) }
+      updHud(true); if (!st.on) return; pintar();
+      if (r) { const g = F.GRADO[r.nuevo[2]]; fxTexto(`<small>Encantamiento ${g.n}</small><b>${F.NOMK(r.nuevo[0])} ${F.fmtK(r.nuevo[0], r.nuevo[1])}</b>`, 'enc g' + r.nuevo[2]); const d = H.querySelector('.hx-fx:last-child'); if (d) d.style.setProperty('--fc', g.c) } }, 750);
   }
+  function entrada() { if (!H) return; H.classList.remove('entra'); void H.offsetWidth; H.classList.add('entra'); clearTimeout(entrada.t); entrada.t = setTimeout(() => { H.classList.remove('entra'); lineas() }, 1300) }
 
-  // ---------------- estudio 3D (pedestal, luces, partículas) ----------------
+  // ---------------- estudio 3D: pedestal holográfico, anillos, rejilla y luces ----------------
   let E3 = null, M = null, mKey = '', mTok = 0, yaw = .5, vYaw = 0, idle = 9, drag = null, zf = 1, t3 = 0;
-  function tex(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t }
+  function tex(w, h, f, lin) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); if (!lin) t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t }
+  // anillo tipo interfaz futurista: marcas, arcos y segmentos (blanco, se tiñe con el color del material)
+  function hudTex(seed) {
+    return tex(1024, 1024, (g) => {
+      let s = seed || 3; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      g.translate(512, 512); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 6;
+      const ring = (r, w, a0 = 0, a1 = 6.2832) => { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, a0, a1); g.stroke() };
+      ring(500, 3); ring(486, 1.2);
+      for (let i = 0; i < 180; i++) { const a = i / 180 * 6.2832, L = i % 15 ? (i % 5 ? 8 : 16) : 28; g.lineWidth = i % 15 ? 1.6 : 3.5; g.beginPath(); g.moveTo(Math.cos(a) * 476, Math.sin(a) * 476); g.lineTo(Math.cos(a) * (476 - L), Math.sin(a) * (476 - L)); g.stroke() }
+      for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .2; ring(420, 10, a, a + .9 + rn() * .4) }
+      for (let i = 0; i < 36; i++) { const a = i / 36 * 6.2832; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 380, a, a + .11); g.stroke() }
+      ring(340, 1.5); ring(250, 4, .3, 2.4); ring(250, 4, 3.4, 5.6); ring(236, 1);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832; g.save(); g.rotate(a); g.fillRect(-3, -330, 6, 26); g.restore() }
+      g.setLineDash([6, 10]); ring(160, 2); g.setLineDash([]);
+    });
+  }
   function estudio() {
     if (E3) return E3;
     const sc = new T.Scene(), add = (m, ...p) => { m.position.set(...p); sc.add(m); return m };
-    sc.background = tex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0c1326'); gr.addColorStop(.55, '#151f38'); gr.addColorStop(1, '#06080f'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
+    sc.background = tex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#050a18'); gr.addColorStop(.5, '#0d1a33'); gr.addColorStop(.72, '#0a1328'); gr.addColorStop(1, '#03050b'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
     try { sc.environment = envMap() } catch (e) {}
-    sc.add(new T.HemisphereLight(0xdfe8ff, 0x2a2238, .5));
-    const key = new T.DirectionalLight(0xfff0dc, 1.55); key.position.set(2.6, 4.2, 3.6); sc.add(key);
-    const rim = new T.DirectionalLight(0x8fb8ff, 1.7); rim.position.set(-3, 2.6, -3.2); sc.add(rim);
-    const rim2 = new T.DirectionalLight(0xffc89a, .9); rim2.position.set(3.4, 1.6, -2.6); sc.add(rim2);
-    const fill = new T.DirectionalLight(0xc8d8ff, .45); fill.position.set(-3, 1.2, 2.5); sc.add(fill);
-    const add2 = o => ({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, ...o });
-    // suelo oscuro que se desvanece
-    const suelo = add(new T.Mesh(new T.CircleGeometry(9, 64), new T.MeshBasicMaterial({ map: tex(256, 256, (g) => { const r = g.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, 'rgba(40,52,84,.9)'); r.addColorStop(.35, 'rgba(22,30,52,.7)'); r.addColorStop(1, 'rgba(6,8,15,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256) }), transparent: true, depthWrite: false })), 0, -.01, 0);
-    suelo.rotation.x = -Math.PI / 2;
-    // pedestal de piedra oscura con borde de luz
-    const piedra = new T.MeshStandardMaterial({ color: new T.Color('#1b2130').convertSRGBToLinear(), metalness: .55, roughness: .38 });
-    add(new T.Mesh(new T.CylinderGeometry(1.06, 1.2, .2, 72), piedra), 0, .1, 0);
-    add(new T.Mesh(new T.CylinderGeometry(.95, 1.02, .06, 72), new T.MeshStandardMaterial({ color: new T.Color('#2b3448').convertSRGBToLinear(), metalness: .7, roughness: .25 })), 0, .23, 0);
-    const borde = add(new T.Mesh(new T.TorusGeometry(1.06, .016, 8, 128), new T.MeshBasicMaterial({ color: 0xffffff })), 0, .2, 0); borde.rotation.x = Math.PI / 2;
-    const borde2 = add(new T.Mesh(new T.TorusGeometry(.98, .009, 6, 128), new T.MeshBasicMaterial({ color: 0xffffff })), 0, .262, 0); borde2.rotation.x = Math.PI / 2;
-    const runa = add(new T.Mesh(new T.PlaneGeometry(1.9, 1.9), new T.MeshBasicMaterial(add2({ map: RUNE, opacity: .55 }))), 0, .266, 0); runa.rotation.x = -Math.PI / 2;
-    const luzP = add(new T.Mesh(new T.PlaneGeometry(3.8, 3.8), new T.MeshBasicMaterial(add2({ map: GLOW, opacity: .35 }))), 0, .02, 0); luzP.rotation.x = -Math.PI / 2;
+    sc.add(new T.HemisphereLight(0xdfe8ff, 0x1a2238, .5));
+    const key = new T.DirectionalLight(0xfff0dc, 1.5); key.position.set(2.6, 4.2, 3.6); sc.add(key);
+    const rim = new T.DirectionalLight(0x6fd8ff, 2.2); rim.position.set(-3, 2.6, -3.2); sc.add(rim);
+    const rim2 = new T.DirectionalLight(0xffc89a, 1); rim2.position.set(3.4, 1.6, -2.6); sc.add(rim2);
+    const fill = new T.DirectionalLight(0xc8d8ff, .4); fill.position.set(-3, 1.2, 2.5); sc.add(fill);
+    const add2 = o => Object.assign({ transparent: true, depthWrite: false, blending: T.AdditiveBlending }, o);
+    const plano = (w, mat, y, rotX = true) => { const m = add(new T.Mesh(new T.PlaneGeometry(w, w), mat), 0, y, 0); if (rotX) m.rotation.x = -Math.PI / 2; return m };
+    const cyan = new T.Color(CY);
+    // suelo: rejilla holográfica que se desvanece
+    const rej = tex(512, 512, (g, w) => { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2; for (let i = 0; i <= w; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, w); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke() }
+      g.globalCompositeOperation = 'destination-in'; const r = g.createRadialGradient(256, 256, 0, 256, 256, 256); r.addColorStop(0, '#fff'); r.addColorStop(.55, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w) });
+    const rejilla = plano(16, new T.MeshBasicMaterial(add2({ map: rej, color: cyan, opacity: .14 })), 0);
+    const sombra = plano(5, new T.MeshBasicMaterial({ map: tex(128, 128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128) }), transparent: true, depthWrite: false }), .005);
+    // anillo HUD grande en el suelo (gira lento) y otro detrás del personaje
+    const hudS = plano(5.6, new T.MeshBasicMaterial(add2({ map: hudTex(3), color: cyan, opacity: .5 })), .012);
+    const hudB = add(new T.Mesh(new T.PlaneGeometry(5.2, 5.2), new T.MeshBasicMaterial(add2({ map: hudTex(11), color: cyan, opacity: .16 }))), 0, 1.45, -2.2);
+    // pedestal: base oscura de metal, canal de luz y placa con runas
+    const met = (c, m, r) => new T.MeshStandardMaterial({ color: new T.Color(c).convertSRGBToLinear(), metalness: m, roughness: r });
+    add(new T.Mesh(new T.CylinderGeometry(1.12, 1.24, .12, 8), met('#121826', .8, .35)), 0, .06, 0).rotation.y = Math.PI / 8;
+    add(new T.Mesh(new T.CylinderGeometry(1.02, 1.1, .1, 72), met('#1a2234', .7, .3)), 0, .17, 0);
+    add(new T.Mesh(new T.CylinderGeometry(.94, .98, .05, 72), met('#28324a', .75, .22)), 0, .245, 0);
+    const canal = add(new T.Mesh(new T.CylinderGeometry(1.105, 1.105, .022, 72, 1, true), new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide })), 0, .2, 0);
+    const borde = add(new T.Mesh(new T.TorusGeometry(.985, .01, 6, 128), new T.MeshBasicMaterial({ color: 0xffffff })), 0, .27, 0); borde.rotation.x = Math.PI / 2;
+    const ocho = add(new T.Mesh(new T.TorusGeometry(1.2, .008, 4, 8), new T.MeshBasicMaterial({ color: 0xffffff })), 0, .121, 0); ocho.rotation.x = Math.PI / 2; ocho.rotation.z = Math.PI / 8;
+    const runa = plano(1.86, new T.MeshBasicMaterial(add2({ map: RUNE, opacity: .55 })), .272);
+    const luzP = plano(4, new T.MeshBasicMaterial(add2({ map: GLOW, opacity: .3 })), .02);
+    // arcos que orbitan el pedestal
+    const arcos = []; [[1.34, .018, 1.7, .32, 1], [1.46, .01, 2.6, .36, -1], [1.58, .006, 4.2, .29, 1]].forEach(([r, w, L, y, d], i) => {
+      const m = add(new T.Mesh(new T.RingGeometry(r, r + w, 96, 1, 0, L), new T.MeshBasicMaterial(add2({ color: 0xffffff, side: T.DoubleSide, opacity: .7 - i * .15 }))), 0, y, 0); m.rotation.x = -Math.PI / 2; m.userData.d = d * (.35 + i * .15); arcos.push(m) });
+    // órbita inclinada alrededor del personaje
+    const orb = add(new T.Mesh(new T.TorusGeometry(1.05, .006, 4, 160, 5.2), new T.MeshBasicMaterial(add2({ color: 0xffffff, opacity: .45 }))), 0, 1.1, 0); orb.rotation.set(Math.PI / 2 - .32, .18, 0);
+    const orbP = new T.Sprite(new T.SpriteMaterial(add2({ map: GLOW, opacity: .9 }))); orbP.scale.setScalar(.16); sc.add(orbP);
     // haz de luz que sube del pedestal
-    const haz = add(new T.Mesh(new T.CylinderGeometry(.9, .98, 2.2, 48, 1, true), new T.MeshBasicMaterial(add2({ side: T.DoubleSide, opacity: .16,
-      map: tex(4, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.6, 'rgba(255,255,255,.25)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = gr; g.fillRect(0, 0, w, h) }) }))), 0, 1.36, 0);
-    // halo grande detrás del personaje
+    const haz = add(new T.Mesh(new T.CylinderGeometry(.9, .98, 2.4, 48, 1, true), new T.MeshBasicMaterial(add2({ side: T.DoubleSide, opacity: .06,
+      map: tex(4, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.6, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = gr; g.fillRect(0, 0, w, h) }) }))), 0, 1.47, 0);
+    // columnas de luz al fondo
+    const colT = tex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
+    const cols = []; for (let i = 0; i < 9; i++) { const a = -1.1 + i * .28, R = 4.2 + (i % 3) * .5, hh = 3 + (i * 7 % 4);
+      const m = add(new T.Mesh(new T.PlaneGeometry(.05 + (i % 2) * .05, hh), new T.MeshBasicMaterial(add2({ map: colT, color: cyan, opacity: .35 }))), Math.sin(a) * R, hh / 2 - .2, -Math.cos(a) * R - .5); m.userData.ph = i * 1.7; cols.push(m) }
+    // halo detrás del personaje
     const halo = new T.Sprite(new T.SpriteMaterial(add2({ map: GLOW, opacity: .22 }))); halo.scale.set(6, 6, 1); add(halo, 0, 1.3, -1.8);
+    // anillo de escaneo (sube por el cuerpo al equipar o refinar)
+    const scan = add(new T.Mesh(new T.TorusGeometry(.62, .012, 6, 96), new T.MeshBasicMaterial(add2({ color: 0xffffff, opacity: 0 }))), 0, 0, 0); scan.rotation.x = Math.PI / 2;
+    const scanD = plano(1.6, new T.MeshBasicMaterial(add2({ map: GLOW, opacity: 0 })), 0);
     // motas que suben
-    const motas = []; for (let i = 0; i < 34; i++) { const s = new T.Sprite(new T.SpriteMaterial(add2({ map: GLOW, opacity: 0 }))); const a = Math.random() * 6.283, r = .4 + Math.random() * .62;
-      s.userData = { a, r, y: Math.random() * 2.8, v: .25 + Math.random() * .45, z: .04 + Math.random() * .07 }; sc.add(s); motas.push(s) }
-    const hold = new T.Group(); hold.position.y = .26; sc.add(hold);
+    const motas = []; for (let i = 0; i < 40; i++) { const s = new T.Sprite(new T.SpriteMaterial(add2({ map: GLOW, opacity: 0 }))); const a = Math.random() * 6.283, r = .35 + Math.random() * .75;
+      s.userData = { a, r, y: Math.random() * 2.8, v: .22 + Math.random() * .45, z: .03 + Math.random() * .07 }; sc.add(s); motas.push(s) }
+    const hold = new T.Group(); hold.position.y = .27; sc.add(hold);
     const cam3 = new T.PerspectiveCamera(26, 1, .1, 80);
-    E3 = { sc, cam: cam3, hold, borde, borde2, runa, luzP, haz, halo, motas, col: new T.Color('#7fb6ff'), flash: 0, fcol: new T.Color('#ffffff'), box: { y0: 0, h: 1.9 } };
+    E3 = { sc, cam: cam3, hold, canal, borde, ocho, runa, luzP, haz, halo, motas, arcos, orb, orbP, hudS, hudB, rejilla, cols, scan, scanD, sombra,
+      col: new T.Color('#7fb6ff'), flash: 0, fcol: new T.Color('#ffffff'), box: { h: 1.9 }, intro: 1, sc0: -1, scol: new T.Color(CY), carga: 0, ccol: new T.Color('#ffd34a') };
     return E3;
   }
   // color del pedestal: la etapa más alta que llevas (y oro si hay resonancia)
   function colorEtapa() { let t = -1; for (const s of F.SLOT_K) if (S.eq[s]) t = Math.max(t, S.eq[s].t); const rs = F.resonancia(); return rs.t >= 2 ? '#ffd77a' : t >= 0 ? F.ETAPAS[t].c : '#7fb6ff' }
   function destello(c) { if (!E3) return; E3.flash = 1; E3.fcol.set(c || colorEtapa()) }
+  function escanear(c) { if (!E3) return; E3.sc0 = 0; E3.scol.set(c || CY) }
+  function carga(c) { if (!E3) return; E3.carga = 1; E3.ccol.set(c || '#ffd34a') }
+  function fallo() { if (!E3) return; E3.flash = .6; E3.fcol.set('#5a6070') }
   function golpe() { if (!M || !M.ent.P) return; try { play(M.ent, [[.25, { uaR: [-2.2, 0, -.3], laR: [-.6, 0, 0] }, 'o'], [.18, { uaR: [.4, 0, -.2], laR: [-.2, 0, 0], s: [.2, 0, 0] }, 'i']], '#ffd34a') } catch (e) {} }
   function pose(s) { if (!M || !M.ent.P) return; try { if (s === 'arma') play(M.ent, (COMBO[M.ent.P.style] || COMBO.espada)[0], M.ent.P.wcol); else play(M.ent, [[.3, { s: [-.12, 0, 0], hd: [-.15, 0, 0], uaL: [0, 0, .5], uaR: [0, 0, -.5] }, 'o'], [.35, {}, 'io']], '#fff') } catch (e) {} }
   async function modelo() {
@@ -276,28 +356,44 @@ const HEROE = (() => {
     r.g.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(r.g); if (isFinite(bb.max.y)) { E3.box.h = Math.min(3.2, Math.max(1.4, bb.max.y - Math.max(0, bb.min.y))) }
     M.pop = 0;
   }
-  const _c = new T.Color();
+  const _c = new T.Color(), _c2 = new T.Color();
+  const ez = k => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
   function render(dt, t) {
     const E = estudio(), st0 = H && H.querySelector('#hxStage'); if (!st0) return R.render(scene, cam);
-    const rc = st0.getBoundingClientRect(), W = innerWidth, Hh = innerHeight, cx = rc.left + rc.width / 2, cy = rc.top + rc.height * .47;
-    t3 += dt;
-    // giro: arrastre con inercia y vuelta lenta si no tocas nada
+    const rc = st0.getBoundingClientRect(), W = innerWidth, Hh = innerHeight, cx = rc.left + rc.width / 2, cy = rc.top + rc.height * .5;
+    t3 += dt; E.intro = Math.min(1, E.intro + dt * .9); const IN = ez(E.intro);
     if (!drag) { yaw += vYaw * dt; vYaw *= Math.pow(.04, dt); idle += dt; if (idle > 3) yaw += dt * .22 * Math.min(1, (idle - 3) / 2) }
-    E.hold.rotation.y = yaw;
-    // encuadre: el personaje ocupa ~80% del alto del escenario y el pedestal cabe a lo ancho
+    E.hold.rotation.y = yaw + (1 - IN) * -1.6;
+    // encuadre: el personaje ocupa ~78% del alto del escenario; al abrir, la cámara se acerca
     const tn = Math.tan(T.MathUtils.degToRad(E.cam.fov / 2)), hgt = E.box.h + .55;
-    let d = Math.max(hgt * Hh / (Math.max(120, rc.height) * .8 * 2 * tn), 2.15 * Hh / (Math.max(120, rc.width) * .96 * 2 * tn)) / zf;
-    const ty = .26 + E.box.h * .5; E.cam.position.set(0, ty + d * .12, d); E.cam.lookAt(0, ty, 0);
+    let d = Math.max(hgt * Hh / (Math.max(120, rc.height) * .78 * 2 * tn), 1.45 * Hh / (Math.max(120, rc.width) * .96 * 2 * tn)) / zf;
+    d *= 1 + (1 - IN) * .45;
+    const ty = .27 + E.box.h * .5; E.cam.position.set(Math.sin((1 - IN) * .5) * d * .3, ty + d * .12 + (1 - IN) * .8, d); E.cam.lookAt(0, ty, 0);
     E.cam.aspect = W / Hh; E.cam.setViewOffset(W, Hh, W / 2 - cx, Hh / 2 - cy, W, Hh); E.cam.updateProjectionMatrix();
-    // color y vida del pedestal
-    _c.set(colorEtapa()); E.col.lerp(_c, Math.min(1, dt * 3)); E.flash = Math.max(0, E.flash - dt * 1.4);
-    const fl = E.flash, cc = _c.copy(E.col).lerp(E.fcol, fl * .8);
-    E.borde.material.color.copy(cc); E.borde2.material.color.copy(cc); E.runa.material.color.copy(cc); E.luzP.material.color.copy(cc); E.haz.material.color.copy(cc); E.halo.material.color.copy(cc);
-    E.runa.rotation.z += dt * .12; E.runa.material.opacity = .45 + Math.sin(t3 * 1.6) * .08 + fl * .5; E.haz.material.opacity = .055 + Math.sin(t3 * .9) * .015 + fl * .3;
-    E.luzP.material.opacity = .32 + fl * .5; E.halo.material.opacity = .2 + fl * .3; E.halo.scale.setScalar(6 + fl * 2.5);
-    for (const s of E.motas) { const u = s.userData; u.y += u.v * dt * (1 + fl * 3); if (u.y > 3) { u.y = 0; u.a = Math.random() * 6.283 } u.a += dt * .15;
-      s.position.set(Math.cos(u.a) * u.r, .26 + u.y, Math.sin(u.a) * u.r); s.scale.setScalar(u.z * (1 + fl)); s.material.color.copy(cc); s.material.opacity = Math.sin(u.y / 3 * Math.PI) * .85 }
-    if (M) { if (M.pop < 1) { M.pop = Math.min(1, M.pop + dt * 4); const k = 1 - Math.pow(1 - M.pop, 3); M.g.scale.setScalar(.9 + .1 * k) } charTick(M.ent, t, dt) }
+    // colores
+    _c.set(colorEtapa()); E.col.lerp(_c, Math.min(1, dt * 3)); E.flash = Math.max(0, E.flash - dt * 1.3); E.carga = Math.max(0, E.carga - dt * 1.05);
+    const fl = E.flash, cg = E.carga > 0 ? Math.sin((1 - E.carga) * Math.PI) : 0, cc = _c.copy(E.col).lerp(E.fcol, fl * .8).lerp(E.ccol, cg * .7);
+    _c2.set(CY).lerp(E.fcol, fl * .6).lerp(E.ccol, cg * .6);
+    for (const m of [E.canal, E.borde, E.runa, E.luzP, E.haz, E.halo, E.ocho]) m.material.color.copy(cc);
+    for (const m of [E.hudS, E.hudB, E.orb, E.orbP, ...E.arcos]) m.material.color.copy(_c2);
+    // anillos y hud
+    E.runa.rotation.z += dt * (.12 + cg * 3); E.hudS.rotation.z -= dt * (.04 + cg * .8); E.hudB.rotation.z += dt * .03;
+    E.hudS.scale.setScalar(.6 + .4 * IN); E.hudS.material.opacity = (.42 + fl * .4 + cg * .4) * IN; E.hudB.material.opacity = (.14 + fl * .12) * IN;
+    E.arcos.forEach((m, i) => { m.rotation.z += dt * m.userData.d * (1 + cg * 6); m.scale.setScalar(.7 + .3 * ez(E.intro * 1.4 - i * .15)); m.material.opacity = (.7 - i * .15 + fl * .3) * IN });
+    E.orb.rotation.z += dt * (.5 + cg * 4); const oa = E.orb.rotation.z; // punto que viaja por la órbita
+    E.orbP.position.set(Math.cos(-oa) * 1.05, 1.1 + Math.sin(-oa) * 1.05 * Math.sin(.32), Math.sin(-oa) * 1.05 * Math.cos(.32)); E.orb.material.opacity = (.35 + fl * .3) * IN; E.orbP.material.opacity = .9 * IN;
+    E.runa.material.opacity = .45 + Math.sin(t3 * 1.6) * .08 + fl * .5 + cg * .4; E.haz.material.opacity = (.05 + Math.sin(t3 * .9) * .015 + fl * .3 + cg * .25) * IN;
+    E.canal.material.opacity = 1; E.luzP.material.opacity = .28 + fl * .5 + cg * .4; E.halo.material.opacity = .18 + fl * .3; E.halo.scale.setScalar(6 + fl * 2.5);
+    E.rejilla.material.opacity = .12 * IN + fl * .08;
+    for (const m of E.cols) m.material.opacity = (.18 + .17 * Math.sin(t3 * .7 + m.userData.ph)) * IN;
+    // escaneo
+    if (E.sc0 >= 0) { E.sc0 += dt / .95; const k = E.sc0, y = .27 + ez(k) * (E.box.h + .2), o = k < .15 ? k / .15 : 1 - Math.max(0, (k - .6) / .4);
+      E.scan.position.y = y; E.scanD.position.y = y; E.scan.material.opacity = o; E.scanD.material.opacity = o * .45; E.scan.material.color.copy(E.scol); E.scanD.material.color.copy(E.scol);
+      E.scan.scale.setScalar(1 + Math.sin(k * Math.PI) * .15); if (k >= 1) { E.sc0 = -1; E.scan.material.opacity = 0; E.scanD.material.opacity = 0 } }
+    for (const s of E.motas) { const u = s.userData; u.y += u.v * dt * (1 + fl * 3 + cg * 4); if (u.y > 3) { u.y = 0; u.a = Math.random() * 6.283 } u.a += dt * (.15 + cg * 2);
+      s.position.set(Math.cos(u.a) * u.r, .27 + u.y, Math.sin(u.a) * u.r); s.scale.setScalar(u.z * (1 + fl)); s.material.color.copy(cc); s.material.opacity = Math.sin(u.y / 3 * Math.PI) * .85 * IN }
+    E.hold.position.y = .27 - (1 - IN) * .25;
+    if (M) { if (M.pop < 1) { M.pop = Math.min(1, M.pop + dt * 4); const k = ez(M.pop); M.g.scale.setScalar(.9 + .1 * k) } charTick(M.ent, t, dt) }
     R.render(E.sc, E.cam);
   }
 
@@ -312,12 +408,13 @@ const HEROE = (() => {
     H.addEventListener('wheel', e => { if (!e.target.closest('#hxStage')) return; e.preventDefault(); zf = Math.max(.8, Math.min(1.8, zf * (e.deltaY > 0 ? .92 : 1.08))) }, { passive: false });
     addEventListener('keydown', e => { if (!st.on || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase();
       if (k === 'escape' || k === 'i' || k === 'v' && st.modo === 'ap') { e.stopImmediatePropagation(); e.preventDefault(); cerrar() }
-      else if (k === 'v') { e.stopImmediatePropagation(); st.modo = 'ap'; pintar() } }, true);
+      else if (k === 'v') { e.stopImmediatePropagation(); st.modo = 'ap'; pintar(); modelo(); entrada() } }, true);
+    addEventListener('resize', () => { if (st.on) requestAnimationFrame(lineas) });
   }
   function abrir(modo) {
     if (!S || !G.started) return; if (!S.eq) F.init(); crear(); try { $i('win').hidden = true; closeDlg() } catch (e) {}
     if (modo) st.modo = modo; st.prev = null; st.enc = null; st.busy = false; st.res = null; st.pw = null; idle = 9; zf = 1;
-    st.on = true; H.hidden = false; document.body.classList.add('heroe-on'); estudio(); pintar(); modelo();
+    st.on = true; H.hidden = false; document.body.classList.add('heroe-on'); estudio(); E3.intro = 0; pintar(); entrada(); modelo(); setTimeout(() => escanear(), 450);
   }
   function cerrar() {
     if (!st.on) return; st.on = false; if (H) H.hidden = true; document.body.classList.remove('heroe-on'); st.prev = null; st.enc = null; drag = null;

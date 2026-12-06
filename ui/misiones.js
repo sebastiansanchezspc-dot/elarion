@@ -30,7 +30,7 @@ const MISIONES = (() => {
         ${act && o.hecha ? '<p class="ms-vuelve">¡Objetivo cumplido! Vuelve con Ilsa en Lumen para cobrar.</p>' : ''}
         <div class="ms-h">Recompensas</div>
         <div class="ms-prem"><div>${I('estrella', '#9fe6ff')}<b>${nf(q.xp * (typeof RATE !== 'undefined' ? RATE : 1))}</b><small>EXP</small></div><div>${I('moneda', '#ffd34a')}<b>${nf(q.g)}</b><small>Zeny</small></div>${q.pot ? `<div>${I('pocion', '#ff6a6a')}<b>×${q.pot}</b><small>Pociones</small></div>` : ''}</div>
-        ${act ? `<button class="fj-btn big ms-go${G.qauto ? ' on' : ''}" data-a="auto">${G.qauto ? 'Caminando… (detener)' : 'Auto misión ➜'}</button>` : sel < cur ? '<p class="ms-hecha">Misión completada ✔</p>' : ''}`;
+        ${act ? `<button class="hx-btn big ms-go${G.qauto ? ' on' : ''}" data-a="auto">${G.qauto ? 'Caminando… (detener)' : 'Auto misión ➜'}</button>` : sel < cur ? '<p class="ms-hecha">Misión completada ✔</p>' : ''}`;
     }
     const diar = dd ? `<div class="ms-dia${dd.done ? ' ok' : dd.n >= dd.need ? ' lista' : ''}"><div class="ms-h">Caza diaria</div><b>${esc(MOBS[dd.m] ? MOBS[dd.m].n : dd.m)}</b>
       <i class="ms-bar"><b style="width:${Math.round(Math.min(1, dd.n / dd.need) * 100)}%"></b></i><small>${dd.done ? 'Cobrada ✔' : Math.min(dd.n, dd.need) + '/' + dd.need + (dd.n >= dd.need ? ' · cóbrala en Eventos' : '')}</small></div>` : '';
