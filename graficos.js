@@ -5,6 +5,9 @@
 //  · Texturas de efectos: círculo mágico grande con runas, destello de cuatro puntas y halo suave.
 //  · emitter() con destellos que titilan (reemplaza al de motor.js).
 const GFX = { alta: !/[?&]gfx=baja/.test(location.search) && localStorage.getItem('elarion_gfx') !== 'baja' };
+// Celulares: menos píxeles, sombras más chicas y sin MSAA en el post (el antialias se lo da la escala). GFX.nivel sube solo si el juego va lento.
+GFX.movil = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900);
+GFX.pr = Math.min(devicePixelRatio || 1, GFX.movil ? 1.25 : 1.5); GFX.nivel = 0;
 
 // ---------------- microrrelieve y luz de borde ----------------
 const DETALLE_GLSL = `
@@ -14,7 +17,7 @@ float dh3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.0; return fract(p.x * p
 float dn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
   return mix(mix(mix(dh3(i), dh3(i + vec3(1,0,0)), f.x), mix(dh3(i + vec3(0,1,0)), dh3(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(dh3(i + vec3(0,0,1)), dh3(i + vec3(1,0,1)), f.x), mix(dh3(i + vec3(0,1,1)), dh3(i + vec3(1,1,1)), f.x), f.y), f.z); }
-float dfbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * dn3(p); p = p * 2.03 + 11.7; a *= .5; } return s; }
+float dfbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < DET_OCT; i++) { s += a * dn3(p); p = p * 2.03 + 11.7; a *= .5; } return s * DET_K; }
 `;
 function DETALLE(m, o) {
   if (!m || m.userData.det) return m; m.userData.det = 1; o = o || {};
@@ -31,15 +34,17 @@ function DETALLE(m, o) {
         vDW = (modelMatrix * dw).xyz; }`);
     let f = sh.fragmentShader;
     if (!/vViewPosition/.test(f)) return;
-    f = DETALLE_GLSL + f;
+    // rendimiento: 3 capas de ruido en PC y 2 en celular (antes 4) y un solo ruido para relieve, color y rugosidad
+    const oct = GFX.movil ? 2 : 3; f = '#define DET_OCT ' + oct + '\n#define DET_K ' + (oct === 2 ? '1.333' : '1.143') + '\n' + DETALLE_GLSL + f;
+    const conRug = /roughnessFactor/.test(f);
+    if (conRug) f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n float dH = dfbm(vDW * uDF);\n roughnessFactor = clamp(roughnessFactor * (1. + (dH - .5) * 2. * uDR), .04, 1.);');
     f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      float dH = dfbm(vDW * uDF);
+      ${conRug ? '' : 'float dH = dfbm(vDW * uDF);'}
       { vec3 dqX = dFdx(-vViewPosition), dqY = dFdy(-vViewPosition); float dhX = dFdx(dH), dhY = dFdy(dH);
         vec3 dR1 = cross(dqY, normal), dR2 = cross(normal, dqX); float dDet = dot(dqX, dR1);
         vec3 dGr = sign(dDet) * (dhX * dR1 + dhY * dR2); normal = normalize(abs(dDet) * normal - dGr * uDB * clamp(1.5 - length(vViewPosition) * .025, .3, 1.)); }
       diffuseColor.rgb *= 1. + (dH - .5) * 2. * uDC;${o.grime ? `
       { float gN = dfbm(vDW * .23 + 11.); diffuseColor.rgb *= mix(vec3(.72, .7, .66), vec3(1.04), smoothstep(.3, .7, gN)); }` : ''}`);
-    if (/roughnessFactor/.test(f)) f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor * (1. + (dfbm(vDW * uDF * .37 + 4.) - .5) * 2. * uDR), .04, 1.);');
     f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float dFr = 1. - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += uRimC * pow(dFr, 3.2); }`);
     sh.fragmentShader = f;
@@ -57,7 +62,7 @@ const POST = (() => {
     const w = innerWidth, h = innerHeight, pr = R.getPixelRatio();
     const rt = R.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget
       ? new T.WebGLMultisampleRenderTarget(w, h, { format: T.RGBAFormat, type: T.HalfFloatType }) : undefined;
-    if (rt) rt.samples = 4;
+    if (rt) rt.samples = GFX.movil ? 0 : 4;
     comp = new T.EffectComposer(R, rt); comp.setPixelRatio(pr); comp.setSize(w, h);
     comp.addPass(new T.RenderPass(scene, cam));
     bloom = new T.UnrealBloomPass(new T.Vector2(w, h), .42, .45, .93); comp.addPass(bloom);
@@ -316,7 +321,7 @@ function PASTO(grp, id, mp, H, libre) {
     const geo = new T.BufferGeometry(); for (const k in geo0.attributes) geo.setAttribute(k, geo0.attributes[k]); geo.setIndex(geo0.index);
     const ay = list.reduce((a, l) => a + l[2], 0) / list.length; geo.boundingSphere = new T.Sphere(new T.Vector3(cx + CH / 2, ay, cz + CH / 2), CH * .75 + 2); geo.boundingBox = new T.Box3(new T.Vector3(cx, ay - 4, cz), new T.Vector3(cx + CH, ay + 4, cz + CH));
     const im = new T.InstancedMesh(geo, mat, list.length); list.forEach((l, i) => { im.setMatrixAt(i, l[0]); im.setColorAt(i, l[1]) });
-    im.receiveShadow = true; im.castShadow = false; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; grp.add(im);
+    im.receiveShadow = true; im.castShadow = false; im.userData.cc = [cx + CH / 2, cz + CH / 2]; im.userData.far = -1; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; grp.add(im);
   }
 }
 
@@ -345,3 +350,77 @@ void main(){
   gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
 }`
 };
+
+// =====================================================================================================
+// RENDIMIENTO de personajes: el cuerpo + el conjunto llegan como ~75 mallas con su propio esqueleto cada una
+// (75 cálculos de huesos y 75 dibujos por personaje). Aquí se funden las que comparten huesos, material y padre
+// en una sola malla: el mismo personaje en ~20 dibujos. Las de gestos (morph) y las ocultas quedan aparte.
+// =====================================================================================================
+function fundirPiel(root) {
+  const grupos = new Map(); root.updateMatrixWorld(true);
+  root.traverse(n => {
+    if (!n.isSkinnedMesh || !n.visible || Array.isArray(n.material) || n.morphTargetInfluences || !n.geometry.index || !n.parent) return;
+    const k = n.parent.uuid + '|' + n.material.uuid + '|' + n.skeleton.bones.map(b => b.id).join(',') + '|' + Object.keys(n.geometry.attributes).sort().join(',');
+    (grupos.get(k) || grupos.set(k, []).get(k)).push(n);
+  });
+  let fundidas = 0;
+  for (const lista0 of grupos.values()) {
+    const a = lista0[0], lista = lista0.filter(n => n.matrix.equals(a.matrix) && n.bindMatrix.equals(a.bindMatrix) && n.skeleton.boneInverses.every((m, i) => m.equals(a.skeleton.boneInverses[i])));
+    if (lista.length < 2) continue;
+    const nombres = Object.keys(a.geometry.attributes); let nv = 0, ni = 0; for (const n of lista) { nv += n.geometry.attributes.position.count; ni += n.geometry.index.count }
+    const geo = new T.BufferGeometry(), idx = new Uint32Array(ni);
+    for (const nm of nombres) {
+      const src0 = a.geometry.attributes[nm], isz = src0.itemSize, esIdx = nm === 'skinIndex', arr = esIdx ? new Uint16Array(nv * isz) : new Float32Array(nv * isz); let o = 0;
+      for (const n of lista) { const at = n.geometry.attributes[nm], c = at.count, arr0 = at.array;
+        const div = !esIdx && at.normalized ? (arr0 instanceof Uint8Array ? 255 : arr0 instanceof Uint16Array ? 65535 : arr0 instanceof Int8Array ? 127 : arr0 instanceof Int16Array ? 32767 : 1) : 1;
+        for (let i = 0; i < c; i++) for (let j = 0; j < isz; j++) arr[(o + i) * isz + j] = (j === 0 ? at.getX(i) : j === 1 ? at.getY(i) : j === 2 ? at.getZ(i) : at.getW(i)) / div;
+        o += c }
+      geo.setAttribute(nm, new T.BufferAttribute(arr, isz));
+    }
+    let vo = 0, io = 0; for (const n of lista) { const ix = n.geometry.index.array; for (let i = 0; i < ix.length; i++) idx[io + i] = ix[i] + vo; io += ix.length; vo += n.geometry.attributes.position.count }
+    geo.setIndex(new T.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
+    const m = new T.SkinnedMesh(geo, a.material); m.name = a.name; m.position.copy(a.position); m.quaternion.copy(a.quaternion); m.scale.copy(a.scale);
+    m.castShadow = a.castShadow; m.receiveShadow = a.receiveShadow; m.frustumCulled = false; m.renderOrder = a.renderOrder; Object.assign(m.userData, a.userData);
+    m.bind(a.skeleton, a.bindMatrix); a.parent.add(m); for (const n of lista) n.parent.remove(n); fundidas += lista.length - 1;
+  }
+  return fundidas;
+}
+
+// RENDIMIENTO del mundo: casas, murallas, puestos y props de kit llegan como cientos de mallas sueltas (Lumen: >2000 dibujos).
+// Las estáticas que comparten material se funden por celdas de 64 m: pocas mallas, y lo que queda fuera de cámara se sigue descartando.
+// Sólo piezas de kit (geometría compartida, sin animación); sprites, agua, portales y luces quedan como están.
+function fundirEstatico(root) {
+  const CEL = 64, grupos = new Map(), _p = new T.Vector3(); root.updateMatrixWorld(true);
+  const inv = new T.Matrix4().copy(root.matrixWorld).invert();
+  root.traverse(n => {
+    if (!n.isMesh || n.isInstancedMesh || n.isSkinnedMesh || !n.geometry.userData.kit || Array.isArray(n.material) || n.material.transparent || n.morphTargetInfluences) return;
+    for (let q = n; q && q !== root; q = q.parent) if (!q.visible) return;
+    n.getWorldPosition(_p); const g = n.geometry;
+    const k = n.material.uuid + '|' + n.castShadow + '|' + (n.customDepthMaterial ? n.customDepthMaterial.uuid : '') + '|' + Object.keys(g.attributes).sort().join(',') + '|' + !!g.index + '|' + Math.floor(_p.x / CEL) + ',' + Math.floor(_p.z / CEL);
+    (grupos.get(k) || grupos.set(k, []).get(k)).push(n);
+  });
+  const M = new T.Matrix4(), N3 = new T.Matrix3(), v = new T.Vector3(); let quitadas = 0;
+  for (const lista of grupos.values()) {
+    if (lista.length < 2) continue; const a = lista[0], nombres = Object.keys(a.geometry.attributes); let nv = 0, ni = 0;
+    for (const n of lista) { nv += n.geometry.attributes.position.count; ni += n.geometry.index ? n.geometry.index.count : 0 }
+    const out = {}; for (const nm of nombres) out[nm] = new Float32Array(nv * a.geometry.attributes[nm].itemSize);
+    const idx = a.geometry.index ? (nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni)) : null; let vo = 0, io = 0;
+    for (const n of lista) {
+      M.multiplyMatrices(inv, n.matrixWorld); N3.getNormalMatrix(M); const g = n.geometry, c = g.attributes.position.count;
+      for (const nm of nombres) { const at = g.attributes[nm], isz = at.itemSize, dst = out[nm];
+        for (let i = 0; i < c; i++) {
+          if (nm === 'position') { v.fromBufferAttribute(at, i).applyMatrix4(M); dst[(vo + i) * 3] = v.x; dst[(vo + i) * 3 + 1] = v.y; dst[(vo + i) * 3 + 2] = v.z }
+          else if (nm === 'normal') { v.fromBufferAttribute(at, i).applyMatrix3(N3).normalize(); dst[(vo + i) * 3] = v.x; dst[(vo + i) * 3 + 1] = v.y; dst[(vo + i) * 3 + 2] = v.z }
+          else { const A = at.array, dv = at.normalized ? (A instanceof Uint8Array ? 255 : A instanceof Uint16Array ? 65535 : A instanceof Int8Array ? 127 : A instanceof Int16Array ? 32767 : 1) : 1;
+            for (let j = 0; j < isz; j++) dst[(vo + i) * isz + j] = (j === 0 ? at.getX(i) : j === 1 ? at.getY(i) : j === 2 ? at.getZ(i) : at.getW(i)) / dv }
+        } }
+      if (idx) { const ix = g.index.array; for (let i = 0; i < ix.length; i++) idx[io + i] = ix[i] + vo; io += ix.length }
+      vo += c;
+    }
+    const geo = new T.BufferGeometry(); for (const nm of nombres) { const at = a.geometry.attributes[nm]; geo.setAttribute(nm, new T.BufferAttribute(out[nm], at.itemSize)) }
+    if (idx) geo.setIndex(new T.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
+    const m = new T.Mesh(geo, a.material); m.castShadow = a.castShadow; m.receiveShadow = a.receiveShadow; if (a.customDepthMaterial) m.customDepthMaterial = a.customDepthMaterial;
+    m.userData.fundida = 1; root.add(m); for (const n of lista) { n.parent && n.parent.remove(n) } quitadas += lista.length - 1;
+  }
+  return quitadas;
+}

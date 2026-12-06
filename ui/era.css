@@ -99,6 +99,9 @@
   #tgt{top:calc(52px + var(--st))!important;transform:translateX(-50%) scale(.75)!important;transform-origin:top center}
   #maparea{transform:translate(-50%,-50%) scale(.62)!important}
   .tag{font-size:10.5px!important}
+  /* chat abajo al centro, entre el joystick y las habilidades (antes subía 186 px y tapaba la misión) */
+  body.touch #chat{bottom:calc(8px + var(--sb))!important;left:calc(178px + var(--sl))!important;width:min(270px,31vw)!important}
+  body.touch #log{height:50px!important}
 }
 /* Celular vertical: el juego es apaisado; se pide girar (sin bloquear menús del inicio) */
 #gira{display:none}

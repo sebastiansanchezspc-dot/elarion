@@ -2,7 +2,7 @@
 //  · 8 etapas de material: Bronce → Hierro → Acero → Mithril → Adamantio → Rúnico → Abisal → Astral.
 //  · 8 ranuras: arma, cabeza, cuerpo, manos, pies, espalda, anillo y colgante. Cada pieza de una etapa se forja
 //    con la pieza de la etapa anterior + materiales de esa región + zeny (salvo el Bronce, que nace de materiales).
-//  · Gran Maestro Torvald (forja), Mara (refinado hasta +10), Selene de los Grimorios (encantamientos) y el Mercader Pim.
+//  · Gran Maestro Torvald (forja), Mara (refinado hasta +15), Selene de los Grimorios (encantamientos) y el Mercader Pim.
 //  · Lo que brilla (refinado alto, rarezas, etapas altas) sólo se gana jugando: lo de la tienda es Bronce común, sin brillo.
 const FORJA = (() => {
   const ETAPAS = [
@@ -30,8 +30,11 @@ const FORJA = (() => {
   const RAR_ODDS = [.70, .22, .07, .01];
   const GRADO = [{ n: 'Menor', c: '#bfe4ff', m: 1 }, { n: 'Mayor', c: '#7fd0ff', m: 1.5 }, { n: 'Superior', c: '#c58bff', m: 2.2 }, { n: 'Divino', c: '#ffcf5a', m: 3.2 }];
   const AFX2 = AFX.filter(a => a[0] !== 'robo');
-  const REF_CH = [1, 1, 1, 1, .9, .75, .6, .45, .3, .2];
-  const MAXR = 10, BAG = 60;
+  // refinado moderno (como RO: The New World): hasta +15, nunca se rompe ni baja; cada fallo deja «Fervor» que suma al próximo intento
+  const REF_CH = [1, 1, 1, 1, .9, .78, .64, .5, .4, .32, .25, .19, .14, .1, .07];
+  const MAXR = 15, BAG = 60;
+  // resonancia de refinado: todas las piezas puestas a +N o más
+  const RESON = [{ r: 4, atk: .02, def: .02, hp: .02 }, { r: 7, atk: .05, def: .05, hp: .04 }, { r: 10, atk: .09, def: .08, hp: .07 }, { r: 12, atk: .13, def: .11, hp: .1 }, { r: 15, atk: .2, def: .16, hp: .15 }];
 
   // materiales nuevos de forja
   MATS.temple = { n: 'Piedra de Temple', c: '#9fd8ff', ico: 'piedra_temple', d: 'Se usa para refinar. La sueltan los monstruos y la vende el Mercader Pim.' };
@@ -112,8 +115,13 @@ const FORJA = (() => {
     // bonos de conjunto: cuentan las piezas de una etapa o superior
     b.sets = setInfo(cnt);
     for (const st of b.sets) { if (st.n >= 3) b.hpP += .04 + st.t * .01; if (st.n >= 5) { b.atkP += .05 + st.t * .01; b.defP += .05 + st.t * .01 } if (st.n >= 8) { b.atkP += .08; b.defP += .08; b.hpP += .08 } }
+    const rs = resonancia(); b.reson = rs; if (rs.t >= 0) { const x = RESON[rs.t]; b.atkP += x.atk; b.defP += x.def; b.hpP += x.hp }
     cacheV = ver; return cache = b;
   }
+  // Poder: un solo número para comparar piezas y personajes (como el «poder de combate» de los MMO modernos)
+  const PW = { atk: 6, def: 7, hp: .55, sp: .3, crit: 2600, vel: 9, aspd: 900, FUE: 14, AGI: 12, INT: 13, VIT: 12, DES: 12, atkP: 900, defP: 800, hpP: 700, robo: 1800 };
+  function poderPieza(it) { let p = 0; for (const [k, v] of Object.entries(total(it))) p += (PW[k] || 0) * v; return Math.round(p * (1 + it.r * .02)) }
+  function poderHeroe() { const m = stats(); return Math.round(m.atk * 6 + m.def * 7 + m.hp * .55 + m.sp * .3 + m.crit * 2600 + S.L * 40) }
   function setInfo(cnt) { return Object.keys(cnt).map(t => ({ t: +t, n: cnt[t], E: ETAPAS[t] })).filter(x => x.n >= 2).sort((a, b) => b.n - a.n) }
 
   // ---------------- enganches al juego ----------------
@@ -243,35 +251,41 @@ const FORJA = (() => {
   }
 
   // ---------------- refinado (Mara) ----------------
-  function refCosto(it) { const r = it.r; return { z: Math.round((60 + it.t * 90) * (r + 1) * (1 + r * .35)), p: r >= 6 ? 2 : 1, ch: REF_CH[r] || 0 } }
+  function refCosto(it) { const r = it.r, b = REF_CH[r] || 0; return { z: Math.round((60 + it.t * 90) * (r + 1) * (1 + r * .35)), p: r >= 12 ? 4 : r >= 9 ? 3 : r >= 6 ? 2 : 1, base: b, ch: Math.min(1, b + (it.pf || 0)) } }
+  // un intento de refinado (sin interfaz): lo usan Mara, Sabah, Ulfr y la pantalla del héroe
+  function refinarPieza(it) {
+    const c = refCosto(it); if (it.r >= MAXR || S.z < c.z || has('temple') < c.p) return null;
+    S.z -= c.z; S.mats.temple -= c.p; const ok = Math.random() < c.ch;
+    if (ok) { it.r++; it.pf = 0; log('¡Refinado con éxito! ' + nombre(it) + ' +' + it.r, 'sys'); if (it.r >= 7) log('[Mundo] ' + S.name + ' refinó ' + nombre(it) + ' a +' + it.r + '!', 'wd') }
+    else { it.pf = Math.round(Math.min(.6, (it.pf || 0) + c.base * .5) * 1000) / 1000; log('El refinado falló: +' + Math.round(c.base * 50) + '% de Fervor para el próximo intento.', 'bad') }
+    const q2 = QUESTS[S.q]; if (q2 && q2.k === 'craft' && ok) { S.qn = q2.n; updQuest() }
+    ver++; sync(); return { ok, ch: c.ch };
+  }
+  function resonancia() { let m = 99; for (const k of SLOT_K) m = Math.min(m, S.eq[k] ? S.eq[k].r : 0); let t = -1; RESON.forEach((x, i) => { if (m >= x.r) t = i }); return { min: m, t, tiers: RESON } }
   function refina() {
     closeDlg(); if (!ui.sel || !find(ui.sel)) ui.sel = (S.eq.arma && S.eq.arma.u) || (todos()[0] && todos()[0].it.u);
     const x = find(ui.sel); let side = '<p class="fj-vacio">Elige una pieza.</p>';
-    if (x) { const it = x.it, c = refCosto(it), max = it.r >= MAXR, prot = ui.prot && it.r >= 4, pz = c.p + (prot ? 2 : 0), nx = Object.assign({}, it, { r: Math.min(MAXR, it.r + 1) });
+    if (x) { const it = x.it, c = refCosto(it), max = it.r >= MAXR, pz = c.p, nx = Object.assign({}, it, { r: Math.min(MAXR, it.r + 1) });
       const ok = !max && S.z >= c.z && has('temple') >= pz;
-      side = ui.res ? `<div class="fj-new ${ui.res.ok ? 'q3' : 'fail'}" style="--rc:${ui.res.ok ? '#ffd34a' : '#8a8f9a'}"><div class="fj-burst"></div><div class="fj-h">${ui.res.ok ? '¡Refinado con éxito! +' + it.r : 'El refinado falló…'}</div><p class="fj-desc">${ui.res.ok ? (it.r >= 7 ? 'El metal ya brilla: eso sólo se gana en la forja.' : 'El temple aguantó el golpe.') : ui.res.baja ? 'La pieza bajó a +' + it.r + '.' : ui.res.prot ? 'La protección del herrero evitó que bajara.' : 'No pasó nada malo: sigue en +' + it.r + '.'}</p></div>` : '';
+      side = ui.res ? `<div class="fj-new ${ui.res.ok ? 'q3' : 'fail'}" style="--rc:${ui.res.ok ? '#ffd34a' : '#8a8f9a'}"><div class="fj-burst"></div><div class="fj-h">${ui.res.ok ? '¡Refinado con éxito! +' + it.r : 'El refinado falló…'}</div><p class="fj-desc">${ui.res.ok ? (it.r >= 7 ? 'El metal ya brilla: eso sólo se gana en la forja.' : 'El temple aguantó el golpe.') : 'La pieza no se daña: sigue en +' + it.r + ' y ganó Fervor para el próximo intento.'}</p></div>` : '';
       side += `${ficha(it)}<div class="fj-rq"><div class="fj-h">Refinar a +${nx.r}</div>
         <div class="fj-big"><span>+${it.r}</span><i>➜</i><span style="color:${max ? '#9aa' : '#ffe27a'}">+${nx.r}</span><em>${max ? 'Máximo' : Math.round(c.ch * 100) + '% de éxito'}</em></div>
         <div class="fj-st">${filas(nx, it)}</div>
         ${req(S.z >= c.z, `<span class="fj-orb ic">${ico('moneda', '#ffd34a')}</span> ${c.z.toLocaleString('es')} zeny <small>tienes ${S.z.toLocaleString('es')}</small>`)}
         ${req(has('temple') >= pz, `${orb('temple')} Piedra de Temple <small>${has('temple')}/${pz}</small>`)}
-        ${it.r >= 4 && !max ? `<label class="fj-chk"><input type="checkbox" data-a="prot" ${ui.prot ? 'checked' : ''}> Protección del herrero: +2 Piedras de Temple y no baja de nivel si falla</label>` : `<p class="fj-desc">Hasta +4 es seguro. Desde +5 puede fallar, y si falla baja un nivel.</p>`}
+        ${max ? '' : `<div class="fj-fervor"><span>Fervor</span><i><b style="width:${Math.round((it.pf || 0) / .6 * 100)}%"></b></i><em>+${Math.round((it.pf || 0) * 100)}%</em></div><p class="fj-desc">Nunca se rompe ni baja. Cada fallo suma Fervor al próximo intento.</p>`}
       </div><button class="fj-btn big${ok ? '' : ' dis'}" data-a="ref">${ico('martillo', '#ffd34a')} Refinar</button>` }
     abrir('Refinado · Mara la herrera', `<div class="fj fj-dos"><div><div class="fj-h">Tu equipo</div>${lista(ui.sel)}</div><div class="fj-side${ui.busy ? ' busy' : ''}">${ui.busy ? martillo() : side}</div></div>`,
       ev => { const b = ev.target.closest('[data-a]'); if (!b || ui.busy) return; const a = b.dataset.a;
         if (a === 'sel') { ui.sel = b.dataset.v; ui.res = null; refina() } else if (a === 'prot' && ev.type === 'change') { ui.prot = b.checked; refina() } else if (a === 'ref' && ev.type === 'click') refinar() });
   }
   function refinar() {
-    const x = find(ui.sel); if (!x) return; const it = x.it, c = refCosto(it), prot = ui.prot && it.r >= 4, pz = c.p + (prot ? 2 : 0);
-    if (it.r >= MAXR || S.z < c.z || has('temple') < pz) return;
-    S.z -= c.z; S.mats.temple -= pz; ui.busy = true; ui.res = null; refina();
-    setTimeout(() => {
-      ui.busy = false; const ok = Math.random() < c.ch; let baja = false;
-      if (ok) { it.r++; log('¡Refinado con éxito! ' + nombre(it) + ' +' + it.r, 'sys'); if (G.me.P) heroFxEvent('roar', G.me.P, '#ffd34a'); if (it.r >= 7) log('[Mundo] ' + S.name + ' refinó ' + nombre(it) + ' a +' + it.r + '!', 'wd'); chispas() }
-      else { if (it.r >= 5 && !prot) { it.r--; baja = true } log('El refinado falló…' + (baja ? ' baja a +' + it.r : ''), 'bad'); if (G.me.P) heroFxEvent('curse', G.me.P, '#555') }
-      const q2 = QUESTS[S.q]; if (q2 && q2.k === 'craft' && ok) { S.qn = q2.n; updQuest() }
-      ui.res = { ok, baja, prot }; ver++; sync(); refina();
-    }, 900);
+    const x = find(ui.sel); if (!x) return; const it = x.it, c = refCosto(it);
+    if (it.r >= MAXR || S.z < c.z || has('temple') < c.p) return;
+    ui.busy = true; ui.res = null; refina();
+    setTimeout(() => { ui.busy = false; const r = refinarPieza(it); if (!r) return refina();
+      if (G.me.P) heroFxEvent(r.ok ? 'roar' : 'curse', G.me.P, r.ok ? '#ffd34a' : '#555'); if (r.ok) chispas();
+      ui.res = { ok: r.ok }; refina() }, 900);
   }
 
   // ---------------- encantamientos (Selene de los Grimorios) ----------------
@@ -280,23 +294,31 @@ const FORJA = (() => {
     closeDlg(); if (!ui.sel || !find(ui.sel)) ui.sel = (S.eq.arma && S.eq.arma.u) || (todos()[0] && todos()[0].it.u);
     const x = find(ui.sel); let side = '<p class="fj-vacio">Elige una pieza.</p>';
     if (x) { const it = x.it, c = encCosto(it), ok = has('polvo') >= c.p && S.z >= c.z;
-      side = `${ficha(it)}<div class="fj-rq"><div class="fj-h">Hojas del grimorio · ${ranuras(it)} ranura${ranuras(it) > 1 ? 's' : ''}</div>
-        <p class="fj-desc">Cada página del grimorio despierta un atributo oculto en la pieza. Puedes reescribir una ranura cuando quieras. Las etapas altas tienen más ranuras.</p>
+      const P = ui.res && ui.res.old && ui.res.u === it.u ? ui.res : null, ln = e => e ? `<b style="color:${GRADO[e[2]].c}">${NOMK(e[0])} ${fmtK(e[0], e[1])}</b><small>${GRADO[e[2]].n}</small>` : '<small>Vacía</small>';
+      side = `${P ? `<div class="hx-elige"><div class="hx-h">¿Qué línea te quedas? <small>ranura ${P.i + 1}</small></div><div class="hx-vs"><div class="old">${ln(P.old)}<button class="fj-btn sec" data-a="encold">Conservar anterior</button></div><i>⇄</i><div class="new" style="--gc:${GRADO[P.nuevo[2]].c}">${ln(P.nuevo)}<button class="fj-btn" data-a="encnew">Quedarme la nueva</button></div></div></div>` : ''}${ficha(it)}<div class="fj-rq"><div class="fj-h">Hojas del grimorio · ${ranuras(it)} ranura${ranuras(it) > 1 ? 's' : ''}</div>
+        <p class="fj-desc">Cada página del grimorio despierta un atributo oculto en la pieza. Al reescribir eliges si te quedas la línea nueva o la anterior. Las etapas altas tienen más ranuras.</p>
         ${Array.from({ length: ranuras(it) }, (_, i) => { const e = it.e[i], nw = ui.res && ui.res.i === i;
-          return `<div class="fj-slot${nw ? ' nuevo' : ''}" style="--gc:${e ? GRADO[e[2]].c : 'rgba(255,255,255,.3)'}"><i>${i + 1}</i><span>${e ? `<b>${NOMK(e[0])} ${fmtK(e[0], e[1])}</b><small>${GRADO[e[2]].n}</small>` : '<small>Ranura vacía</small>'}</span><button class="fj-btn${ok ? '' : ' dis'}" data-a="enc" data-v="${i}">${e ? 'Reescribir' : 'Encantar'}</button></div>` }).join('')}
+          return `<div class="fj-slot${nw ? ' nuevo' : ''}" style="--gc:${e ? GRADO[e[2]].c : 'rgba(255,255,255,.3)'}"><i>${i + 1}</i><span>${e ? `<b>${NOMK(e[0])} ${fmtK(e[0], e[1])}</b><small>${GRADO[e[2]].n}</small>` : '<small>Ranura vacía</small>'}</span><button class="fj-btn${ok && !P ? '' : ' dis'}" data-a="enc" data-v="${i}">${e ? 'Reescribir' : 'Encantar'}</button></div>` }).join('')}
         ${req(has('polvo') >= c.p, `${orb('polvo')} Polvo Arcano <small>${has('polvo')}/${c.p}</small>`)}
         ${req(S.z >= c.z, `<span class="fj-orb ic">${ico('moneda', '#ffd34a')}</span> ${c.z.toLocaleString('es')} zeny`)}
         <div class="fj-odds">${[.6, .28, .1, .02].map((o, i) => `<i style="flex:${o};--rc:${GRADO[i].c}"><span>${GRADO[i].n} ${Math.round(o * 100)}%</span></i>`).join('')}</div></div>` }
     abrir('Grimorios · Selene la encantadora', `<div class="fj fj-dos"><div><div class="fj-h">Tu equipo</div>${lista(ui.sel)}</div><div class="fj-side${ui.busy ? ' busy' : ''}">${ui.busy ? `<div class="fj-anim mag"><div class="fj-yun">${ico('pergamino', '#d59bff')}<i class="mz"></i><i class="ch c1"></i><i class="ch c2"></i><i class="ch c3"></i></div><b>Escribiendo el grimorio…</b><small>Las letras se encienden una a una</small></div>` : side}</div></div>`,
       ev => { const b = ev.target.closest('[data-a]'); if (!b || ui.busy || ev.type !== 'click') return; const a = b.dataset.a;
-        if (a === 'sel') { ui.sel = b.dataset.v; ui.res = null; encanta() } else if (a === 'enc') encantar(+b.dataset.v) });
+        if (a === 'sel') { if (ui.res && ui.res.old) return; ui.sel = b.dataset.v; ui.res = null; encanta() } else if (a === 'enc') encantar(+b.dataset.v)
+        else if (a === 'encnew') { ui.res = { i: ui.res.i }; encanta() } else if (a === 'encold') { const y = find(ui.res.u); if (y) revertirEnc(y.it, ui.res.i, ui.res.old); ui.res = null; encanta() } });
   }
+  // encantar una ranura sin interfaz: devuelve el anterior para poder conservarlo (como en los MMO modernos)
+  function encantarPieza(it, i) {
+    const c = encCosto(it); if (has('polvo') < c.p || S.z < c.z) return null; S.mats.polvo -= c.p; S.z -= c.z;
+    const g = rollQ([.6, .28, .1, .02], 0), [k, v] = afijo(it.t, g), old = it.e[i] || null; it.e[i] = [k, v, g];
+    log('Encantamiento ' + GRADO[g].n + ': ' + NOMK(k) + ' ' + fmtK(k, v) + ' en ' + nombre(it), g >= 2 ? 'sys' : 'loot'); if (g >= 3) log('[Mundo] ' + S.name + ' despertó un encantamiento Divino!', 'wd');
+    ver++; sync(); return { i, old, nuevo: it.e[i] };
+  }
+  function revertirEnc(it, i, old) { it.e[i] = old; ver++; sync() }
   function encantar(i) {
-    const x = find(ui.sel); if (!x) return; const it = x.it, c = encCosto(it); if (has('polvo') < c.p || S.z < c.z) return;
-    S.mats.polvo -= c.p; S.z -= c.z; ui.busy = true; ui.res = null; encanta();
-    setTimeout(() => { ui.busy = false; const g = rollQ([.6, .28, .1, .02], 0), [k, v] = afijo(it.t, g); it.e[i] = [k, v, g]; ui.res = { i };
-      log('Encantamiento ' + GRADO[g].n + ': ' + NOMK(k) + ' ' + fmtK(k, v) + ' en ' + nombre(it), g >= 2 ? 'sys' : 'loot'); if (G.me.P) heroFxEvent('heal', G.me.P, GRADO[g].c);
-      if (g >= 3) log('[Mundo] ' + S.name + ' despertó un encantamiento Divino!', 'wd'); ver++; sync(); encanta() }, 850);
+    const x = find(ui.sel); if (!x || ui.res && ui.res.old) return; const it = x.it, c = encCosto(it); if (has('polvo') < c.p || S.z < c.z) return;
+    ui.busy = true; ui.res = null; encanta();
+    setTimeout(() => { ui.busy = false; const r = encantarPieza(it, i); if (r) { ui.res = { i, u: it.u, old: r.old, nuevo: r.nuevo }; if (G.me.P) heroFxEvent('heal', G.me.P, GRADO[r.nuevo[2]].c) } encanta() }, 850);
   }
 
   // ---------------- tienda (Mercader Pim) ----------------
@@ -439,5 +461,6 @@ const FORJA = (() => {
     return r;
   };
 
-  return { ETAPAS, SLOT_K, nuevo, nombre, total, bonos, init, sync, forja, refina, encanta, tienda, bolsa, equipar, receta, ui, get ver() { return ver } };
+  return { ETAPAS, SLOT_K, SLOT_N, ROM, RAR_M, GRADO, MAXR, BAG, RESON, nuevo, nombre, total, base, bonos, init, sync, forja, refina, encanta, tienda, bolsa, equipar, quitar, receta, ui,
+    card, ficha, filas, icono, ico, find, todos, refCosto, refinarPieza, encCosto, encantarPieza, revertirEnc, ranuras, precio, brilla, resonancia, poderPieza, poderHeroe, NOMK, fmtK, orb, matN, has, get ver() { return ver } };
 })();

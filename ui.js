@@ -187,10 +187,10 @@ function toast(t) { const el = $i('toast'); el.textContent = t; el.style.opacity
 
 // ---------------- menú, chat, joystick ----------------
 function buildMenu() {
-  const it = [['ev', 'Eventos', eventos], ['best', 'Bestiario', bestiario], ['inv', 'Bolsa', bolsa], ['map', 'Mapa', mapaMundo], ['vest', 'Vestidor', () => vestir()], ['opt', 'Ayuda', ayuda]];
-  const m = $i('menu'); m.innerHTML = it.map(([k, n], i) => `<button class="mi" data-i="${i}" title="${n}"><span class="ico">${svgI(k, 1.8, null, 'Menú ' + n)}</span>${n}${k === 'ev' ? '<b class="dot" id="evDot" hidden></b>' : ''}</button>`).join('');
+  const it = [['ev', 'Eventos', eventos], ['best', 'Bestiario', bestiario], ['inv', 'Héroe', () => bolsa()], ['map', 'Mapa', mapaMundo], ['mis', 'Misiones', () => misiones()], ['opt', 'Ayuda', ayuda]];
+  const m = $i('menu'); m.innerHTML = it.map(([k, n], i) => `<button class="mi" data-i="${i}" title="${n}"><span class="ico">${svgI(k, 1.8, null, { inv: 'Menú Bolsa', mis: 'Menú Misión' }[k] || 'Menú ' + n)}</span>${n}${k === 'ev' ? '<b class="dot" id="evDot" hidden></b>' : ''}</button>`).join('');
   m.onclick = e => { const b = e.target.closest('[data-i]'); if (b) it[+b.dataset.i][2]() };
-  $i('mmring').onclick = mapaMundo; $i('pport').onclick = bolsa; $i('tgt').onclick = () => G.tgt && fichaMob(G.tgt.k);
+  $i('mmring').onclick = mapaMundo; $i('pport').onclick = () => bolsa(); $i('tgt').onclick = () => G.tgt && fichaMob(G.tgt.k);
   document.querySelector('#chat nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#chat nav button').forEach(x => x.classList.toggle('on', x === b)); $i('chat').dataset.f = b.dataset.f };
   if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('touch'); $i('joy').hidden = false; joystick() }
 }

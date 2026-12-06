@@ -10,13 +10,13 @@ const TAU = Math.PI * 2;
 
 // ---------------- render ----------------
 R = new T.WebGLRenderer({ canvas: $i('cv'), antialias: true, powerPreference: 'high-performance' });
-R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+R.setPixelRatio(GFX.pr);
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
 scene = new T.Scene(); root = new T.Group(); scene.add(root);
 cam = new T.PerspectiveCamera(46, 1, .3, 900);
 setPBR(true);
 const hemi = new T.HemisphereLight(0xffffff, 0x445533, .95); scene.add(hemi);
-const sun = new T.DirectionalLight(0xfff1dc, 1.9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+const sun = new T.DirectionalLight(0xfff1dc, 1.9); sun.castShadow = true; sun.shadow.mapSize.set(GFX.movil ? 1024 : 2048, GFX.movil ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 160 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
 scene.add(sun, sun.target);
 function resize() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() }
@@ -41,6 +41,7 @@ async function buildChar(cls, o) {
   const keep = ticks; ticks = []; let r;
   try { r = buildEpic(cls, o, cloneGl(gl), cloneGl(sg), ws.map((w, i) => w && [w, ar[i][1]]).filter(Boolean), cloneGl(hg)) }
   finally { r && (r.ticks = ticks); ticks = keep }
+  try { fundirPiel(r.g) } catch (e) { console.warn('fundirPiel', e) }
   r.g.traverse(n => { if (n.isMesh) n.castShadow = true });
   return r;
 }
@@ -50,7 +51,7 @@ function newEnt(kind, name, x, z) {
 }
 async function dressEnt(e, cls, o) {
   const tok = e.tok = (e.tok || 0) + 1; const r = await buildChar(cls, o); if (tok !== e.tok) return;
-  if (e.P) e.o.remove(e.P.g); e.P = r.P; e.ticks = r.ticks; e.o.add(r.g); e.cls = cls; e.cur = null;
+  if (e.P) e.o.remove(e.P.g); e.P = r.P; e.ticks = r.ticks; e.o.add(r.g); e.cls = cls; e.cur = null; e._sh = undefined;
 }
 const OV = $i('ov');
 
@@ -477,6 +478,8 @@ function changeMap(id, x, z) {
   G.W.g.traverse(n => { if (!n.isMesh || n.name === 'suelo') return; const ms = Array.isArray(n.material) ? n.material : [n.material];
     if (ms.some(m => !m || m.transparent || /follaje|hoja|agua|luz|tela/.test(m.name || ''))) return;
     n.geometry.boundingSphere || n.geometry.computeBoundingSphere(); if (n.geometry.boundingSphere.radius * n.getWorldScale(_ws).x > 1.1) G.camCol.push(n) });
+  // los choques de cámara usan las piezas originales (ya con su matriz); después se funden para dibujar mucho menos
+  try { fundirEstatico(G.W.g) } catch (e) { console.warn('fundirEstatico', e) }
   skyTex = canvasTex(4, 256, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, mp.cielo[0]); r.addColorStop(.75, mp.cielo[1]); r.addColorStop(1, mp.niebla[0]); g.fillStyle = r; g.fillRect(0, 0, w, h) }); skyTex.encoding = T.sRGBEncoding;
   scene.background = skyTex; const abierto = mp.tipo !== 'mazmorra', nf = abierto ? 1.6 : 1; cieloDomo(mp, abierto); ambiente(mp, id);
   scene.fog = new T.Fog(new T.Color(mp.niebla[0]).convertSRGBToLinear(), mp.niebla[1] * nf, mp.niebla[2] * nf);
@@ -707,6 +710,22 @@ function drawMini() {
 
 // Árboles entre la cámara y el personaje se ocultan (como en los MMORPG de vista aérea), así nunca pierdes de vista a tu héroe.
 const _hide = new T.Matrix4().makeScale(0, 0, 0);
+// Rendimiento: celdas de pasto y decoración lejos del jugador no se dibujan (las fuera de cámara ya las descarta three).
+function cullDeco() {
+  const me = G.me, rg = PASTO_U.uR.value + 12;
+  for (const im of G.W.g.children) { const u = im.userData; if (!u.cc) continue; const f = u.far < 0 ? rg : u.far; im.visible = !f || Math.hypot(u.cc[0] - me.x, u.cc[1] - me.z) < f }
+}
+// Calidad automática: si durante 3 s el juego va bajo 40 fps, baja un escalón (resolución → sombras chicas y menos pasto → sin sombras).
+const AUTO = { t: 0, n: 0, espera: 4 };
+function autoCalidad(rdt) {
+  if (document.hidden || GFX.nivel >= 3) return; AUTO.t += rdt; AUTO.n++; if (AUTO.t < 3) return;
+  const fps = AUTO.n / AUTO.t; AUTO.t = 0; AUTO.n = 0; if (AUTO.espera > 0) { AUTO.espera--; return }
+  if (fps >= 40) return; GFX.nivel++; AUTO.espera = 1;
+  if (GFX.nivel === 1) { R.setPixelRatio(Math.max(.75, GFX.pr * .78)); dispatchEvent(new Event('resize')) }
+  if (GFX.nivel === 2) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map && (sun.shadow.map.dispose(), sun.shadow.map = null); R.shadowMap.type = T.PCFShadowMap; PASTO_U.uR.value = 30; R.setPixelRatio(Math.max(.7, GFX.pr * .66)); dispatchEvent(new Event('resize')) }
+  if (GFX.nivel === 3) { sun.castShadow = false; PASTO_U.uR.value = 24 }   // último recurso: sin sombras (la mitad de los dibujos)
+  console.info('calidad automática → nivel', GFX.nivel, Math.round(fps) + ' fps');
+}
 function occlude() {
   const me = G.me, ax = me.x, az = me.z, bx = cam.position.x, bz = cam.position.z, dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
   for (const im of G.W.g.children) { const it = im.userData.items; if (!it) continue; let ch = false;
@@ -733,9 +752,23 @@ let mk = null;
 function marker(p) { if (!mk) { mk = new T.Mesh(new T.RingGeometry(.35, .5, 24), new T.MeshBasicMaterial({ color: 0x7ee0a0, transparent: true, depthWrite: false })); mk.rotation.x = -Math.PI / 2; root.add(mk) } mk.position.set(p.x, p.y + .05, p.z); mk.userData.t = 1; mk.parent || root.add(mk) }
 const CVS = $i('cv');
 CVS.addEventListener('contextmenu', e => e.preventDefault());
-CVS.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, b: e.button, m: 0, id: e.pointerId }; CVS.setPointerCapture(e.pointerId) });
-CVS.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; drag.m += Math.abs(dx) + Math.abs(e.clientY - drag.y); if (drag.b === 2 || drag.m > 14) G.yaw -= dx * .006; drag.x = e.clientX; drag.y = e.clientY });
-CVS.addEventListener('pointerup', e => { if (drag && drag.b === 0 && drag.m < 14) clickAt(e.clientX, e.clientY); drag = null });
+// Dos dedos sobre el mundo = pellizco: acerca o aleja la CÁMARA del juego (nunca la página). Un dedo: tocar o girar.
+const DEDOS = new Map(); let pinza = null;
+const zoomA = z => { G.zoom = Math.max(.45, Math.min(1.7, z)) };
+CVS.addEventListener('pointerdown', e => { DEDOS.set(e.pointerId, { x: e.clientX, y: e.clientY }); CVS.setPointerCapture(e.pointerId);
+  if (DEDOS.size === 2) { const [a, b] = [...DEDOS.values()]; pinza = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: G.zoom }; drag = null; return }
+  if (DEDOS.size === 1) drag = { x: e.clientX, y: e.clientY, b: e.button, m: 0, id: e.pointerId } });
+CVS.addEventListener('pointermove', e => { const p = DEDOS.get(e.pointerId); if (p) { p.x = e.clientX; p.y = e.clientY }
+  if (pinza && DEDOS.size >= 2) { const [a, b] = [...DEDOS.values()]; zoomA(pinza.z * pinza.d / (Math.hypot(a.x - b.x, a.y - b.y) || 1)); return }
+  if (!drag || drag.id !== e.pointerId) return; const dx = e.clientX - drag.x; drag.m += Math.abs(dx) + Math.abs(e.clientY - drag.y); if (drag.b === 2 || drag.m > 14) G.yaw -= dx * .006; drag.x = e.clientX; drag.y = e.clientY });
+const finDedo = e => { DEDOS.delete(e.pointerId); if (pinza) { if (!DEDOS.size) pinza = null; drag = null; return }
+  if (e.type === 'pointerup' && drag && drag.id === e.pointerId && drag.b === 0 && drag.m < 14) clickAt(e.clientX, e.clientY); drag = null };
+CVS.addEventListener('pointerup', finDedo); CVS.addEventListener('pointercancel', finDedo);
+// La página nunca se agranda con el pellizco ni con doble toque (Safari ignora user-scalable=no)
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || e.scale && e.scale !== 1) e.preventDefault() }, { passive: false });
+let _ultToque = 0; document.addEventListener('touchend', e => { const t = Date.now(); if (t - _ultToque < 320 && e.target === CVS) e.preventDefault(); _ultToque = t }, { passive: false });
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 CVS.addEventListener('wheel', e => { G.zoom = Math.max(.45, Math.min(1.7, G.zoom * (e.deltaY > 0 ? 1.1 : .9))) }, { passive: true });
 addEventListener('keydown', e => {
   if (!G.started || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); G.keys[k] = true;
@@ -788,13 +821,18 @@ function chatter(dt) {
     log(['[Mundo] ' + n + ' refinó su Espada Rúnica a +' + (7 + Math.floor(Math.random() * 3)) + '!', '[Mundo] ' + n + ' derrotó a Colmillo Gris en el Bosque Umbrío.', '[Mundo] El Brotín Dorado fue visto en las Praderas de Lumen.', '[Gremio] Reunión en la plaza de Lumen esta noche.'][Math.floor(Math.random() * 4)], 'wd') }
 }
 let last = performance.now(), tAll = 0, frame = 0;
+const _frus = new T.Frustum(), _frM = new T.Matrix4(), _frS = new T.Sphere();
 function loop(now) {
   requestAnimationFrame(loop); const rdt = Math.min(.05, (now - last) / 1000); last = now; if (!G.started) return; const dt = typeof JUGO !== 'undefined' ? JUGO.escala(rdt) : rdt; tAll += dt; G.t = tAll; frame++;
   const me = G.me, t = tAll;
   for (const f of G.wticks) f(t);
   updMe(dt); placeEnt(me); charTick(me, t, dt);
   G.think -= dt; if (G.think <= 0) { G.think = .2; think() }
-  for (const e of G.ents) { if (e === me) continue; const near = dist(e, me) < 70; e.o.visible = near && !(e.kind === 'mob' && e.dead && e.deadT > (e.glb ? 2.2 : .7));
+  _frus.setFromProjectionMatrix(_frM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  for (const e of G.ents) { if (e === me) continue; const de = dist(e, me), near = de < 70; _frS.center.set(e.x, e.o.position.y + 1.2, e.z); _frS.radius = 3.2;
+    e.o.visible = near && _frus.intersectsSphere(_frS) && !(e.kind === 'mob' && e.dead && e.deadT > (e.glb ? 2.2 : .7));
+    // sombras sólo de quien está cerca (cada sombra es otro dibujo de todo el personaje)
+    const sh = de < 26; if (e._sh !== sh && e.o.visible) { e._sh = sh; e.o.traverse(n => { if (n.isMesh) n.castShadow = sh }) }
     if (e.kind === 'mob') { if (near || e.dead) mobTickAI(e, dt, t) } else { if (e.kind === 'fake') fakeTick(e, dt, t); placeEnt(e); if (near) charTick(e, t, dt) } }
   fxTick(dt); chatter(dt);
   if (mk && mk.userData.t > 0) { mk.userData.t -= dt * 1.4; mk.material.opacity = Math.max(0, mk.userData.t); mk.scale.setScalar(1 + (1 - mk.userData.t) * .6) }
@@ -805,9 +843,9 @@ function loop(now) {
   cam.position.set(me.x + Math.sin(G.yaw) * Math.cos(pitch) * D, tgY + Math.sin(pitch) * D, me.z + Math.cos(G.yaw) * Math.cos(pitch) * D); cam.lookAt(me.x, tgY + 1.6, me.z) }
   avisosTick(dt); AMB_U.uT.value += dt; AMB_U.uP.value.set(me.x, me.o.position.y, me.z); cieloM && (cieloM.position.copy(cam.position), cieloM.rotation.y += dt * .0025); sun.position.set(me.x + 34, me.o.position.y + 40, me.z + 16); PASTO_U.uP.value.set(me.x, me.o.position.y, me.z); sun.target.position.set(me.x, me.o.position.y, me.z);
   ringTick(dt); eventTick(dt);
-  POST.render(); updTags(); updHud();
+  if (typeof HEROE !== 'undefined' && HEROE.abierto) HEROE.render(rdt, t); else { POST.render(); updTags() } updHud();
   if (G.portWait != null && --G.portWait <= 0) { G.portWait = null; const p = snapPortrait(me, 'me', { H: 1.8, ty: .82, fr: .72, ang: 0.35 }); if (p) $i('pimg').src = p; else G.portWait = 40 }
-  G.mmT -= dt; if (G.mmT <= 0) { G.mmT = .15; drawMini(); occlude() }
+  G.mmT -= dt; if (G.mmT <= 0) { G.mmT = .15; drawMini(); occlude(); cullDeco() } autoCalidad(rdt);
   G.saveT -= dt; if (G.saveT <= 0) { G.saveT = 10; save() }
 }
 requestAnimationFrame(loop);

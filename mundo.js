@@ -238,7 +238,7 @@ const KIT = (() => {
 { float sk = uSnow * smoothstep(.22, .62, dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz))); diffuseColor.rgb = mix(diffuseColor.rgb, uSnowC, sk); }`) };
       m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|nieve' + (capVC ? 'c' : '') }
     if (typeof DETALLE === 'function' && !/luz|agua/.test(m.name)) {
-      if (/follaje/.test(m.name)) DETALLE(m, { bump: .15, freq: 3, col: .22, rough: .1, rim: '#1a2a10' });
+      // follaje sin microrrelieve: tarjetas con transparencia, lo que más píxeles pinta (el color ya varía por vértice e instancia)
       if (/hoja/.test(m.name)) DETALLE(m, { bump: .45, freq: 4.5, col: .2, rough: .2 });
       else if (/cristal/.test(m.name)) DETALLE(m, { bump: .15, freq: 3, col: .05, rough: .1 });
       else if (/tela/.test(m.name)) DETALLE(m, { bump: .07, freq: 4.5, col: .1, rough: .12, grime: 1 });
@@ -580,10 +580,19 @@ function buildMap(id) {
       const vi = Math.floor(R0() * names.length), m = MX(x, H(x, z) - .05, z, s, s * (.88 + R0() * .24), s, R0() * TAU);
       tc.set(tint || '#ffffff').convertSRGBToLinear().multiplyScalar(.86 + R0() * .26); per[vi].push({ x, z, m, c: tc.clone() });
       if (collide) obs.push({ x, z, r: collide * s }); k++ }
-    names.forEach((nm, vi) => { const list = per[vi]; if (!list.length) return;
-      for (const [geo, mat0, rel] of KIT.parts(kit, nm)) { const own = tint && /cristal/.test(mat0.name), mat = own ? KIT.tint(mat0, tint) : mat0, im = new T.InstancedMesh(geo, mat, list.length); if (tall) im.userData.items = [];
+    // rendimiento: cada tipo se parte en celdas de CELDA m con su propia esfera; así lo que queda fuera de cámara no se dibuja,
+    // y lo chico (flores, pasto, hongos) además se apaga lejos del jugador (cullDeco en juego.js).
+    const CELDA = tall ? 96 : 64, lejos = !tall && !shadow ? 52 : !tall && sr[1] < 1.6 && !collide ? 80 : 0, sombra = shadow && (tall || collide && sr[1] >= 1.2);
+    names.forEach((nm, vi) => { const cells = {}; for (const p of per[vi]) { const ck = Math.floor(p.x / CELDA) + ',' + Math.floor(p.z / CELDA); (cells[ck] = cells[ck] || []).push(p) }
+      for (const list of Object.values(cells)) {
+      let cx = 0, cz = 0, cy = 0; for (const p of list) { cx += p.x; cz += p.z; cy += H(p.x, p.z) } cx /= list.length; cz /= list.length; cy /= list.length;
+      let rr = 0; for (const p of list) rr = Math.max(rr, Math.hypot(p.x - cx, p.z - cz));
+      for (const [geo, mat0, rel] of KIT.parts(kit, nm)) { const own = tint && /cristal/.test(mat0.name), mat = own ? KIT.tint(mat0, tint) : mat0;
+        geo.boundingSphere || geo.computeBoundingSphere(); const g2 = new T.BufferGeometry(); for (const a in geo.attributes) g2.setAttribute(a, geo.attributes[a]); g2.setIndex(geo.index); g2.groups = geo.groups; g2.userData = geo.userData;
+        g2.boundingSphere = new T.Sphere(new T.Vector3(cx, cy, cz), rr + geo.boundingSphere.radius * sr[1] * 1.3 + 2);
+        const im = new T.InstancedMesh(g2, mat, list.length); if (tall) im.userData.items = []; im.userData.cc = [cx, cz]; im.userData.far = lejos ? lejos + rr : 0;
         list.forEach((p, i) => { tmpM.multiplyMatrices(p.m, rel); im.setMatrixAt(i, tmpM); im.setColorAt(i, own ? tc.setScalar(.85 + (i % 5) * .06) : p.c); if (tall) im.userData.items.push({ x: p.x, z: p.z, m: tmpM.clone(), hid: false }) });
-        im.castShadow = !!shadow; im.receiveShadow = true; if (mat.userData.depth) im.customDepthMaterial = mat.userData.depth; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; g.add(im) } });
+        im.castShadow = !!sombra; im.receiveShadow = true; if (mat.userData.depth) im.customDepthMaterial = mat.userData.depth; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; g.add(im) } } });
   }
   // portales
   for (const p of mp.portales) { portalVis(g, p.x, p.z, H(p.x, p.z)); tags.push({ x: p.x, z: p.z, y: 4.2, txt: '→ ' + p.n, cls: 'npc' }) }
