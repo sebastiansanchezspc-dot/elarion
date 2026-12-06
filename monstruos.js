@@ -1,6 +1,6 @@
 // monstruos.js — carga los monstruos hechos en Blender (modelos/monstruos/<id>.glb, blender/build_monstruos.py)
 // y les da animación fluida: cada uno trae idle, walk, attack, skill, hit y die, y se mezclan con fundidos cortos.
-const MOB_VER = 17;  // súbelo al reconstruir monstruos en Blender para que el navegador no use la copia vieja
+const MOB_VER = 18;  // súbelo al reconstruir monstruos en Blender para que el navegador no use la copia vieja
 const MOBGLB = (() => {
   const T = THREE;
   const ids = ['brotin', 'dorado', 'grillon', 'lanudo', 'abejon', 'lunar',

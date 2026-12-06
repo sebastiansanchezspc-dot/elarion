@@ -144,9 +144,9 @@ function emitter(p, { n, color, size, area, h, sp, sway, y0 = 0 }) {
 let tRing = null;
 // Pega al terreno una pieza plana del suelo (girada −90° en X): cada vértice sigue la altura real del terreno,
 // así las lomas no tapan anillos, auras ni avisos.
-const _cv = new T.Vector3();
+let _cv = null;
 function conformar(m, lift = .06) {
-  if (!G.W || !G.W.H) return; const p = m.geometry.attributes.position; m.updateWorldMatrix(true, false);
+  if (!G.W || !G.W.H) return; _cv = _cv || new THREE.Vector3(); const p = m.geometry.attributes.position; m.updateWorldMatrix(true, false);
   const e = m.matrixWorld.elements, sz = Math.hypot(e[8], e[9], e[10]) || 1; m.frustumCulled = false;
   for (let i = 0; i < p.count; i++) { _cv.set(p.getX(i), p.getY(i), 0).applyMatrix4(m.matrixWorld); p.setZ(i, (G.W.H(_cv.x, _cv.z) + lift - _cv.y) / sz) }
   p.needsUpdate = true;

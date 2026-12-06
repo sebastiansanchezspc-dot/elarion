@@ -456,10 +456,11 @@ function cieloDomo(mp, abierto) {
   g.fillStyle = r; g.fillRect(0, 0, W, H * .5); g.fillStyle = mp.niebla[0]; g.fillRect(0, H * .5, W, H * .5);
   if (abierto) { let sd = (mp.seed || 1) * 9301; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 26; i++) { const x = rnd() * W, y = H * (.36 + rnd() * .11), s = 26 + rnd() * 60, n = 4 + (rnd() * 5 | 0);
-      for (let k = 0; k < n; k++) { const px = x + (rnd() - .5) * s * 2.6, py = y + (rnd() - .6) * s * .35, pr = s * (.35 + rnd() * .5);
+      for (let k = 0; k < n; k++) { const px0 = x + (rnd() - .5) * s * 2.6, py = y + (rnd() - .6) * s * .35, pr = s * (.35 + rnd() * .5);
+        for (const px of [px0 - W, px0, px0 + W]) { if (px < -pr || px > W + pr) continue;   // las nubes cruzan la costura del domo sin cortarse
         for (const [dy, col] of [[pr * .18, 'rgba(150,170,200,'], [0, 'rgba(255,255,255,']]) { const gr = g.createRadialGradient(px, py - dy, 0, px, py - dy, pr);
           const a = (y / H < .4 ? .7 : .55) * (dy ? .6 : 1); gr.addColorStop(0, col + a + ')'); gr.addColorStop(.55, col + a * .55 + ')'); gr.addColorStop(1, col + '0)');
-          g.fillStyle = gr; g.save(); g.translate(px, py - dy); g.scale(1, .42); g.translate(-px, -(py - dy)); g.beginPath(); g.arc(px, py - dy, pr, 0, 7); g.fill(); g.restore() } } }
+          g.fillStyle = gr; g.save(); g.translate(px, py - dy); g.scale(1, .42); g.translate(-px, -(py - dy)); g.beginPath(); g.arc(px, py - dy, pr, 0, 7); g.fill(); g.restore() } } } }
     const s = g.createRadialGradient(W * .3, H * .36, 0, W * .3, H * .36, 260); s.addColorStop(0, 'rgba(255,246,220,.85)'); s.addColorStop(.08, 'rgba(255,240,205,.5)'); s.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = s; g.fillRect(0, 0, W, H * .5) }
   const tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding; tx.anisotropy = 4;
   if (!cieloM) { cieloM = new T.Mesh(new T.SphereGeometry(820, 48, 24), new T.MeshBasicMaterial({ side: T.BackSide, fog: false, depthWrite: false, toneMapped: false })); cieloM.renderOrder = -10; cieloM.frustumCulled = false; scene.add(cieloM) }
