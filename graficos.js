@@ -8,11 +8,12 @@ const GFX = { alta: !/[?&]gfx=baja/.test(location.search) && localStorage.getIte
 // Celulares: menos píxeles, sombras más chicas y sin MSAA en el post (el antialias se lo da la escala). GFX.nivel sube solo si el juego va lento.
 GFX.movil = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900);
 // Calidad elegida en Ajustes (ui/vista.js): 'media' · 'alta' · 'ultra'. Ultra dibuja con más píxeles que la pantalla (supermuestreo) para bordes limpios.
-GFX.cal = localStorage.getItem('elarion_cal') || (GFX.movil ? 'media' : 'alta');
+GFX.cal = localStorage.getItem('elarion_cal') || 'alta';   // también en celular: en «media» se veía pixelado
 GFX.pr = (() => { const d = devicePixelRatio || 1;
-  if (GFX.movil) return Math.min(d, GFX.cal === 'ultra' ? 1.75 : GFX.cal === 'alta' ? 1.5 : 1.25);
+  // celulares modernos tienen pantallas de 3x: dibujar a 1.25 se veía pixelado ("como de hace 20 años")
+  if (GFX.movil) return Math.min(d, GFX.cal === 'ultra' ? 2.5 : GFX.cal === 'alta' ? 2 : 1.5);
   return GFX.cal === 'ultra' ? Math.min(2, Math.max(1.5, d)) : GFX.cal === 'alta' ? Math.min(2, Math.max(1, d)) : Math.min(1.25, Math.max(1, d)) })();
-GFX.sombra = GFX.movil ? (GFX.cal === 'ultra' ? 2048 : 1024) : GFX.cal === 'ultra' ? 4096 : 2048; GFX.nivel = 0;
+GFX.sombra = GFX.movil ? (GFX.cal === 'media' ? 1024 : 2048) : GFX.cal === 'ultra' ? 4096 : 2048; GFX.nivel = 0;
 
 // ---------------- microrrelieve y luz de borde ----------------
 const DETALLE_GLSL = `
@@ -26,7 +27,8 @@ float dfbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < DET_OCT; i++) { s 
 `;
 function DETALLE(m, o) {
   if (!m || m.userData.det) return m; m.userData.det = 1; o = o || {};
-  const U = { uDB: { value: o.bump ?? .5 }, uDF: { value: o.freq ?? 6 }, uDR: { value: o.rough ?? .25 }, uDC: { value: o.col ?? .12 },
+  // estilo limpio (como RO New World): relieve suave y casi sin manchas de color; antes se veía sucio y "en bloques"
+  const U = { uDB: { value: (o.bump ?? .5) * .55 }, uDF: { value: o.freq ?? 6 }, uDR: { value: (o.rough ?? .25) * .6 }, uDC: { value: (o.col ?? .12) * .3 },
     uRimC: { value: new T.Color(o.rim || '#000000').convertSRGBToLinear() } };
   const prev = m.onBeforeCompile, pk = m.customProgramCacheKey && m.customProgramCacheKey !== T.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey : null;
   m.onBeforeCompile = (sh, r) => {
@@ -49,7 +51,7 @@ function DETALLE(m, o) {
         vec3 dR1 = cross(dqY, normal), dR2 = cross(normal, dqX); float dDet = dot(dqX, dR1);
         vec3 dGr = sign(dDet) * (dhX * dR1 + dhY * dR2); normal = normalize(abs(dDet) * normal - dGr * uDB * clamp(1.5 - length(vViewPosition) * .025, .3, 1.)); }
       diffuseColor.rgb *= 1. + (dH - .5) * 2. * uDC;${o.grime ? `
-      { float gN = dfbm(vDW * .23 + 11.); diffuseColor.rgb *= mix(vec3(.72, .7, .66), vec3(1.04), smoothstep(.3, .7, gN)); }` : ''}`);
+      { float gN = dfbm(vDW * .23 + 11.); diffuseColor.rgb *= mix(vec3(.9, .89, .86), vec3(1.02), smoothstep(.3, .7, gN)); }` : ''}`);
     f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float dFr = 1. - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += uRimC * pow(dFr, 3.2); }`);
     sh.fragmentShader = f;
@@ -67,7 +69,7 @@ const POST = (() => {
     const w = innerWidth, h = innerHeight, pr = R.getPixelRatio();
     const rt = R.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget
       ? new T.WebGLMultisampleRenderTarget(w, h, { format: T.RGBAFormat, type: T.HalfFloatType }) : undefined;
-    if (rt) rt.samples = GFX.movil ? 0 : 4;
+    if (rt) rt.samples = GFX.movil && GFX.cal === 'media' ? 0 : 4;   // antialias también en celular (sin él, bordes en escalera)
     comp = new T.EffectComposer(R, rt); comp.setPixelRatio(pr); comp.setSize(w, h);
     comp.addPass(new T.RenderPass(scene, cam));
     bloom = new T.UnrealBloomPass(new T.Vector2(w, h), .42, .45, .93); comp.addPass(bloom);

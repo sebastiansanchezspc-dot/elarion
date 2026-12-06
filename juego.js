@@ -723,9 +723,9 @@ function autoCalidad(rdt) {
   if (document.hidden || GFX.nivel >= 3 || GFX.cal === 'ultra') return; AUTO.t += rdt; AUTO.n++; if (AUTO.t < 3) return;
   const fps = AUTO.n / AUTO.t; AUTO.t = 0; AUTO.n = 0; if (AUTO.espera > 0) { AUTO.espera--; return }
   if (fps >= 40) return; GFX.nivel++; AUTO.espera = 1;
-  const piso = GFX.movil ? .75 : 1;
+  const piso = 1;   // nunca por debajo de 1: bajo eso el mundo se ve pixelado
   if (GFX.nivel === 1) { R.setPixelRatio(Math.max(piso, GFX.pr * .78)); dispatchEvent(new Event('resize')) }
-  if (GFX.nivel === 2) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map && (sun.shadow.map.dispose(), sun.shadow.map = null); R.shadowMap.type = T.PCFShadowMap; PASTO_U.uR.value = 30; R.setPixelRatio(Math.max(GFX.movil ? .7 : 1, GFX.pr * .66)); dispatchEvent(new Event('resize')) }
+  if (GFX.nivel === 2) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map && (sun.shadow.map.dispose(), sun.shadow.map = null); R.shadowMap.type = T.PCFShadowMap; PASTO_U.uR.value = 30; R.setPixelRatio(Math.max(1, GFX.pr * .66)); dispatchEvent(new Event('resize')) }
   if (GFX.nivel === 3) { sun.castShadow = false; PASTO_U.uR.value = 24 }   // último recurso: sin sombras (la mitad de los dibujos)
   console.info('calidad automática → nivel', GFX.nivel, Math.round(fps) + ' fps');
 }
