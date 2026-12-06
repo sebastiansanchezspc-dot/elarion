@@ -1,0 +1,107 @@
+/* era.css — "Nueva Era" (ARTE.md §4): fichas de íconos glifo. Se carga al final.
+   El glifo es blanco; la ficha lleva el color: cristal oscuro teñido + aro de luz. */
+.ic.gl{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 1.5px 1.5px rgba(0,0,0,.55))}
+
+/* habilidades: cristal oscuro teñido por el elemento */
+.sk .face{--ec:#8fb4ff;padding:11px!important;
+  background:radial-gradient(circle at 50% 24%,color-mix(in srgb,var(--ec) 75%,#fff 10%) 0%,color-mix(in srgb,var(--ec) 45%,#0c1226) 50%,#0a0f1e 100%)!important;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 0 0 1.5px rgba(255,255,255,.28),inset 0 -8px 14px rgba(0,0,0,.45)!important}
+.sk .face::before{display:none!important}
+#atk .face{padding:20px!important;background:radial-gradient(circle at 50% 26%,#ff8a5a 0%,#b2301e 48%,#3a0a08 100%)!important}
+#potB .face{padding:10px!important;background:radial-gradient(circle at 50% 26%,#ff7a8a 0%,#8a1a2a 50%,#22060c 100%)!important}
+#auto .face{padding:12px!important;background:radial-gradient(circle at 50% 26%,#7aa8ff 0%,#24407a 50%,#0a1024 100%)!important}
+#auto.on .face{background:radial-gradient(circle at 50% 26%,#7dffb4 0%,#1f8a52 50%,#062214 100%)!important}
+
+/* menú superior: burbuja de cristal oscuro con el glifo blanco */
+.mi .ico{padding:9px!important;background:radial-gradient(circle at 50% 22%,rgba(120,150,210,.75),rgba(28,40,72,.82) 55%,rgba(10,14,30,.9))!important;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 0 0 1.2px rgba(255,255,255,.3),0 5px 12px rgba(8,16,36,.35)!important}
+.mi .ico .gl{filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+
+/* eventos y otras fichas cuadradas */
+.ev .eico{padding:10px!important;border-radius:14px!important;border:1px solid rgba(255,255,255,.3)!important;
+  background:radial-gradient(circle at 50% 22%,rgba(255,200,110,.85),rgba(120,70,20,.85) 55%,rgba(30,16,6,.9))!important}
+
+/* ===== ARTE.md §4d "cristal": vidrio limpio tipo iOS — sin metal, sin coronas, sin giros ===== */
+.ic.gl .gl-fx,.ic.gl .gl-ink{display:none}
+.sk .face .ic.gl,#atk .face .ic.gl{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}
+.sk .face{padding:9px!important}
+/* aro: un filo de luz blanca fino, no metal */
+.sk::after,#auto::after,#potB::after{padding:1.2px!important;
+  background:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,.12) 45%,rgba(255,255,255,.05) 60%,rgba(255,255,255,.4))!important}
+#atk::after{content:"";position:absolute;inset:-1px;border-radius:50%;padding:1.4px;pointer-events:none;z-index:6;
+  background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(255,255,255,.14) 45%,rgba(255,255,255,.05) 60%,rgba(255,255,255,.45));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+#atk .runa{display:none!important}
+#atk .face{background:linear-gradient(180deg,rgba(255,120,110,.92),rgba(196,46,52,.92) 55%,rgba(120,18,30,.95))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -6px 12px rgba(0,0,0,.25),0 6px 16px rgba(120,20,30,.35)!important}
+#potB .face{background:linear-gradient(180deg,rgba(255,130,150,.9),rgba(176,40,70,.92) 60%,rgba(96,14,36,.95))!important}
+#auto .face{background:linear-gradient(180deg,rgba(130,170,255,.9),rgba(52,88,170,.92) 60%,rgba(20,36,84,.95))!important}
+#auto.on .face{background:linear-gradient(180deg,rgba(120,240,180,.9),rgba(36,150,96,.92) 60%,rgba(10,70,44,.95))!important}
+
+/* reflejo de cristal: brillo superior suave */
+.sk::before,#auto::before,#potB::before{background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,0))!important;height:42%!important}
+
+/* ===== ARTE.md §4c: emblemas ilustrados por habilidad — llenan la ficha completa ===== */
+.ic.em{width:100%;height:100%;display:block;border-radius:50%}
+.sk .face:has(.ic.em){padding:0!important;background:#0c111e!important}
+.sk .face .ic.em{filter:none}
+.sk.lock .face .ic.em{filter:grayscale(.7) brightness(.7)}
+#atk .face:has(.ic.em),#potB .face:has(.ic.em){padding:0!important;background:#0c111e!important}
+/* un solo reflejo y un solo canto: el emblema ya trae los suyos */
+.sk:has(.ic.em)::before{display:none!important}
+/* la cara se centra con inset: sin ancho fijo, si no se corre abajo a la derecha del aro */
+.sk .face,#auto .face,#potB .face{width:auto!important;height:auto!important;margin:0!important}
+/* menú superior: el emblema llena la ficha, con el mismo canto de luz fino que los botones de combate */
+.mi .ico:has(.ic.em){padding:0!important;background:none!important;box-shadow:0 4px 10px rgba(6,10,24,.45),0 0 0 1px rgba(255,255,255,.35)!important}
+.mi .ico .ic.em{filter:none}
+/* misiones: tarjeta de cristal con ícono trabajado, barra de progreso y botón de cristal (no naranja plástico) */
+#quest{padding:8px!important;border-radius:18px!important}
+#quest .qh{display:flex!important;align-items:center;gap:7px;padding:2px 10px 2px 3px!important;font:700 11.5px 'Barlow Semi Condensed',var(--f-num)!important;text-transform:uppercase;letter-spacing:.9px!important;
+  background:linear-gradient(90deg,rgba(255,255,255,.16),rgba(255,255,255,.02))!important}
+#quest .qh::before{display:none!important}
+#quest .qh.qd{margin-top:6px}
+#quest .qic{width:22px;height:22px;flex:none;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.35),0 2px 5px rgba(0,0,0,.35)}
+#quest .qic .ic.em{width:22px;height:22px}
+#quest .qn{margin-left:auto;font-weight:600;opacity:.75;letter-spacing:.3px}
+#quest .qb{padding:6px 8px 4px 32px!important}
+#quest .qbar{display:block;height:5px;margin:2px 0 7px;border-radius:99px;background:rgba(255,255,255,.14);box-shadow:inset 0 1px 1px rgba(0,0,0,.35);overflow:hidden}
+#quest .qbar b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4fd88a,#b8ffcf);box-shadow:0 0 6px rgba(120,255,170,.5)}
+#quest .go{background:linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,.12))!important;border:1px solid rgba(255,255,255,.55)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 10px rgba(0,0,0,.25)!important;text-shadow:0 1px 1px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+
+/* Recompensa de regreso — tarjeta de cristal centrada */
+#regreso{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(6,10,20,.38)}
+#regreso .rg{width:min(360px,86vw);padding:22px 22px 18px;border-radius:22px;text-align:center;color:#fff;font-family:'Barlow',sans-serif;
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.5);
+  -webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.6)}
+#regreso small{font:700 11px 'Barlow Semi Condensed',sans-serif;letter-spacing:1.2px;opacity:.75}
+#regreso h3{margin:6px 0 4px;font:700 22px 'Barlow Semi Condensed',sans-serif;letter-spacing:.5px}
+#regreso p{margin:0 0 14px;font-size:13px;opacity:.85}
+#regreso .rgf{display:flex;gap:10px;margin-bottom:16px}
+#regreso .rgf span{flex:1;padding:10px 0;border-radius:14px;background:rgba(10,18,34,.35);border:1px solid rgba(255,255,255,.25)}
+#regreso .rgf b{display:block;font:700 20px 'Barlow Semi Condensed',sans-serif}
+#regreso .rgf i{font:600 11px 'Barlow Semi Condensed',sans-serif;font-style:normal;opacity:.7;letter-spacing:1px}
+#regreso .go{width:100%;padding:11px;border-radius:14px;border:1px solid rgba(255,255,255,.7);color:#fff;font:700 15px 'Barlow Semi Condensed',sans-serif;letter-spacing:1px;
+  background:linear-gradient(180deg,rgba(90,170,255,.75),rgba(40,110,220,.75));cursor:pointer}
+/* Cuadro del objetivo: bajo la fila del menú, centrado; nunca encima de los íconos */
+#tgt{top:calc(88px + var(--st))!important;left:50%!important;transform:translateX(-50%)}
+
+/* ===== Celular apaisado (alto ≤ 500 px): todo cabe sin pisarse =====
+   arriba-izq: ficha · debajo: misiones compactas · abajo-izq: chat corto
+   arriba-der: minimapa · abajo-der: habilidades · menú en una fila entre ficha y minimapa */
+@media (max-height:500px) and (orientation:landscape){
+  #me{transform:scale(.72);transform-origin:top left}
+  #menu{transform:scale(.72);transform-origin:top right;right:calc(132px + var(--sr))!important;top:calc(8px + var(--st))!important}
+  #mapbox{transform:scale(.66);transform-origin:top right}
+  #act{transform:scale(.6)!important;transform-origin:bottom right!important}
+  #quest{transform:scale(.74);transform-origin:top left;top:calc(66px + var(--st))!important}
+  #log{height:64px!important;font-size:10.5px!important}
+  #tgt{top:calc(52px + var(--st))!important;transform:translateX(-50%) scale(.75)!important;transform-origin:top center}
+  #maparea{transform:translate(-50%,-50%) scale(.62)!important}
+  .tag{font-size:10.5px!important}
+}
+/* Celular vertical: el juego es apaisado; se pide girar (sin bloquear menús del inicio) */
+#gira{display:none}
+@media (orientation:portrait) and (max-width:600px){
+  body.enjuego #gira{display:grid;position:fixed;inset:0;z-index:200;place-items:center;background:rgba(6,10,20,.9);color:#fff;font:700 18px 'Barlow Semi Condensed',sans-serif;text-align:center;letter-spacing:.5px}
+}

@@ -1,0 +1,347 @@
+// graficos.js — calidad visual de Elarion (se carga después de motor.js):
+//  · DETALLE(m, o): microrrelieve procedural (roca, corteza, piel, escamas), variación de rugosidad y luz de borde,
+//    para que nada se vea de plástico ni de papel aunque el modelo sea liviano.
+//  · POST: brillo real (bloom) sobre auras, runas, cristales, lava y golpes, con antialias.
+//  · Texturas de efectos: círculo mágico grande con runas, destello de cuatro puntas y halo suave.
+//  · emitter() con destellos que titilan (reemplaza al de motor.js).
+const GFX = { alta: !/[?&]gfx=baja/.test(location.search) && localStorage.getItem('elarion_gfx') !== 'baja' };
+
+// ---------------- microrrelieve y luz de borde ----------------
+const DETALLE_GLSL = `
+uniform float uDB, uDF, uDR, uDC; uniform vec3 uRimC;
+varying vec3 vDW;
+float dh3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float dn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(dh3(i), dh3(i + vec3(1,0,0)), f.x), mix(dh3(i + vec3(0,1,0)), dh3(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(dh3(i + vec3(0,0,1)), dh3(i + vec3(1,0,1)), f.x), mix(dh3(i + vec3(0,1,1)), dh3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float dfbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * dn3(p); p = p * 2.03 + 11.7; a *= .5; } return s; }
+`;
+function DETALLE(m, o) {
+  if (!m || m.userData.det) return m; m.userData.det = 1; o = o || {};
+  const U = { uDB: { value: o.bump ?? .5 }, uDF: { value: o.freq ?? 6 }, uDR: { value: o.rough ?? .25 }, uDC: { value: o.col ?? .12 },
+    uRimC: { value: new T.Color(o.rim || '#000000').convertSRGBToLinear() } };
+  const prev = m.onBeforeCompile, pk = m.customProgramCacheKey && m.customProgramCacheKey !== T.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey : null;
+  m.onBeforeCompile = (sh, r) => {
+    prev && prev.call(m, sh, r); Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'varying vec3 vDW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+      { vec4 dw = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          dw = instanceMatrix * dw;
+        #endif
+        vDW = (modelMatrix * dw).xyz; }`);
+    let f = sh.fragmentShader;
+    if (!/vViewPosition/.test(f)) return;
+    f = DETALLE_GLSL + f;
+    f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      float dH = dfbm(vDW * uDF);
+      { vec3 dqX = dFdx(-vViewPosition), dqY = dFdy(-vViewPosition); float dhX = dFdx(dH), dhY = dFdy(dH);
+        vec3 dR1 = cross(dqY, normal), dR2 = cross(normal, dqX); float dDet = dot(dqX, dR1);
+        vec3 dGr = sign(dDet) * (dhX * dR1 + dhY * dR2); normal = normalize(abs(dDet) * normal - dGr * uDB * clamp(1.5 - length(vViewPosition) * .025, .3, 1.)); }
+      diffuseColor.rgb *= 1. + (dH - .5) * 2. * uDC;${o.grime ? `
+      { float gN = dfbm(vDW * .23 + 11.); diffuseColor.rgb *= mix(vec3(.72, .7, .66), vec3(1.04), smoothstep(.3, .7, gN)); }` : ''}`);
+    if (/roughnessFactor/.test(f)) f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor * (1. + (dfbm(vDW * uDF * .37 + 4.) - .5) * 2. * uDR), .04, 1.);');
+    f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float dFr = 1. - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += uRimC * pow(dFr, 3.2); }`);
+    sh.fragmentShader = f;
+  };
+  m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + (o.grime ? '|detg' : '|det');
+  if (m.extensions) m.extensions.derivatives = true;
+  m.needsUpdate = true; return m;
+}
+
+// ---------------- brillo (bloom) ----------------
+const POST = (() => {
+  let comp = null, bloom = null, grade = null, ok = true;
+  function init() {
+    if (!T.EffectComposer || !T.UnrealBloomPass) { ok = false; return }
+    const w = innerWidth, h = innerHeight, pr = R.getPixelRatio();
+    const rt = R.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget
+      ? new T.WebGLMultisampleRenderTarget(w, h, { format: T.RGBAFormat, type: T.HalfFloatType }) : undefined;
+    if (rt) rt.samples = 4;
+    comp = new T.EffectComposer(R, rt); comp.setPixelRatio(pr); comp.setSize(w, h);
+    comp.addPass(new T.RenderPass(scene, cam));
+    bloom = new T.UnrealBloomPass(new T.Vector2(w, h), .42, .45, .93); comp.addPass(bloom);
+    comp.addPass(new T.ShaderPass(T.GammaCorrectionShader));
+    grade = new T.ShaderPass(GRADE_SHADER); grade.uniforms.uRes.value.set(w * pr, h * pr); comp.addPass(grade);
+    addEventListener('resize', () => { comp.setPixelRatio(R.getPixelRatio()); comp.setSize(innerWidth, innerHeight); bloom.setSize(innerWidth, innerHeight); grade.uniforms.uRes.value.set(innerWidth * R.getPixelRatio(), innerHeight * R.getPixelRatio()) });
+  }
+  return {
+    render() {
+      if (!GFX.alta || !ok) return R.render(scene, cam);
+      if (!comp) init(); if (!ok) return R.render(scene, cam);
+      if (grade) grade.uniforms.uT.value = performance.now() / 1000;
+      try { comp.render() } catch (e) { console.warn('post', e); ok = false; R.render(scene, cam) }
+    },
+    set(strength, threshold) { if (bloom) { bloom.strength = strength; if (threshold != null) bloom.threshold = threshold } },
+  };
+})();
+
+// ---------------- texturas de efectos ----------------
+(function texturasFx() {
+  const C = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')] };
+  // Círculo mágico: anillos dobles, escritura rúnica en el borde, hexagrama, sellos y marcas finas. Se dibuja con brillo propio.
+  const [c, g] = C(1024, 1024), X = 512; g.translate(X, X); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.shadowColor = '#fff'; g.shadowBlur = 10;
+  const ring = (r, w) => { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke() };
+  ring(500, 7); ring(478, 2.5); ring(392, 2.5); ring(372, 6); ring(214, 3); ring(198, 1.5); ring(70, 3);
+  for (let i = 0; i < 180; i++) { const a = i / 180 * Math.PI * 2, L = i % 5 ? 8 : 18; g.lineWidth = i % 5 ? 1.5 : 3; g.beginPath(); g.moveTo(Math.cos(a) * 470, Math.sin(a) * 470); g.lineTo(Math.cos(a) * (470 - L), Math.sin(a) * (470 - L)); g.stroke() }
+  // runas inventadas en la banda (trazos rectos y curvos combinados)
+  const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647 })();
+  for (let i = 0; i < 40; i++) {
+    const a = i / 40 * Math.PI * 2; g.save(); g.rotate(a); g.translate(0, -432); g.lineWidth = 4; g.beginPath();
+    const k = Math.floor(rnd() * 6);
+    if (k === 0) { g.moveTo(-12, -16); g.lineTo(0, 16); g.lineTo(12, -16); g.moveTo(-8, 0); g.lineTo(8, 0) }
+    else if (k === 1) { g.moveTo(0, -18); g.lineTo(0, 18); g.moveTo(0, -6); g.lineTo(12, -16); g.moveTo(0, 4); g.lineTo(-12, 14) }
+    else if (k === 2) { g.arc(0, 0, 12, .4, Math.PI * 1.6); g.moveTo(0, -18); g.lineTo(0, 18) }
+    else if (k === 3) { g.moveTo(-12, -16); g.lineTo(12, -16); g.lineTo(-12, 16); g.lineTo(12, 16) }
+    else if (k === 4) { g.moveTo(-14, 0); g.lineTo(0, -16); g.lineTo(14, 0); g.lineTo(0, 16); g.closePath(); g.moveTo(0, -6); g.lineTo(0, 6) }
+    else { g.moveTo(-10, -18); g.lineTo(-10, 18); g.moveTo(10, -18); g.lineTo(10, 18); g.moveTo(-10, 0); g.quadraticCurveTo(0, -12, 10, 0) }
+    g.stroke(); g.restore();
+  }
+  // hexagrama y heptágono entrelazado
+  g.lineWidth = 4; for (const off of [0, Math.PI / 3]) { g.beginPath(); for (let i = 0; i <= 3; i++) { const a = off + i / 3 * Math.PI * 2 - Math.PI / 2; g.lineTo(Math.cos(a) * 372, Math.sin(a) * 372) } g.stroke() }
+  g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= 7; i++) { const a = i * 3 / 7 * Math.PI * 2; g.lineTo(Math.cos(a) * 300, Math.sin(a) * 300) } g.stroke();
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 - Math.PI / 2, x = Math.cos(a) * 286, y = Math.sin(a) * 286; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 34, 0, 7); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(x, y, 22, 0, 7); g.stroke();
+    g.beginPath(); g.moveTo(x - 14, y); g.lineTo(x + 14, y); g.moveTo(x, y - 14); g.lineTo(x, y + 14); g.stroke() }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.lineWidth = 2; g.beginPath(); g.moveTo(Math.cos(a) * 70, Math.sin(a) * 70); g.lineTo(Math.cos(a) * 198, Math.sin(a) * 198); g.stroke() }
+  g.beginPath(); for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI * 2, r = i % 2 ? 26 : 62; g.lineTo(Math.cos(a) * r, Math.sin(a) * r) } g.fill();
+  if (typeof RUNE === 'undefined') return;  // visor de monstruos: sin texturas de efectos
+  RUNE.image = c; RUNE.anisotropy = 8; RUNE.needsUpdate = true;
+  // halo: núcleo intenso y caída larga y suave
+  const [c2, g2] = C(256, 256), r2 = g2.createRadialGradient(128, 128, 0, 128, 128, 128);
+  [[0, 1], [.08, .85], [.25, .42], [.5, .14], [.75, .04], [1, 0]].forEach(([k, a]) => r2.addColorStop(k, `rgba(255,255,255,${a})`)); g2.fillStyle = r2; g2.fillRect(0, 0, 256, 256);
+  GLOW.image = c2; GLOW.needsUpdate = true;
+  // destello de cuatro puntas con cruz fina (para chispas, botín y golpes)
+  const [c3, g3] = C(256, 256); g3.translate(128, 128); g3.globalCompositeOperation = 'lighter';
+  const ray = (len, w, rot) => { g3.save(); g3.rotate(rot); const gr = g3.createLinearGradient(-len, 0, len, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g3.fillStyle = gr; g3.beginPath(); g3.moveTo(-len, 0); g3.quadraticCurveTo(0, -w, len, 0); g3.quadraticCurveTo(0, w, -len, 0); g3.fill(); g3.restore() };
+  ray(126, 9, 0); ray(126, 9, Math.PI / 2); ray(70, 5, Math.PI / 4); ray(70, 5, -Math.PI / 4);
+  const core = g3.createRadialGradient(0, 0, 0, 0, 0, 40); core.addColorStop(0, 'rgba(255,255,255,1)'); core.addColorStop(1, 'rgba(255,255,255,0)'); g3.fillStyle = core; g3.fillRect(-40, -40, 80, 80);
+  window.SPARK = new T.CanvasTexture(c3);
+})();
+
+// Partículas con destellos: mitad halos que suben, mitad estrellas que titilan y giran.
+function emitter(p, { n, color, size, area, h, sp, sway, y0 = 0 }) {
+  const arr = [];
+  for (let i = 0; i < n; i++) {
+    const star = i % 3 === 0, s = new T.Sprite(new T.SpriteMaterial({ map: star ? SPARK : GLOW, color, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
+    const k = size * rnd(.6, 1.3) * (star ? 1.8 : 1); s.scale.set(k, k, 1); p.add(s);
+    s.userData = { a: rnd(0, 7), r: rnd(area * .2, area), y: rnd(0, h), v: sp * rnd(.6, 1.4), ph: rnd(0, 7), k, star, tw: rnd(3, 8) }; arr.push(s);
+  }
+  ticks.push((t, dt) => {
+    for (const s of arr) {
+      const u = s.userData; u.y += u.v * dt; if (u.y > h) u.y = 0; const a = u.a + t * .4;
+      s.position.set(Math.cos(a) * u.r + Math.sin(t * 2 + u.ph) * sway, y0 + u.y, Math.sin(a) * u.r);
+      const life = Math.sin(Math.PI * u.y / h);
+      if (u.star) { const tw = Math.max(0, Math.sin(t * u.tw + u.ph)); s.material.opacity = life * tw; s.material.rotation = t * .8 + u.ph; s.scale.setScalar(u.k * (.6 + tw * .6)) }
+      else s.material.opacity = life;
+    }
+  });
+}
+
+// ---------------- círculo de objetivo ----------------
+// Doble anillo de runas que giran en sentidos contrarios, cuatro flechas que respiran y un halo de luz en el suelo.
+let tRing = null;
+// Pega al terreno una pieza plana del suelo (girada −90° en X): cada vértice sigue la altura real del terreno,
+// así las lomas no tapan anillos, auras ni avisos.
+const _cv = new T.Vector3();
+function conformar(m, lift = .06) {
+  if (!G.W || !G.W.H) return; const p = m.geometry.attributes.position; m.updateWorldMatrix(true, false);
+  const e = m.matrixWorld.elements, sz = Math.hypot(e[8], e[9], e[10]) || 1; m.frustumCulled = false;
+  for (let i = 0; i < p.count; i++) { _cv.set(p.getX(i), p.getY(i), 0).applyMatrix4(m.matrixWorld); p.setZ(i, (G.W.H(_cv.x, _cv.z) + lift - _cv.y) / sz) }
+  p.needsUpdate = true;
+}
+function ringTick(dt) {
+  const t = G.tgt && !G.tgt.dead ? G.tgt : null;
+  if (!tRing) {
+    const g = new T.Group(), col = new T.Color('#ff5a3a');
+    const mk = (map, s, op) => { const m = new T.Mesh(new T.PlaneGeometry(s, s, 20, 20), new T.MeshBasicMaterial({ map, color: col, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); m.material.userData.done = 1; m.rotation.x = -Math.PI / 2; g.add(m); return m };
+    const halo = mk(GLOW, 3.2, .35), outer = mk(RUNE, 2.5, .95), inner = mk(RUNE, 1.45, .6);
+    const arrows = [];
+    for (let i = 0; i < 4; i++) {
+      const sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(-.16, -.26); sh.lineTo(0, -.2); sh.lineTo(.16, -.26); sh.closePath();
+      const m = new T.Mesh(new T.ShapeGeometry(sh), new T.MeshBasicMaterial({ color: '#ffb08a', transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+      m.material.userData.done = 1; const piv = new T.Group(); piv.rotation.y = i * Math.PI / 2; m.rotation.x = -Math.PI / 2; piv.add(m); g.add(piv); arrows.push(m);
+    }
+    tRing = { g, halo, outer, inner, arrows, col };
+  }
+  if (!t) { tRing.g.parent && tRing.g.parent.remove(tRing.g); return }
+  tRing.g.parent || root.add(tRing.g);
+  const boss = !!t.d.boss, s = Math.max(.75, (boss ? .55 : .5) * t.H + .3);
+  tRing.col.set(boss ? '#ffae2a' : '#ff4a32');
+  tRing.g.scale.setScalar(s); tRing.g.position.set(t.x, G.W.H(t.x, t.z) + .07, t.z);
+  tRing.outer.rotation.z += dt * .5; tRing.inner.rotation.z -= dt * 1.1;
+  tRing.halo.material.opacity = .28 + Math.sin(G.t * 4) * .08;
+  const br = 1.18 + Math.sin(G.t * 5) * .06; for (const a of tRing.arrows) a.position.set(0, .03, br);
+  conformar(tRing.halo, .05); conformar(tRing.outer, .08); conformar(tRing.inner, .1);
+}
+
+// =====================================================================================================
+// TERRENO moderno: textura procedural de alta frecuencia (pasto, arena, tierra, nieve) en coordenadas de mundo,
+// mezclada a dos escalas para que no se note la repetición, con relieve real (la textura hace de altura) y
+// rugosidad variable. Reemplaza al suelo de sombreado "toon" de tres tonos.
+// =====================================================================================================
+const SUELO_TEX = {};
+function sueloTex(kind) {
+  if (SUELO_TEX[kind]) return SUELO_TEX[kind];
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+  let sd = 9 + kind.length * 31; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const at = (x, y, r, fn) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { if (x + ox < -r || x + ox > S + r || y + oy < -r || y + oy > S + r) continue; g.save(); g.translate(x + ox, y + oy); fn(); g.restore() } };
+  const gray = v => `rgb(${v | 0},${v | 0},${v | 0})`;
+  g.fillStyle = gray(kind === 'nieve' ? 150 : 118); g.fillRect(0, 0, S, S);
+  // manchas suaves de fondo
+  for (let i = 0; i < 90; i++) { const x = rnd() * S, y = rnd() * S, r = 20 + rnd() * 70, v = 95 + rnd() * 60;
+    at(x, y, r, () => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${v | 0},${v | 0},${v | 0},.35)`); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2) }) }
+  if (kind === 'pasto') { // pintado a mano: manchas grandes suaves, trazos cortos de bajo contraste, pocas flores
+    for (let i = 0; i < 140; i++) { const x = rnd() * S, y = rnd() * S, r = 30 + rnd() * 90, v = rnd() < .5 ? 92 + rnd() * 20 : 140 + rnd() * 25;
+      at(x, y, r, () => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${v | 0},${v | 0},${v | 0},.5)`); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2) }) }
+    for (let i = 0; i < 2600; i++) { const x = rnd() * S, y = rnd() * S, a = -1.9 + (rnd() - .5) * 1.2, L = 8 + rnd() * 12, v = 120 + rnd() * 34;
+      at(x, y, L, () => { g.rotate(a); g.strokeStyle = gray(v); g.lineCap = 'round'; g.lineWidth = 2.4 + rnd() * 2.4; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * .5, (rnd() - .5) * 3, L, (rnd() - .5) * 2); g.stroke() }) }
+    g.filter = 'blur(1.2px)'; g.drawImage(c, 0, 0); g.filter = 'none';
+    for (let i = 0; i < 70; i++) { const x = rnd() * S, y = rnd() * S; at(x, y, 6, () => { g.fillStyle = gray(200 + rnd() * 40); for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(Math.cos(k * 1.57) * 1.6, Math.sin(k * 1.57) * 1.6, 1.4, 0, 7); g.fill() } }) }
+  } else if (kind === 'arena') {
+    for (let y = 0; y < S; y += 2) for (let x = 0; x < S; x += 2) { const w = Math.sin((x * .045 + Math.sin(y * .02) * 2.2) * 6.283 / 2.2 + y * .012); if (w > .55) { g.fillStyle = `rgba(255,255,255,${(w - .55) * .35})`; g.fillRect(x, y, 2, 2) } else if (w < -.6) { g.fillStyle = `rgba(0,0,0,${(-w - .6) * .3})`; g.fillRect(x, y, 2, 2) } }
+    for (let i = 0; i < 7000; i++) { g.fillStyle = gray(105 + rnd() * 60); g.fillRect(rnd() * S, rnd() * S, 1, 1) }
+    for (let i = 0; i < 220; i++) { const x = rnd() * S, y = rnd() * S, r = 1 + rnd() * 2.5; at(x, y, 4, () => { g.fillStyle = gray(60 + rnd() * 30); g.beginPath(); g.ellipse(0, 0, r, r * .75, rnd() * 3, 0, 7); g.fill(); g.fillStyle = gray(190 + rnd() * 50); g.beginPath(); g.arc(-r * .3, -r * .3, r * .4, 0, 7); g.fill() }) }
+  } else if (kind === 'nieve') {
+    for (let i = 0; i < 6000; i++) { g.fillStyle = gray(140 + rnd() * 70); g.fillRect(rnd() * S, rnd() * S, 1 + rnd(), 1 + rnd()) }
+    for (let i = 0; i < 60; i++) { const x = rnd() * S, y = rnd() * S, r = 6 + rnd() * 18; at(x, y, r, () => { g.strokeStyle = 'rgba(80,80,80,.25)'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, r, r * .5, rnd() * 3, 0, 3.4); g.stroke() }) }
+  } else if (kind === 'camino') { // tierra apisonada pintada: vetas suaves de pisadas y piedritas con volumen, sin grano de píxel
+    for (let i = 0; i < 160; i++) { const x = rnd() * S, y = rnd() * S, r = 16 + rnd() * 60, v = rnd() < .5 ? 96 + rnd() * 18 : 138 + rnd() * 22;
+      at(x, y, r, () => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${v | 0},${v | 0},${v | 0},.45)`); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2) }) }
+    for (let i = 0; i < 260; i++) { const x = rnd() * S, y = rnd() * S, L = 14 + rnd() * 40, v = rnd() < .5 ? 104 : 146;
+      at(x, y, L, () => { g.rotate((rnd() - .5) * .5); g.strokeStyle = `rgba(${v},${v},${v},.28)`; g.lineCap = 'round'; g.lineWidth = 2 + rnd() * 5; g.beginPath(); g.moveTo(-L / 2, 0); g.quadraticCurveTo(0, (rnd() - .5) * 6, L / 2, (rnd() - .5) * 4); g.stroke() }) }
+    g.filter = 'blur(1.6px)'; g.drawImage(c, 0, 0); g.filter = 'none';
+    for (let i = 0; i < 520; i++) { const x = rnd() * S, y = rnd() * S, r = 1.6 + rnd() * rnd() * 7; at(x, y, r + 3, () => { g.rotate(rnd() * 3);
+      g.fillStyle = 'rgba(40,40,40,.35)'; g.beginPath(); g.ellipse(.9, 1.3, r * 1.05, r * .75, 0, 0, 7); g.fill();
+      const gr = g.createRadialGradient(-r * .3, -r * .3, 0, 0, 0, r); const v = 120 + rnd() * 55; gr.addColorStop(0, gray(v + 45)); gr.addColorStop(1, gray(v - 25));
+      g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, r, r * .7, 0, 0, 7); g.fill() }) }
+  } else { // tierra / roca suelta / ceniza
+    for (let i = 0; i < 5000; i++) { g.fillStyle = gray(95 + rnd() * 70); g.fillRect(rnd() * S, rnd() * S, 1 + rnd() * 1.5, 1 + rnd() * 1.5) }
+    for (let i = 0; i < 700; i++) { const x = rnd() * S, y = rnd() * S, r = 1.5 + rnd() * rnd() * 9; at(x, y, r + 2, () => { g.rotate(rnd() * 3);
+      g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(1, 1.4, r, r * .7, 0, 0, 7); g.fill();
+      g.fillStyle = gray(105 + rnd() * 70); g.beginPath(); g.ellipse(0, 0, r, r * .7, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.ellipse(-r * .25, -r * .2, r * .45, r * .3, 0, 0, 7); g.fill() }) }
+    for (let i = 0; i < 40; i++) { let x = rnd() * S, y = rnd() * S, a = rnd() * 6.283; g.strokeStyle = 'rgba(30,30,30,.45)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 8; k++) { a += (rnd() - .5) * 1.2; x += Math.cos(a) * 7; y += Math.sin(a) * 7; g.lineTo(x, y) } g.stroke() }
+  }
+  if (kind === 'tierra' || kind === 'arena' || kind === 'nieve') { g.filter = 'blur(.9px)'; g.drawImage(c, 0, 0); g.filter = 'none' }   // sin grano de píxel
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.generateMipmaps = true;
+  return SUELO_TEX[kind] = t;
+}
+function sueloTipo(mp, id) {
+  if (mp.estilo === 'desierto' || id === 'dunas') return 'arena';
+  if (mp.nieve > .6) return 'nieve';
+  const h = {}; new T.Color(mp.suelo[0]).getHSL(h); return h.h > .16 && h.h < .45 && h.s > .2 ? 'pasto' : 'tierra';
+}
+function TERRENO(mp, kind) {
+  const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, map: sueloTex(kind) });
+  if (kind === 'pasto') m.color.setRGB(.7, .64, .48);   // ARTE.md §5: oliva, nunca lima
+  const sc = { pasto: .2, arena: .3, nieve: .22, tierra: .36 }[kind] || .36, bump = { pasto: 1.05, arena: .55, nieve: .5, tierra: 1.3 }[kind] || 1;
+  m.onBeforeCompile = s => {
+    s.uniforms.tCam = { value: sueloTex('camino') };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTW; attribute float aCam; varying float vCam;').replace('#include <project_vertex>', '#include <project_vertex>\nvTW = (modelMatrix * vec4(transformed, 1.0)).xyz; vCam = aCam;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vTW; varying float vCam; uniform sampler2D tCam; float tH;
+float th1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(th1(i), th1(i + vec2(1, 0)), f.x), mix(th1(i + vec2(0, 1)), th1(i + vec2(1, 1)), f.x), f.y); }`)
+      .replace('#include <map_fragment>', `{
+  vec2 q = vTW.xz; float tM1 = tn1(q * .045) * .6 + tn1(q * .17) * .4;
+  vec3 a = texture2D(map, q * ${sc.toFixed(3)}).rgb, b = texture2D(map, mat2(.8, -.6, .6, .8) * q * ${(sc * .37).toFixed(3)} + .37).rgb;
+  vec3 tx = mix(a, b, .3 + .4 * tM1); tH = dot(tx, vec3(.333));
+  diffuseColor.rgb *= tx * ${({ pasto: '1.3', nieve: '1.5', arena: '1.8' })[kind] || '2.05'} * (.86 + .28 * tM1);${kind === 'pasto' ? `
+  { float tV = tn1(q * .05 + 7.3) * .65 + tn1(q * .16 + 3.1) * .35;   // pasto de varios tonos: seco, verde y musgo
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.3, 1.05, .55), smoothstep(.54, .8, tV) * .85);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.62, .78, .7), smoothstep(.44, .18, tV) * .75);
+    float tL = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb = mix(vec3(tL), diffuseColor.rgb, .68) * vec3(1.04, .97, .9); }` : ''}
+  if (vCam > .001) { // camino: su propia textura, borde irregular y suave
+    vec3 tc = texture2D(tCam, q * .16).rgb; float tw = smoothstep(.38, .7, vCam + (tn1(q * .35) - .5) * .45 + (tn1(q * 1.3) - .5) * .12);
+    diffuseColor.rgb = mix(diffuseColor.rgb, tc * vec3(1.22, 1.1, .95), tw); tH = mix(tH, dot(tc, vec3(.333)), tw); }
+}`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (.5 - tH) * .5, .35, 1.);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ vec3 dqX = dFdx(-vViewPosition), dqY = dFdy(-vViewPosition); float dhX = dFdx(tH), dhY = dFdy(tH);
+  vec3 tR1 = cross(dqY, normal), tR2 = cross(normal, dqX); float tDt = dot(dqX, tR1);
+  normal = normalize(abs(tDt) * normal - sign(tDt) * (dhX * tR1 + dhY * tR2) * ${bump.toFixed(2)} * clamp(1.6 - length(vViewPosition) * .02, .25, 1.)); }`);
+  };
+  m.customProgramCacheKey = () => 'terreno_' + kind; if (m.extensions) m.extensions.derivatives = true; m.userData.done = 1;
+  return m;
+}
+
+// =====================================================================================================
+// PASTO de verdad: cientos de miles de matas instanciadas por trozos (se descartan fuera de cámara),
+// se mecen con el viento, se apartan al paso del jugador y se encogen suave a lo lejos.
+// =====================================================================================================
+const PASTO_U = { uP: { value: new T.Vector3() }, uR: { value: 46 } };
+const PASTO_CFG = { pradera: { d: 3.2, h: [.45, .8] }, lumen: { d: 3.4, h: [.42, .74] }, bosque: { d: 2.8, h: [.45, .78] }, pantano: { d: 2.8, h: [.55, .95] }, dunas: { d: .22, h: [.35, .6], c: ['#a08850', '#d4b674'] }, ceniza: { d: .35, h: [.3, .55], c: ['#4a443e', '#6e6458'] } };
+let PASTO_GEO = null;
+function pastoGeo() {
+  if (PASTO_GEO) return PASTO_GEO;
+  const P = [], C = [], N = [], I = [], B = 6; let sd = 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let b = 0; b < B; b++) {
+    const a = rnd() * 6.283, r = rnd() * .2, x0 = Math.cos(a) * r, z0 = Math.sin(a) * r, h = .6 + rnd() * .55, w = .1 + rnd() * .06, fa = rnd() * 6.283, lean = .15 + rnd() * .35;
+    const dx = Math.cos(fa), dz = Math.sin(fa), px = -dz, pz = dx, base = P.length / 3, segs = 3;
+    for (let k = 0; k <= segs; k++) { const t = k / segs, y = h * t, off = lean * t * t * h, ww = w * (1 - t * .92);
+      const cx = x0 + dx * off, cz = z0 + dz * off;
+      P.push(cx - px * ww, y, cz - pz * ww, cx + px * ww, y, cz + pz * ww);
+      const v = .38 + .66 * Math.pow(t, 1.15), y2 = v; C.push(v * (1 + t * .12), y2, v * (1 - t * .28), v * (1 + t * .12), y2, v * (1 - t * .28)); N.push(0, 1, 0, 0, 1, 0) }
+    for (let k = 0; k < segs; k++) { const i = base + k * 2; I.push(i, i + 1, i + 2, i + 1, i + 3, i + 2) }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I);
+  return PASTO_GEO = g;
+}
+function PASTO(grp, id, mp, H, libre) {
+  const cf = PASTO_CFG[id]; if (!cf || !GFX.alta) return;
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: T.DoubleSide, color: new T.Color(.8, .76, .56) }); // ARTE.md §5: briznas oliva, sin puntas crema
+  mat.onBeforeCompile = s => { s.uniforms.uWind = KIT.WIND; s.uniforms.uP = PASTO_U.uP; s.uniforms.uR = PASTO_U.uR;
+    s.vertexShader = 'uniform float uWind; uniform vec3 uP; uniform float uR;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+{ vec3 o = instanceMatrix[3].xyz; float d = distance(o.xz, uP.xz); float k = 1. - smoothstep(uR * .62, uR, d);
+  float hy = transformed.y; transformed *= k;
+  float ph = uWind * 1.9 + o.x * .23 + o.z * .19; float sw = (sin(ph) * .6 + sin(ph * 2.3 + o.x) * .25) * .16 * hy * hy;
+  vec2 aw = o.xz - uP.xz; float ad = length(aw); vec2 push = ad < 1.6 ? normalize(aw + 1e-4) * (1.6 - ad) * .55 * hy : vec2(0.);
+  transformed.xz += (vec2(sw, sw * .6) + push) * k; transformed.y -= length(push) * .35 * k; }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);');
+  };
+  mat.customProgramCacheKey = () => 'pasto'; mat.userData.done = 1;
+  const c0 = new T.Color(cf.c ? cf.c[0] : mp.suelo[0]).convertSRGBToLinear(), c1 = new T.Color(cf.c ? cf.c[1] : mp.suelo[1]).convertSRGBToLinear().multiplyScalar(1.05), tc = new T.Color(), M4 = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), SC = new T.Vector3();
+  let sd = (mp.seed || 1) * 977; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const CH = 16, geo0 = pastoGeo(), W = mp.w, Hh = mp.h;
+  const nz = (x, z) => Math.sin(x * .09 + mp.seed) * Math.cos(z * .083 - mp.seed) * .5 + Math.sin(x * .021 - z * .027) * .5;
+  for (let cz = -Hh / 2; cz < Hh / 2; cz += CH) for (let cx = -W / 2; cx < W / 2; cx += CH) {
+    const list = []; const n = Math.round(CH * CH * cf.d);
+    for (let i = 0; i < n; i++) { const x = cx + rnd() * CH, z = cz + rnd() * CH, p = Math.min(1, Math.max(.12, .55 + nz(x, z) * .9)); if (rnd() > p || !libre(x, z)) continue;
+      const s = cf.h[0] + rnd() * (cf.h[1] - cf.h[0]); const y = H(x, z) - .02;
+      Q.setFromEuler(E.set((rnd() - .5) * .25, rnd() * 6.283, (rnd() - .5) * .25)); M4.compose(V.set(x, y, z), Q, SC.set(s * (.8 + rnd() * .5), s, s * (.8 + rnd() * .5)));
+      tc.copy(c0).lerp(c1, rnd()).multiplyScalar(.9 + rnd() * .3); list.push([M4.clone(), tc.clone(), y]) }
+    if (!list.length) continue;
+    const geo = new T.BufferGeometry(); for (const k in geo0.attributes) geo.setAttribute(k, geo0.attributes[k]); geo.setIndex(geo0.index);
+    const ay = list.reduce((a, l) => a + l[2], 0) / list.length; geo.boundingSphere = new T.Sphere(new T.Vector3(cx + CH / 2, ay, cz + CH / 2), CH * .75 + 2); geo.boundingBox = new T.Box3(new T.Vector3(cx, ay - 4, cz), new T.Vector3(cx + CH, ay + 4, cz + CH));
+    const im = new T.InstancedMesh(geo, mat, list.length); list.forEach((l, i) => { im.setMatrixAt(i, l[0]); im.setColorAt(i, l[1]) });
+    im.receiveShadow = true; im.castShadow = false; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; grp.add(im);
+  }
+}
+
+// =====================================================================================================
+// GRADO de color cinematográfico (último paso): profundidad de campo inclinada (lo lejano se desenfoca),
+// nitidez en el centro, saturación y contraste suaves, sombras frías / luces cálidas, viñeta y grano fino.
+// =====================================================================================================
+const GRADE_SHADER = {
+  uniforms: { tDiffuse: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uT: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uT; varying vec2 vUv;
+vec3 tap(vec2 o){ return texture2D(tDiffuse, vUv + o / uRes).rgb; }
+void main(){
+  vec3 c = texture2D(tDiffuse, vUv).rgb;
+  float b = smoothstep(.8, 1., vUv.y) * 1.2 + smoothstep(.1, 0., vUv.y) * .8;
+  if (b > .02) { vec3 s = c; for (int i = 0; i < 8; i++) { float a = float(i) * .7853982 + .39; vec2 d = vec2(cos(a), sin(a)) * b; s += tap(d) + tap(d * 2.2); } c = s / 17.; }
+  else { vec3 n = (tap(vec2(1., 0.)) + tap(vec2(-1., 0.)) + tap(vec2(0., 1.)) + tap(vec2(0., -1.))) * .25; c += (c - n) * .18; }
+  float l = dot(c, vec3(.2126, .7152, .0722));
+  c = mix(vec3(l), c, 1.17);   // color vivo y limpio (actual), no lavado
+  c = mix(c, .8 + (c - .8) * .4, step(.8, c));
+  c += vec3(-.035, -.006, .04) * (1. - smoothstep(0., .5, l));
+  c *= mix(vec3(1.), vec3(1.05, 1.01, .93), smoothstep(.42, 1., l));
+  c = mix(c, c * c * (3. - 2. * c), .36);
+  vec2 v = vUv - .5; v.x *= uRes.x / uRes.y; c *= 1. - smoothstep(.45, 1.1, length(v)) * .32;
+  c += (fract(sin(dot(vUv * uRes + fract(uT) * 91.7, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .016;
+  gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
+}`
+};

@@ -1,0 +1,597 @@
+// mundo.js — mapas del mundo abierto de Elarion: datos de cada mapa y cómo se construye (terreno, ciudades, campos, mazmorras, portales).
+// Las casas, murallas, iglesia, árboles, rocas y utilería son piezas modeladas en Blender (blender/build_mundo.py ->
+// modelos/mundo/kit_*.glb): piedra por piedra, teja por teja, con su color pintado. Aquí sólo se colocan.
+// Escala: 1 unidad = 1 metro. Un personaje mide ~1,9 m. Los campos miden 240 × 240 m (cruzarlos caminando toma ~45 s).
+// Ejes: +x este, −z norte.
+
+const MAPAS = {
+  lumen: { n: 'Ciudad de Lumen', tipo: 'ciudad', w: 150, h: 150, seed: 7, amp: 0,
+    cielo: ['#4f9be6', '#a9d4f5'], niebla: ['#c4def0', 70, 190], sol: 1.0,
+    suelo: ['#56703a', '#727f47'], camino: '#9a8668', bgm: 'pueblo',
+    caminos: [[[-75, 0], [75, 0]], [[0, -75], [0, 75]]],
+    portales: [{ x: 70, z: 0, a: 'pradera', tx: -112, tz: 0, n: 'Praderas de Lumen' }],
+    spawn: [0, 6] },
+  pradera: { n: 'Praderas de Lumen', tipo: 'campo', w: 240, h: 240, seed: 11, amp: 2.4, lv: '1–6',
+    cielo: ['#4d9ce8', '#acd6f6'], niebla: ['#c6dfee', 60, 170], sol: 1.0,
+    suelo: ['#55703a', '#76814a'], camino: '#988462',
+    caminos: [[[-120, 0], [-40, 6], [0, -10], [10, -60], [0, -120]], [[0, -10], [60, 20], [120, 30]]],
+    lago: { x: 48, z: 52, r: 16 },
+    portales: [{ x: -116, z: 0, a: 'lumen', tx: 64, tz: 0, n: 'Ciudad de Lumen' }, { x: 0, z: -116, a: 'bosque', tx: 0, tz: 110, n: 'Bosque Umbrío' },
+      { x: 116, z: 30, a: 'dunas', tx: -108, tz: 0, n: 'Dunas de Sal-Ámbar' }],
+    mobs: [['brotin', 24], ['grillon', 12], ['lanudo', 12], ['abejon', 8], ['dorado', 1], ['lunar', 1]],
+    deco: { roble: 140, pino: 40, arbusto: 160, roca: 60, flor: 2200, pasto: 1600, tronco: 10 },
+    spawn: [-108, 0] },
+  bosque: { n: 'Bosque Umbrío', tipo: 'campo', w: 240, h: 240, seed: 23, amp: 3.2, lv: '5–12',
+    cielo: ['#5a98c4', '#bcdad6'], niebla: ['#94b8b0', 22, 120], sol: .8,
+    suelo: ['#2f5e3c', '#3e7348'], camino: '#7a6a4e',
+    caminos: [[[0, 120], [8, 60], [-10, 0], [6, -60], [0, -120]], [[-10, 0], [60, -40], [82, -82]], [[-10, 0], [-60, 6], [-120, 0]]],
+    claro: { x: 84, z: -84, r: 20 },
+    portales: [{ x: 0, z: 116, a: 'pradera', tx: 0, tz: -108, n: 'Praderas de Lumen' }, { x: 0, z: -116, a: 'cripta', tx: 0, tz: 64, n: 'Cripta de Varkh' },
+      { x: -116, z: 0, a: 'pantano', tx: 108, tz: 0, n: 'Ciénaga Brumosa' }],
+    mobs: [['seton', 16], ['lobo', 16], ['raiz', 10], ['aranya', 10], ['alfa', 1, { x: 84, z: -84 }]],
+    deco: { pino_osc: 380, roble_osc: 120, arbusto_osc: 200, roca: 80, hongo: 160, pasto_osc: 1200, ruina: 14, tronco: 40 },
+    spawn: [0, 108] },
+  cripta: { n: 'Cripta de Varkh', tipo: 'mazmorra', estilo: 'cripta', w: 90, h: 150, seed: 31, amp: 0, lv: '9–15',
+    cielo: ['#120c1f', '#2a1d40'], niebla: ['#1a1228', 12, 70], sol: .35,
+    suelo: ['#3a3446', '#4a4358'], camino: '#5a5068',
+    caminos: [[[0, 75], [0, -75]]],
+    portales: [{ x: 0, z: 70, a: 'bosque', tx: 0, tz: -108, n: 'Bosque Umbrío' }],
+    mobs: [['murci', 10], ['esque', 12], ['espectro', 6], ['necro', 6], ['varkh', 1, { x: 0, z: -58 }]],
+    deco: { pilar: 26, vela: 30, hueso: 70, sarcofago: 10, lapida: 18 },
+    spawn: [0, 62] },
+  dunas: { n: 'Dunas de Sal-Ámbar', tipo: 'campo', w: 240, h: 240, seed: 41, amp: 4.2, lv: '14–20',
+    cielo: ['#3d8fe0', '#bfe0f2'], niebla: ['#ecd8b4', 70, 210], sol: 1.0,
+    suelo: ['#c49a62', '#d4b07a'], camino: '#a8804e',
+    caminos: [[[-120, 0], [-50, 10], [0, 0], [-6, -60], [0, -120]], [[0, 0], [10, 60], [0, 120]], [[0, 0], [50, -30], [75, -72]]],
+    claro: { x: 78, z: -78, r: 22 },
+    portales: [{ x: -116, z: 0, a: 'pradera', tx: 108, tz: 30, n: 'Praderas de Lumen' }, { x: 0, z: 116, a: 'ambar', tx: 0, tz: -62, n: 'Ciudad de Ámbar' },
+      { x: 0, z: -116, a: 'gruta', tx: 0, tz: 64, n: 'Gruta Cristalina' }],
+    mobs: [['escaram', 18], ['serpiente', 14], ['escorpion', 10], ['golem', 6], ['zahrek', 1, { x: 78, z: -78 }]],
+    deco: { palmera: 50, cactus: 90, roca_arena: 36, roca: 30, arbusto_seco: 110, pasto_seco: 700 },
+    spawn: [-108, 0] },
+  ambar: { n: 'Ciudad de Ámbar', tipo: 'ciudad', estilo: 'desierto', w: 150, h: 150, seed: 43, amp: 0,
+    cielo: ['#3d8fe0', '#bfe0f2'], niebla: ['#ecd8b4', 70, 190], sol: 1.0,
+    suelo: ['#c49a62', '#cca472'], camino: '#b89868', bgm: 'pueblo',
+    caminos: [[[-75, 0], [75, 0]], [[0, -75], [0, 75]]],
+    portales: [{ x: 0, z: -70, a: 'dunas', tx: 0, tz: 108, n: 'Dunas de Sal-Ámbar' }, { x: 70, z: 0, a: 'templo', tx: 0, tz: 64, n: 'Templo Sumergido' }],
+    spawn: [0, -58] },
+  gruta: { n: 'Gruta Cristalina', tipo: 'mazmorra', estilo: 'gruta', w: 110, h: 150, seed: 47, amp: 0, lv: '18–24',
+    cielo: ['#141a3a', '#2a3260'], niebla: ['#1e2650', 18, 95], sol: .85,
+    suelo: ['#3a3a60', '#4a4672'], camino: '#5a5a88',
+    caminos: [[[0, 75], [0, -75]]],
+    portales: [{ x: 0, z: 70, a: 'dunas', tx: 0, tz: -108, n: 'Dunas de Sal-Ámbar' }],
+    mobs: [['cristal', 14], ['murcuarzo', 10], ['tejedora', 8], ['lyra', 1, { x: 0, z: -58 }]],
+    deco: { cristal: 80, estalagmita: 60, roca_cueva: 40 },
+    spawn: [0, 62] },
+  templo: { n: 'Templo Sumergido', tipo: 'mazmorra', estilo: 'templo', w: 100, h: 150, seed: 53, amp: 0, lv: '26–32',
+    cielo: ['#0a3a46', '#16606e'], niebla: ['#12485a', 18, 95], sol: .8,
+    suelo: ['#2a5a5a', '#346a66'], camino: '#4a7a74',
+    caminos: [[[0, 75], [0, -75]]],
+    portales: [{ x: 0, z: 70, a: 'ambar', tx: 62, tz: 0, n: 'Ciudad de Ámbar' }],
+    mobs: [['marea', 8], ['medusa', 12], ['triton', 8], ['cangrejo', 10], ['thalass', 1, { x: 0, z: -58 }]],
+    deco: { columna: 24, coral: 90, alga: 140, concha: 40, roca_mar: 30 },
+    spawn: [0, 62] },
+  pantano: { n: 'Ciénaga Brumosa', tipo: 'campo', w: 240, h: 240, seed: 61, amp: 1.4, lv: '22–28',
+    cielo: ['#6a8c98', '#c4d0bc'], niebla: ['#9aaa92', 18, 115], sol: .7,
+    suelo: ['#3a4628', '#4a5630'], camino: '#5a4e36',
+    caminos: [[[120, 0], [40, 10], [0, -10], [-10, -60], [0, -120]], [[0, -10], [-50, 40], [-78, 78]]],
+    claro: { x: -78, z: 78, r: 20 }, lago: { x: 46, z: -52, r: 18, c: '#44543a' },
+    portales: [{ x: 116, z: 0, a: 'bosque', tx: -108, tz: 0, n: 'Bosque Umbrío' }, { x: 0, z: -116, a: 'norte', tx: -62, tz: 0, n: 'Bastión del Norte' }],
+    mobs: [['sapo', 16], ['seton_lodo', 12], ['abejon_cienaga', 10], ['necro_ahogado', 10], ['sapo_madre', 1, { x: -78, z: 78 }]],
+    deco: { roble_cien: 170, arbusto_osc: 220, junco: 1000, hongo_cien: 240, tronco: 50, roca: 40, pasto_osc: 900 },
+    spawn: [108, 0] },
+  norte: { n: 'Bastión del Norte', tipo: 'ciudad', estilo: 'norte', w: 150, h: 150, seed: 67, amp: 0, nieve: .7,
+    cielo: ['#4f86cc', '#cfe0f2'], niebla: ['#b8c8dc', 60, 190], sol: .85,
+    suelo: ['#b0bccb', '#c8d1dd'], camino: '#8a8f98', bgm: 'pueblo', puertas: { e: 'abierta', w: 'abierta' },
+    techos: ['#3d5c9a', '#2e4a6a', '#5a6a7a', '#4a3a5a', '#7a3a3a'],
+    caminos: [[[-75, 0], [75, 0]], [[0, -75], [0, 75]]],
+    portales: [{ x: -70, z: 0, a: 'pantano', tx: 0, tz: -108, n: 'Ciénaga Brumosa' }, { x: 70, z: 0, a: 'picos', tx: -108, tz: 0, n: 'Cumbres de Escarcha' }],
+    spawn: [0, 6] },
+  picos: { n: 'Cumbres de Escarcha', tipo: 'campo', w: 240, h: 240, seed: 71, amp: 5, lv: '30–36', nieve: .75,
+    cielo: ['#4f86cc', '#cfe0f2'], niebla: ['#b8c8dc', 45, 175], sol: .82,
+    suelo: ['#a9b6c6', '#c6d0dc'], camino: '#7c8796',
+    caminos: [[[-120, 0], [-40, -8], [0, 0], [8, -60], [0, -120]], [[0, 0], [60, 20], [120, 0]], [[0, 0], [-40, 50], [-76, 76]]],
+    claro: { x: -76, z: 76, r: 22 }, lago: { x: 52, z: 62, r: 16, c: '#a8d8ee' },
+    portales: [{ x: -116, z: 0, a: 'norte', tx: 62, tz: 0, n: 'Bastión del Norte' }, { x: 0, z: -116, a: 'fortaleza', tx: 0, tz: 64, n: 'Fortaleza de Hielo' },
+      { x: 116, z: 0, a: 'ceniza', tx: -108, tz: 0, n: 'Tierras de Ceniza' }],
+    mobs: [['lobo_hielo', 16], ['yeti', 10], ['espectro_nieve', 10], ['golem_hielo', 6], ['yeti_rey', 1, { x: -76, z: 76 }]],
+    deco: { pino_osc: 320, roca: 90, arbusto_osc: 120, cristal_hielo: 50, roca_nieve: 60 },
+    spawn: [-108, 0] },
+  fortaleza: { n: 'Fortaleza de Hielo', tipo: 'mazmorra', estilo: 'cripta', w: 90, h: 150, seed: 73, amp: 0, lv: '34–40', nieve: .55,
+    cielo: ['#1a2a44', '#3a5478'], niebla: ['#2a3c5a', 14, 85], sol: .6, piedra: '#7a8aa8', luz: '#7fd8ff',
+    suelo: ['#6a7a90', '#7a8aa0'], camino: '#8a9ab0',
+    caminos: [[[0, 75], [0, -75]]],
+    portales: [{ x: 0, z: 70, a: 'picos', tx: 0, tz: -108, n: 'Cumbres de Escarcha' }],
+    mobs: [['esque_hielo', 14], ['golem_hielo', 6], ['espectro_nieve', 10], ['lyra_hielo', 1, { x: 0, z: -58 }]],
+    deco: { pilar: 26, vela: 30, hueso: 40, sarcofago: 8, lapida: 10 },
+    spawn: [0, 62] },
+  ceniza: { n: 'Tierras de Ceniza', tipo: 'campo', w: 240, h: 240, seed: 79, amp: 4, lv: '38–44', nieve: .45, nieveC: '#8a807a',
+    cielo: ['#4a3030', '#c07848'], niebla: ['#6a4434', 35, 160], sol: .9,
+    suelo: ['#5a4a44', '#6e5a50'], camino: '#3a2e2c',
+    caminos: [[[-120, 0], [-40, 10], [0, 0], [0, -120]], [[0, 0], [60, 40], [110, 60]]],
+    lago: { x: -52, z: -52, r: 18, c: '#ff5a1a', lava: 1 },
+    portales: [{ x: -116, z: 0, a: 'picos', tx: 108, tz: 0, n: 'Cumbres de Escarcha' }, { x: 0, z: -116, a: 'forja', tx: 0, tz: 64, n: 'Forja del Dragón' }],
+    mobs: [['salamandra', 16], ['diablillo', 12], ['murci_fuego', 10], ['golem_magma', 6]],
+    deco: { roca_ceniza: 120, arbol_quemado: 120, arbusto_ceniza: 160, cristal_lava: 40, pasto_ceniza: 400, tronco_q: 30 },
+    spawn: [-108, 0] },
+  forja: { n: 'Forja del Dragón', tipo: 'mazmorra', estilo: 'gruta', w: 110, h: 150, seed: 83, amp: 0, lv: '44–50',
+    cielo: ['#3a140a', '#7a3016'], niebla: ['#5a2414', 26, 115], sol: 1.05, luces: ['#ff7a2f', '#ffb03a'], roca: '#7a5448',
+    suelo: ['#4a3834', '#5a443c'], camino: '#6a4436',
+    caminos: [[[0, 75], [0, -75]]],
+    portales: [{ x: 0, z: 70, a: 'ceniza', tx: 0, tz: -108, n: 'Tierras de Ceniza' }],
+    mobs: [['diablillo', 12], ['golem_magma', 8], ['salamandra', 10], ['dragon', 1, { x: 0, z: -58 }]],
+    deco: { cristal_lava: 60, estalag_fuego: 50, roca_ceniza: 50 },
+    spawn: [0, 62] },
+};
+// Por dónde se llega de un mapa a otro (para la caminata automática).
+function rutaMapas(de, a) {
+  if (de === a) return [de];
+  const prev = { [de]: null }, q = [de];
+  while (q.length) { const m = q.shift(); for (const p of MAPAS[m].portales) if (!(p.a in prev)) { prev[p.a] = m; q.push(p.a) } }
+  if (!(a in prev)) return null;
+  const r = [a]; let c = a; while (prev[c]) { c = prev[c]; r.unshift(c) } return r;
+}
+// Dónde vive cada monstruo (primer mapa que lo tiene).
+const MOB_MAPA = {};
+for (const [k, m] of Object.entries(MAPAS)) for (const e of m.mobs || []) if (!MOB_MAPA[e[0]]) MOB_MAPA[e[0]] = k;
+
+// ---------- utilidades ----------
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+// ARTE.md: el mundo usa sombreado estándar, sin rampas toon (se leían «animadas»).
+const LMC = {};
+function LM(hex, o) { const k = hex + JSON.stringify(o || {}); if (LMC[k]) return LMC[k]; const m = new T.MeshStandardMaterial(Object.assign({ roughness: .84, metalness: 0 }, o || {})); m.color = new T.Color(hex).convertSRGBToLinear(); if (o && o.emissive) m.emissive = new T.Color(o.emissive).convertSRGBToLinear(); m.userData.done = 1; m.userData.lin = 1; return LMC[k] = m }
+function LMt(map, o) { map = map.clone(); map.needsUpdate = true; const m = new T.MeshStandardMaterial(Object.assign({ roughness: .9, metalness: 0, map }, o || {})); map.encoding = T.sRGBEncoding; if (!(o && o.color)) m.color.setScalar(.7); m.userData.done = 1; m.userData.lin = 1; detail(m, .5, .22); return m }
+function distSeg(px, pz, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], L = dx * dx + dz * dz; let t = L ? ((px - a[0]) * dx + (pz - a[1]) * dz) / L : 0; t = Math.max(0, Math.min(1, t)); const x = a[0] + dx * t - px, z = a[1] + dz * t - pz; return Math.sqrt(x * x + z * z) }
+function distCaminos(mp, x, z) { let d = 1e9; for (const c of mp.caminos) for (let i = 0; i < c.length - 1; i++) d = Math.min(d, distSeg(x, z, c[i], c[i + 1])); return d }
+const MX = (x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, ry = 0, rx = 0, rz = 0) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
+
+// ---------- texturas pintadas (suelos de piedra) ----------
+const WTX = {};
+function wtex(key, w, h, fn, rep) { if (WTX[key]) return WTX[key]; const t = canvasTex(w, h, fn); t.wrapS = t.wrapT = T.RepeatWrapping; if (rep) t.repeat.set(rep[0], rep[1]); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return WTX[key] = t }
+function speck(g, w, h, n, cols) { for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3) } }
+// adoquines irregulares con juntas y desgaste
+const texStone = (col, k) => wtex('st' + col + k, 512, 512, (g, w, h) => { g.fillStyle = '#' + new T.Color(col).multiplyScalar(.58).getHexString(); g.fillRect(0, 0, w, h); const s = (k || 32) * 2;
+  for (let y = 0; y < h; y += s * .6) { let x = -Math.random() * s; const row = Math.round(y / (s * .6)); while (x < w) { const bw = s * (.7 + Math.random() * .6), c = new T.Color(col); c.offsetHSL((Math.random() - .5) * .02, (Math.random() - .5) * .05, (Math.random() - .5) * .1);
+    g.fillStyle = '#' + c.getHexString(); const r = 6; g.beginPath(); g.roundRect ? g.roundRect(x + 3, y + 3, bw - 6, s * .6 - 6, r) : g.rect(x + 3, y + 3, bw - 6, s * .6 - 6); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x + 5, y + 4, bw - 10, 3); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + 5, y + s * .6 - 8, bw - 10, 3); x += bw } }
+  speck(g, w, h, 2500, ['rgba(0,0,0,.08)', 'rgba(255,255,255,.06)']) });
+const texTiles = (col, col2) => wtex('tl' + col + col2, 512, 512, (g, w, h) => { const s = 64; for (let y = 0; y < h; y += s) for (let x = 0; x < w; x += s) { const c = new T.Color((x / s + y / s) % 2 ? col : col2); c.offsetHSL(0, 0, (Math.random() - .5) * .06); g.fillStyle = '#' + c.getHexString(); g.fillRect(x, y, s, s); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3; g.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3);
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.moveTo(x + 8, y + s / 2); g.lineTo(x + s / 2, y + 8); g.lineTo(x + s - 8, y + s / 2); g.lineTo(x + s / 2, y + s - 8); g.closePath(); g.stroke() } speck(g, w, h, 1800, ['rgba(0,0,0,.1)', 'rgba(255,255,255,.05)']) });
+// Detalle del suelo: ruido en coordenadas de mundo que mancha el color (pasto con matices, arena con vetas). Sin texturas extra.
+function detail(m, sc, amt) {
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => { prev && prev.call(m, s, r);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vWP;
+float hnz(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hnz(i), hnz(i + vec2(1, 0)), f.x), mix(hnz(i + vec2(0, 1)), hnz(i + vec2(1, 1)), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{ vec2 q = vWP.xz * ${sc.toFixed(3)}; float n = vnz(q * .18) * .45 + vnz(q) * .3 + vnz(q * 3.7) * .25; diffuseColor.rgb *= 1.0 + (n - .5) * ${amt.toFixed(3)}; }`) };
+  m.customProgramCacheKey = () => 'det' + sc + '_' + amt; return m;
+}
+
+// Atlas de hojas (2×2): racimo de roble, racimo de roble 2, rama de agujas de pino, hojitas de arbusto.
+// Hojas en gris claro con nervadura y borde oscuro: el color de vértice de la pieza las tiñe de verde/otoño/nieve.
+let _hojas = null;
+function hojasTex() {
+  if (_hojas) return _hojas;
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+  let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const hoja = (x, y, a, L, W, v) => { g.save(); g.translate(x, y); g.rotate(a);
+    const gr = g.createLinearGradient(0, 0, L, 0); gr.addColorStop(0, `rgb(${v * .62 | 0},${v * .62 | 0},${v * .6 | 0})`); gr.addColorStop(.6, `rgb(${v | 0},${v | 0},${v * .96 | 0})`); gr.addColorStop(1, `rgb(${v * .85 | 0},${v * .85 | 0},${v * .82 | 0})`);
+    g.fillStyle = gr; g.strokeStyle = 'rgba(30,34,24,.55)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 0);
+    g.bezierCurveTo(L * .25, -W * .7, L * .7, -W * .55, L, 0); g.bezierCurveTo(L * .7, W * .55, L * .25, W * .7, 0, 0); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(40,44,30,.5)'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(2, 0); g.lineTo(L * .92, 0); for (let k = 1; k < 4; k++) { const t = k / 4 * L; g.moveTo(t, 0); g.lineTo(t + L * .14, -W * .3); g.moveTo(t, 0); g.lineTo(t + L * .14, W * .3) } g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.ellipse(L * .45, -W * .18, L * .25, W * .12, 0, 0, 7); g.fill(); g.restore() };
+  const celda = (ix, iy, fn) => { g.save(); g.beginPath(); g.rect(ix * 256 + 2, iy * 256 + 2, 252, 252); g.clip(); g.translate(ix * 256 + 128, iy * 256 + 128); fn(); g.restore() };
+  const racimo = (n, L0, W0) => { g.strokeStyle = 'rgb(70,60,50)'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 110); g.quadraticCurveTo(-10, 40, 0, -40); g.stroke();
+    for (let i = 0; i < n; i++) { const r = Math.sqrt(rnd()) * 78, a = rnd() * 6.283, x = Math.cos(a) * r, y = Math.sin(a) * r * .9; const ang = Math.atan2(y, x) + (rnd() - .5) * 1.1;
+      hoja(x - Math.cos(ang) * 10, y - Math.sin(ang) * 10, ang, L0 * (.8 + rnd() * .4), W0 * (.8 + rnd() * .4), 150 + rnd() * 105) } };
+  celda(0, 1, () => racimo(46, 50, 21)); celda(1, 1, () => racimo(40, 44, 24));  // (flipY=false: la fila de abajo del canvas = celdas 0 y 1 de Blender)
+  celda(0, 0, () => { // agujas: rama que cuelga con manojos a ambos lados
+    for (let b = 0; b < 3; b++) { const ox = (b - 1) * 60, oy = (b - 1) * 20; g.strokeStyle = 'rgb(80,64,52)'; g.lineWidth = 4; g.beginPath(); g.moveTo(-110 + ox * .3, -90 + oy); g.quadraticCurveTo(0 + ox * .2, -30 + oy, 100 + ox * .2, 80 + oy); g.stroke();
+      for (let i = 0; i < 70; i++) { const t = rnd(), x = -110 + 210 * t + ox * .25, y = -90 + 170 * t * t + oy, s = rnd() < .5 ? -1 : 1, a = .9 + .6 * t + s * (.8 + rnd() * .5), L = 22 + rnd() * 22, v = 140 + rnd() * 110;
+        g.strokeStyle = `rgb(${v | 0},${v | 0},${v * .95 | 0})`; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke() } } });
+  celda(1, 0, () => { for (let i = 0; i < 90; i++) { const r = Math.sqrt(rnd()) * 96, a = rnd() * 6.283; hoja(Math.cos(a) * r, Math.sin(a) * r, rnd() * 6.283, 20 + rnd() * 10, 13 + rnd() * 5, 150 + rnd() * 105) } });
+  _hojas = new T.CanvasTexture(c); _hojas.encoding = T.sRGBEncoding; _hojas.anisotropy = 4; _hojas.flipY = false; return _hojas;
+}
+
+// ---------- piezas de Blender ----------
+const KIT_VER = 8;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
+const KIT = (() => {
+  const kits = {}, parts = {}, boxes = {}, tints = {}, WIND = { value: 0 };
+  const loader = new T.GLTFLoader(), draco = new T.DRACOLoader(); draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.1/'); loader.setDRACOLoader(draco);
+  const NAMES = ['ciudad', 'natura', 'desierto', 'cripta', 'gruta', 'templo'];
+  const mats = n => Array.isArray(n.material) ? n.material : [n.material];
+  // viento: las copas, el pasto y las telas se mecen (con fase según su lugar en el mundo)
+  const SNOW = { value: 0 }, SNOWC = { value: new T.Color(.82, .87, .94) };
+  function windify(m, amp, h0) {
+    m.onBeforeCompile = s => { s.uniforms.uWind = WIND; s.vertexShader = 'uniform float uWind;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+{ vec3 o = modelMatrix[3].xyz;
+#ifdef USE_INSTANCING
+  o += instanceMatrix[3].xyz;
+#endif
+  float hh = clamp(transformed.y - ${h0.toFixed(2)}, 0.0, 3.0); float ph = uWind * 1.6 + o.x * .21 + o.z * .17;
+  transformed.x += (sin(ph) + .4 * sin(ph * 2.3 + 1.0)) * hh * ${amp.toFixed(3)}; transformed.z += cos(ph * .8 + 1.3) * hh * ${(amp * .6).toFixed(3)}; }`) };
+    m.customProgramCacheKey = () => 'wind' + amp + h0;
+  }
+  function prepMat(m) {
+    if (m.userData.done) return; m.userData.done = 1; m.userData.lin = 1;
+    const env = envMap(); m.envMap = env; m.envMapIntensity = m.metalness > .5 ? 1.3 : .35;
+    // ARTE.md §5: en el mundo no hay blanco puro; la piedra y el yeso claros se quedan en tonos medios para no quemarse con el sol
+    // (antes se aplicaba al multiplicador blanco de los materiales con color por vértice y dejaba TODO al 36 %: rocas negras, troncos apagados)
+    const capVC = m.vertexColors && m.color && m.color.r > .9 && m.color.g > .9 && m.color.b > .9 && !/luz|agua|cristal|follaje|hoja/.test(m.name);
+    if (!capVC && m.color && !/luz|agua|cristal|follaje|hoja/.test(m.name)) { const l = m.color.r * .2126 + m.color.g * .7152 + m.color.b * .0722; if (l > .36) m.color.multiplyScalar(.36 / l) }
+    if (/agua/.test(m.name)) { m.transparent = true; m.depthWrite = false; m.opacity = .78; m.envMapIntensity = 1.2 }
+    if (/luz/.test(m.name)) { m.toneMapped = false }
+    if (/cristal/.test(m.name)) { // cada cristal brilla con su propio color (emisión × color de vértice/instancia)
+      m.emissive = new T.Color(1, 1, 1); m.emissiveIntensity = .75; m.envMapIntensity = 1.4; m.roughness = .15;
+      m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vColor.rgb;') }; m.customProgramCacheKey = () => 'cristalvc' }
+    if (/hoja/.test(m.name)) windify(m, .02, 1.2);
+    if (/follaje/.test(m.name)) { m.map = hojasTex(); m.alphaTest = .42; m.alphaToCoverage = true; m.side = T.DoubleSide; m.transparent = false; m.roughness = .78; m.envMapIntensity = .25;
+      m.userData.depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: m.map, alphaTest: .42 }); windify(m, .035, .9) }
+    if (/tela/.test(m.name)) windify(m, .045, .05);
+    if (!/luz|agua|cristal/.test(m.name)) { const prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
+      m.onBeforeCompile = (sh, r) => { prev && prev.call(m, sh, r); sh.uniforms.uSnow = SNOW; sh.uniforms.uSnowC = SNOWC;
+        sh.fragmentShader = 'uniform float uSnow; uniform vec3 uSnowC;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + (capVC ? '\n{ float lw = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb *= min(1., .4 / max(lw, 1e-3)); }' : '')).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ float sk = uSnow * smoothstep(.22, .62, dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz))); diffuseColor.rgb = mix(diffuseColor.rgb, uSnowC, sk); }`) };
+      m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|nieve' + (capVC ? 'c' : '') }
+    if (typeof DETALLE === 'function' && !/luz|agua/.test(m.name)) {
+      if (/follaje/.test(m.name)) DETALLE(m, { bump: .15, freq: 3, col: .22, rough: .1, rim: '#1a2a10' });
+      if (/hoja/.test(m.name)) DETALLE(m, { bump: .45, freq: 4.5, col: .2, rough: .2 });
+      else if (/cristal/.test(m.name)) DETALLE(m, { bump: .15, freq: 3, col: .05, rough: .1 });
+      else if (/tela/.test(m.name)) DETALLE(m, { bump: .07, freq: 4.5, col: .1, rough: .12, grime: 1 });
+      else DETALLE(m, { bump: .5, freq: 1.8, col: .22, rough: .28, grime: 1 });  // piedra, madera, tejas: grietas, vetas y suciedad (ARTE.md §2)
+    }
+    // follaje estilizado: la luz atraviesa las hojas (contraluz cálido) y la copa nunca cae a negro
+    if (/follaje|hoja/.test(m.name)) { const prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
+      m.onBeforeCompile = (sh, r) => { prev && prev.call(m, sh, r);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+{ vec3 fVd = normalize(vViewPosition); float fUp = clamp(dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)) * .5 + .5, 0., 1.);
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * (.20 + .28 * fUp) * vec3(1., 1.04, .9);
+  #if NUM_DIR_LIGHTS > 0
+    float fBl = pow(clamp(dot(fVd, directionalLights[0].direction) * -1. * .5 + .5, 0., 1.), 2.);
+    reflectedLight.indirectDiffuse += diffuseColor.rgb * directionalLights[0].color * fBl * .22 * vec3(1.1, 1.05, .7);
+  #endif
+}`) };
+      m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|transl' }
+    m.needsUpdate = true;
+  }
+  async function load() {
+    await Promise.all(NAMES.map(k => kits[k] ? 0 : new Promise(res => loader.load('modelos/mundo/kit_' + k + '.glb?v=' + KIT_VER, g => {
+      const o = {}; for (const n of g.scene.children) { n.updateMatrixWorld(true); n.traverse(c => { if (c.isMesh) { c.geometry.userData.kit = 1; mats(c).forEach(prepMat) } }); o[n.name] = n }
+      kits[k] = o; res() }, null, e => { console.warn('kit', k, e); kits[k] = {}; res() }))));
+  }
+  function get(kit, name) { return (kits[kit] || {})[name] }
+  // [geometría, material, matriz relativa] de cada malla de la pieza (para instanciar)
+  function partsOf(kit, name) {
+    const key = kit + '/' + name; if (parts[key]) return parts[key]; const t = get(kit, name), out = [];
+    if (t) { const inv = new T.Matrix4().copy(t.matrixWorld).invert(); t.traverse(c => { if (c.isMesh) out.push([c.geometry, c.material, new T.Matrix4().multiplyMatrices(inv, c.matrixWorld)]) }) }
+    return parts[key] = out;
+  }
+  function box(kit, name) { const key = kit + '/' + name; if (boxes[key]) return boxes[key]; const t = get(kit, name); const b = new T.Box3(); if (t) { const p = t.position.clone(); t.position.set(0, 0, 0); t.updateMatrixWorld(true); b.setFromObject(t); t.position.copy(p); t.updateMatrixWorld(true) } return boxes[key] = b }
+  // copia teñida de un material (tejas, telas o la piedra entera)
+  function tint(m, hex) {
+    const key = m.uuid + hex; if (tints[key]) return tints[key]; const c = m.clone(); c.color = new T.Color(hex).convertSRGBToLinear(); c.userData = Object.assign({}, m.userData);
+    if (/cristal/.test(m.name)) { c.vertexColors = false; c.emissive = c.color.clone(); c.emissiveIntensity = Math.max(1, m.emissiveIntensity || 1); c.onBeforeCompile = () => {}; c.customProgramCacheKey = () => 'cristaltint' }
+    else { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey }
+    return tints[key] = c;
+  }
+  const CHICAS = new Set(['barril', 'caja', 'banco', 'estandarte', 'huesos', 'lapida', 'concha']);
+  // coloca una pieza. o: { y, s (escala o [x,y,z]), teja, tela, vc (tiñe la piedra/madera), sombra }
+  function put(p, kit, name, x, z, ry = 0, o = {}) {
+    const t = get(kit, name); if (!t) return null; const c = t.clone(); c.position.set(x, o.y || 0, z); c.rotation.set(0, ry, 0);
+    const s = o.s || 1; Array.isArray(s) ? c.scale.set(...s) : c.scale.setScalar(s);
+    const sombra = o.sombra ?? !CHICAS.has(name);
+    c.traverse(n => { if (!n.isMesh) return; n.castShadow = sombra; n.receiveShadow = true; if (n.material && n.material.userData && n.material.userData.depth) n.customDepthMaterial = n.material.userData.depth;
+      if (o.teja || o.tela || o.vc || o.cristal) { const ms = mats(n).map(m => /teja/.test(m.name) && o.teja ? tint(m, o.teja) : /tela/.test(m.name) && o.tela ? tint(m, o.tela) : /k_vc/.test(m.name) && o.vc ? tint(m, o.vc) : /cristal/.test(m.name) && o.cristal ? tint(m, o.cristal) : m); n.material = Array.isArray(n.material) ? ms : ms[0] } });
+    p.add(c); return c;
+  }
+  return { load, get, parts: partsOf, box, put, tint, WIND, SNOW, SNOWC, ready: () => NAMES.every(k => kits[k]) };
+})();
+
+// qué pieza usa cada tipo de decoración: [kit, piezas, radio de choque, escala [min,max], tinte, alto (se oculta si tapa al héroe), sombra]
+const DECO = {
+  roble: ['natura', ['roble1', 'roble2', 'roble3'], .55, [.7, 1.12], null, 1, 1],
+  roble_osc: ['natura', ['roble_oscuro'], .55, [.8, 1.25], null, 1, 1],
+  pino: ['natura', ['pino1', 'pino2'], .45, [.75, 1.2], null, 1, 1],
+  pino_osc: ['natura', ['pino_oscuro', 'pino2'], .45, [.8, 1.35], null, 1, 1],
+  arbusto: ['natura', ['arbusto1', 'arbusto2'], 0, [.7, 1.3], null, 0, 1],
+  arbusto_osc: ['natura', ['arbusto_oscuro'], 0, [.7, 1.4], null, 0, 1],
+  arbusto_seco: ['natura', ['arbusto1'], 0, [.45, .85], '#c09048', 0, 1],
+  roca: ['natura', ['roca1', 'roca2', 'roca3'], .8, [.5, 1.6], null, 0, 1],
+  flor: ['natura', ['flor1', 'flor2', 'flor3', 'flor4'], 0, [.8, 1.5], null, 0, 0],
+  pasto: ['natura', ['pasto'], 0, [.8, 1.6], null, 0, 0],
+  pasto_osc: ['natura', ['pasto_oscuro'], 0, [.8, 1.7], null, 0, 0],
+  pasto_seco: ['natura', ['pasto'], 0, [.6, 1.2], '#f0c068', 0, 0],
+  hongo: ['natura', ['hongo'], 0, [.7, 1.8], '#b890ff', 0, 0],
+  tronco: ['natura', ['tronco'], .6, [.8, 1.2], null, 0, 1],
+  ruina: ['natura', ['ruina1', 'ruina2'], .9, [.9, 1.3], null, 0, 1],
+  palmera: ['desierto', ['palmera1', 'palmera2'], .35, [.8, 1.2], null, 1, 1],
+  cactus: ['desierto', ['cactus'], .45, [.7, 1.3], null, 0, 1],
+  roca_arena: ['desierto', ['roca_arena1', 'roca_arena2'], .9, [.6, 1.3], null, 0, 1],
+  cristal: ['gruta', ['cristal1', 'cristal2', 'cristal3'], .5, [.7, 1.7], null, 0, 1],
+  estalagmita: ['gruta', ['estalagmita1', 'estalagmita2'], .6, [.8, 1.6], null, 1, 1],
+  roca_cueva: ['gruta', ['roca_cueva'], .9, [1, 2.6], null, 0, 1],
+  coral: ['templo', ['coral1', 'coral2', 'coral3'], 0, [.8, 1.9], null, 0, 1],
+  alga: ['templo', ['alga'], 0, [.8, 1.6], null, 0, 0],
+  concha: ['templo', ['concha'], 0, [.6, 1.3], null, 0, 0],
+  columna: ['templo', ['columna_templo', 'columna_rota'], .7, [.9, 1.2], null, 1, 1],
+  roca_mar: ['templo', ['roca_mar'], .8, [.8, 2.2], null, 0, 1],
+  huesos: ['cripta', ['huesos'], 0, [.8, 1.4], null, 0, 0],
+  lapida: ['cripta', ['lapida'], .4, [.9, 1.2], null, 0, 1],
+  roble_cien: ['natura', ['roble_oscuro'], .55, [.8, 1.3], '#8a9a68', 1, 1],
+  junco: ['natura', ['pasto_oscuro'], 0, [1.5, 2.6], '#9aa858', 0, 0],
+  hongo_cien: ['natura', ['hongo'], 0, [.8, 2.4], '#c8ff6a', 0, 0],
+  cristal_hielo: ['gruta', ['cristal1', 'cristal2'], .5, [.6, 1.4], '#bfeaff', 0, 1],
+  roca_nieve: ['natura', ['roca1', 'roca2', 'roca3'], .5, [.3, .8], '#c8d4e0', 0, 1],
+  roca_ceniza: ['natura', ['roca1', 'roca2', 'roca3'], .8, [.6, 2], '#5a4a46', 0, 1],
+  arbol_quemado: ['natura', ['pino_oscuro'], .4, [.8, 1.3], '#3a302c', 1, 1],
+  arbusto_ceniza: ['natura', ['arbusto1'], 0, [.5, .9], '#5a4030', 0, 1],
+  cristal_lava: ['gruta', ['cristal1', 'cristal3'], .5, [.7, 1.6], '#ff4a0a', 0, 1],
+  pasto_ceniza: ['natura', ['pasto'], 0, [.5, 1], '#7a5634', 0, 0],
+  estalag_fuego: ['gruta', ['estalagmita1', 'estalagmita2'], .6, [.8, 1.6], '#8a5a4a', 1, 1],
+  tronco_q: ['natura', ['tronco'], .6, [.8, 1.2], '#3a2e2a', 0, 1],
+};
+
+// ---------- piezas animadas que no vienen del kit ----------
+function portalVis(p, x, z, y) { const g = grp(p, [x, y, z]); const r1 = runePlane(4.2, new T.Color('#7fd8ff').convertSRGBToLinear(), .9); r1.position.y = .06; g.add(r1);
+  for (let i = 0; i < 8; i++) { const s = streak(g, new T.Color('#9fe7ff').convertSRGBToLinear(), 3 + Math.random() * 2, .25); const a = i / 8 * Math.PI * 2; s.position.set(Math.cos(a) * 1.3, 1.8, Math.sin(a) * 1.3); s.rotation.y = -a }
+  glow(g, new T.Color('#7fd8ff').convertSRGBToLinear(), 4.5, [0, 1.2, 0], .45); emitter(g, { n: 18, color: '#bff0ff', size: .14, area: 1.2, h: 3.2, sp: 1.3, sway: .04 });
+  ticks.push(t => { r1.rotation.z = t * .6 }); return g }
+let _lava = null;
+function texLava() {
+  if (_lava) return _lava; const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+  x.fillStyle = '#ff6a12'; x.fillRect(0, 0, N, N);
+  const r = (a, b) => a + Math.random() * (b - a);
+  for (let i = 0; i < 90; i++) { const px = r(0, N), py = r(0, N), rr = r(10, 40), g = x.createRadialGradient(px, py, 0, px, py, rr); g.addColorStop(0, 'rgba(255,230,120,.9)'); g.addColorStop(1, 'rgba(255,120,20,0)'); for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { x.save(); x.translate(ox, oy); x.fillStyle = g; x.fillRect(px - rr, py - rr, rr * 2, rr * 2); x.restore() } }
+  // costra: placas oscuras con grietas brillantes entre ellas
+  for (let i = 0; i < 120; i++) { const px = r(0, N), py = r(0, N), rr = r(14, 46), k = 7 + (Math.random() * 4 | 0);
+    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { x.beginPath(); for (let j = 0; j < k; j++) { const a = j / k * 6.283, d = rr * r(.6, 1); x.lineTo(px + ox + Math.cos(a) * d, py + oy + Math.sin(a) * d) } x.closePath();
+      x.fillStyle = `rgb(${30 + r(0, 25) | 0},${12 + r(0, 10) | 0},${8 + r(0, 6) | 0})`; x.fill() } }
+  _lava = new T.CanvasTexture(c); _lava.wrapS = _lava.wrapT = T.RepeatWrapping; _lava.repeat.set(3, 3); _lava.encoding = T.sRGBEncoding; return _lava;
+}
+function luzAt(p, x, y, z, col, size, op, flick) { const s = glow(p, new T.Color(col).convertSRGBToLinear(), size, [x, y, z], op); if (flick) { const ph = Math.random() * 9; ticks.push(t => s.material.opacity = op * (.8 + Math.sin(t * flick + ph) * .2)) } return s }
+
+// ---------- murallas con torres y puertas ----------
+// gates: { n, s, e, w } = 'abierta' | 'cerrada' | undefined. Las piezas de muro miden 12 m; las puertas 24 m con sus torres.
+function murallaK(g, obs, S, gates, o = {}) {
+  const sides = [{ k: 'n', ax: 'x', f: -S, ry: Math.PI }, { k: 's', ax: 'x', f: S, ry: 0 }, { k: 'e', ax: 'z', f: S, ry: Math.PI / 2 }, { k: 'w', ax: 'z', f: -S, ry: -Math.PI / 2 }];
+  const P = (sd, t) => sd.ax === 'x' ? [t, sd.f] : [sd.f, t];
+  for (const sd of sides) {
+    const gt = gates[sd.k], ranges = gt ? [[-S, -12], [12, S]] : [[-S, S]];
+    for (const [a, b] of ranges) { const n = Math.max(1, Math.round((b - a) / 12)), L = (b - a) / n;
+      for (let i = 0; i < n; i++) { const [x, z] = P(sd, a + (i + .5) * L); KIT.put(g, 'ciudad', 'muro', x, z, sd.ry, { s: [L / 12, 1, 1], vc: o.vc }) }
+      const [x, z] = P(sd, (a + b) / 2); obs.push(sd.ax === 'x' ? { x, z, hw: (b - a) / 2, hd: 1.5 } : { x, z, hw: 1.5, hd: (b - a) / 2 }) }
+    if (gt) { const [x, z] = P(sd, 0); KIT.put(g, 'ciudad', 'puerta', x, z, sd.ry, { vc: o.vc, tela: o.estandarte || '#2f4f9a' });
+      for (const t of [-9.5, 9.5]) { const [tx, tz] = P(sd, t); obs.push({ x: tx, z: tz, hw: 2.8, hd: 2.8 }) }
+      if (gt === 'cerrada') { obs.push(sd.ax === 'x' ? { x, z, hw: 7, hd: 1.5 } : { x, z, hw: 1.5, hd: 7 }); for (let i = -6; i <= 6; i += .7) { const [bx, bz] = P(sd, i); add(g, cyl(.06, .06, 6, 6), LM('#2a2a32'), [bx, 3, bz], [0, 0, 0], [1, 1, 1], 0) } } }
+    for (const t of gt ? [-S / 2 - 6] : [-S / 2, S / 2]) { const [x, z] = P(sd, t); KIT.put(g, 'ciudad', 'torre', x, z, 0, { teja: o.torre || '#3d5c9a', tela: o.estandarte || '#2f4f9a', vc: o.vc }); obs.push({ x, z, r: 3.6 }) }
+  }
+  for (const [x, z] of [[-S, -S], [S, -S], [-S, S], [S, S]]) { KIT.put(g, 'ciudad', 'torre', x, z, 0, { s: 1.15, teja: o.torre || '#3d5c9a', tela: o.estandarte || '#2f4f9a', vc: o.vc }); obs.push({ x, z, r: 4 }) }
+}
+// obstáculo rectangular de una pieza girada en múltiplos de 90°
+function obsPieza(obs, kit, name, x, z, ry, s = 1, pad = .3) {
+  const b = KIT.box(kit, name), cx = (b.min.x + b.max.x) / 2 * s, cz = (b.min.z + b.max.z) / 2 * s, hw = (b.max.x - b.min.x) / 2 * s + pad, hd = (b.max.z - b.min.z) / 2 * s + pad;
+  const c = Math.round(Math.cos(ry)), sn = Math.round(Math.sin(ry)); const ox = cx * c + cz * sn, oz = -cx * sn + cz * c;
+  obs.push(Math.abs(sn) ? { x: x + ox, z: z + oz, hw: hd, hd: hw } : { x: x + ox, z: z + oz, hw, hd });
+}
+// hacia dónde mira una casa: hacia la avenida más cercana (las avenidas van por x=0 y z=0)
+const caraAvenida = (x, z) => Math.abs(x) < Math.abs(z) ? (x > 0 ? -Math.PI / 2 : Math.PI / 2) : (z > 0 ? Math.PI : 0);
+
+// ARTE.md §5b: rosetón de latón incrustado en la plaza — rosa de 16 puntas, dos anillos de runas propias de Elarion
+// y ocho medallones. Diseño original. Metal con un brillo muy leve: el suelo "cuenta" que esta plaza es importante.
+function rosetonLumen(g) {
+  const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), C = S / 2, k = S / 2 / 15.5;
+  x.translate(C, C); x.lineCap = 'round'; x.lineJoin = 'round';
+  const ring = (r, w) => { x.lineWidth = w; x.beginPath(); x.arc(0, 0, r * k, 0, 7); x.stroke() };
+  x.strokeStyle = x.fillStyle = '#fff';
+  ring(6.5, 7); ring(7.1, 3); ring(10.4, 3); ring(11.1, 8); ring(14.6, 8); ring(15.2, 3);
+  // rosa de 16 puntas que nace bajo la fuente
+  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, L = (i % 4 === 0 ? 15.2 : i % 2 === 0 ? 13.2 : 10.4) * k, w = (i % 4 === 0 ? .9 : .55) * k;
+    x.save(); x.rotate(a); x.globalAlpha = i % 2 ? .55 : 1; x.beginPath(); x.moveTo(6.6 * k, -w); x.lineTo(L, 0); x.lineTo(6.6 * k, w); x.closePath(); x.lineWidth = 4; x.stroke();
+    if (i % 4 === 0) { x.globalAlpha = .35; x.fill() } x.restore() }
+  // runas: trazos angulares inventados, 40 por anillo, colocadas con semilla fija
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const runa = () => { x.beginPath(); const n = 2 + (rnd() * 3 | 0); x.moveTo(0, -.32 * k); x.lineTo(0, .32 * k); for (let j = 0; j < n; j++) { const y0 = (rnd() - .5) * .5 * k, s = rnd() < .5 ? -1 : 1; x.moveTo(0, y0); x.lineTo(s * .24 * k, y0 + (rnd() < .5 ? -.2 : .2) * k) } x.stroke() };
+  x.lineWidth = 4.5;
+  for (const [r, n] of [[12.85, 48], [8.75, 32]]) for (let i = 0; i < n; i++) { if (r > 12 && i % 6 === 0) continue; x.save(); x.rotate(i / n * Math.PI * 2); x.translate(0, -r * k); runa(); x.restore() }
+  // ocho medallones sobre el anillo exterior
+  for (let i = 0; i < 8; i++) { x.save(); x.rotate(i * Math.PI / 4); x.translate(0, -12.85 * k); x.lineWidth = 5; x.beginPath(); x.arc(0, 0, .75 * k, 0, 7); x.stroke();
+    x.beginPath(); for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4, r = j % 2 ? .22 : .55; x[j ? 'lineTo' : 'moveTo'](Math.cos(a) * r * k, Math.sin(a) * r * k) } x.closePath(); x.fill(); x.restore() }
+  // incrustación: el trazo blanco se vuelve bronce con degradado, y debajo una ranura oscura que lo separa de la piedra
+  const gold = document.createElement('canvas'); gold.width = gold.height = S; const gx = gold.getContext('2d');
+  gx.drawImage(c, 0, 0); gx.globalCompositeOperation = 'source-in';
+  const gr = gx.createRadialGradient(C, C, 0, C, C, C); gr.addColorStop(0, '#e9c98a'); gr.addColorStop(.5, '#b8873e'); gr.addColorStop(1, '#8a5f28'); gx.fillStyle = gr; gx.fillRect(0, 0, S, S);
+  const f = document.createElement('canvas'); f.width = f.height = S; const fx = f.getContext('2d');
+  fx.shadowColor = 'rgba(28,18,6,.95)'; fx.shadowBlur = 7; fx.drawImage(gold, 0, 0); fx.shadowBlur = 0; fx.drawImage(gold, 0, 0);
+  fx.globalCompositeOperation = 'source-atop'; fx.globalAlpha = .35; fx.drawImage(gold, -1.5, -1.5);   // filo de luz
+  const tex = new T.CanvasTexture(f); tex.anisotropy = 8; tex.encoding = T.sRGBEncoding;
+  const m = new T.MeshStandardMaterial({ map: tex, metalness: .7, roughness: .38, transparent: true, depthWrite: false,
+    emissive: new T.Color('#ffb84a').convertSRGBToLinear(), emissiveMap: tex, emissiveIntensity: .06, polygonOffset: true, polygonOffsetFactor: -2, envMap: envMap(), envMapIntensity: 1 });
+  m.userData.done = 1;
+  const d = new T.Mesh(new T.PlaneGeometry(31, 31), m); d.rotation.x = -Math.PI / 2; d.position.y = .045; d.receiveShadow = true; d.renderOrder = 1; g.add(d);
+}
+
+function ciudadLumen(g, obs, R0, mp) {
+  const plaza = new T.Mesh(new T.CircleGeometry(19, 64), LMt(texStone('#8f8572', 32))); plaza.material.map.repeat.set(5, 5); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .03; plaza.receiveShadow = true; g.add(plaza);
+  for (const [w, d] of [[150, 8], [8, 150]]) { const r = new T.Mesh(new T.PlaneGeometry(w, d), LMt(texStone('#847a66', 24))); r.material.map.repeat.set(w / 8, d / 8); r.rotation.x = -Math.PI / 2; r.position.set(0, .02, 0); r.receiveShadow = true; g.add(r) }
+  rosetonLumen(g);
+  KIT.put(g, 'ciudad', 'fuente', 0, 0); obs.push({ x: 0, z: 0, r: 5.9 }); const fg = grp(g, [0, 0, 0]);
+  emitter(fg, { n: 30, color: '#bfe8ff', size: .16, area: 1.2, h: 1.4, sp: 1.6, sway: .02, y0: 5.6 }); emitter(fg, { n: 20, color: '#d8f2ff', size: .12, area: 2.4, h: .9, sp: 1.2, sway: .03, y0: 3.4 });
+  murallaK(g, obs, 72, (mp && mp.puertas) || { e: 'abierta', n: 'cerrada' });
+  KIT.put(g, 'ciudad', 'iglesia', -2, -50); obs.push({ x: -2, z: -50, hw: 7.6, hd: 10.6 }, { x: -2, z: -39.5, hw: 3.3, hd: 3.4 });
+  KIT.put(g, 'ciudad', 'forja', 26, 24); obs.push({ x: 26, z: 25, hw: 3.8, hd: 2.7 }); const fx = grp(g, [26, 0, 24]);
+  luzAt(fx, 0, 1.4, 2.6, '#ff8a2a', 3.4, .5, 7); emitter(fx, { n: 14, color: '#ffb05a', size: .12, area: .6, h: 2.5, sp: 1.5, sway: .05, y0: 1.3 }); emitter(fx, { n: 10, color: '#6a6a74', size: .7, area: .5, h: 6, sp: .8, sway: .2, y0: 10 });
+  const TE = (mp && mp.techos) || ['#b4472f', '#3d5c9a', '#4a7a3a', '#8a3a5a', '#b06a2a', '#6a4a8a', '#a8402a'], CASAS = ['casa1', 'casa2', 'casa3', 'casa4', 'casa5'];
+  for (const qx of [-1, 1]) for (const qz of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    const x = qx * (24 + i * 15), z = qz * (24 + j * 15); if (Math.hypot(x + 2, z + 50) < 18 || Math.hypot(x - 26, z - 24) < 10) continue;
+    const name = CASAS[Math.floor(R0() * CASAS.length)], ry = caraAvenida(x, z);
+    KIT.put(g, 'ciudad', name, x, z, ry, { teja: TE[Math.floor(R0() * TE.length)] }); obsPieza(obs, 'ciudad', name, x, z, ry);
+    // utilería junto a la casa
+    const side = R0() < .5 ? -1 : 1, c = Math.cos(ry), s = Math.sin(ry), bx = x + (side * 4.6) * c + 3.4 * s, bz = z - (side * 4.6) * s + 3.4 * c;
+    if (R0() < .6) { KIT.put(g, 'ciudad', R0() < .5 ? 'barril' : 'caja', bx, bz, R0() * 6); if (R0() < .5) KIT.put(g, 'ciudad', 'barril', bx + .8, bz + .3, R0() * 6) }
+  }
+  for (const [x, z] of [[-10, 14], [10, 14], [-14, -10], [14, -10], [-30, 4.6], [30, 4.6], [4.6, -30], [4.6, 30], [-50, 4.6], [50, 4.6], [4.6, 50], [-4.6, -62], [-30, -4.6], [30, -4.6], [-4.6, 30], [-4.6, -26]]) { KIT.put(g, 'ciudad', 'farol', x, z); luzAt(g, x, 3.7, z, '#ffcf7a', 2, .5) }
+  KIT.put(g, 'ciudad', 'puesto1', -14, 9, .6); KIT.put(g, 'ciudad', 'puesto2', -22, -6, 1.2); KIT.put(g, 'ciudad', 'puesto3', 18, -12, -.8);
+  for (const [x, z, r] of [[-14, 9, .6], [-22, -6, 1.2], [18, -12, -.8]]) obs.push({ x, z, r: 1.9 });
+  for (const [x, z] of [[-17, 17], [17, 17], [-17, -17], [17, -17]]) { KIT.put(g, 'ciudad', 'jardinera', x, z); KIT.put(g, 'natura', 'roble2', x, z, R0() * 6, { y: .7, s: .55 }); obs.push({ x, z, r: 1.7 }) }
+  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + TAU / 16, r = 9.2; KIT.put(g, 'ciudad', 'banco', Math.cos(a) * r, Math.sin(a) * r, a + Math.PI / 2) }
+  for (const z of [-30, -42, 30, 42]) for (const s of [-1, 1]) KIT.put(g, 'ciudad', 'estandarte', s * 5.2, z, s > 0 ? 0 : Math.PI, { tela: s > 0 ? '#2f4f9a' : '#9a2f3a' });
+  KIT.put(g, 'ciudad', 'pozo', -42, 42); obs.push({ x: -42, z: 42, r: 1.4 });
+  KIT.put(g, 'ciudad', 'carreta', 56, 10, .3); obs.push({ x: 56, z: 10, r: 1.6 });
+  for (const [x, z] of [[21, 28.5], [22, 30], [31, 28.6], [30.5, 30], [-8.5, 22.2], [9, -22]]) KIT.put(g, 'ciudad', R0() < .5 ? 'barril' : 'caja', x, z, R0() * 6);
+}
+
+function ciudadAmbar(g, obs, R0) {
+  const plaza = new T.Mesh(new T.CircleGeometry(19, 64), LMt(texTiles('#c8a878', '#b08c5c'))); plaza.material.map.repeat.set(5, 5); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .03; plaza.receiveShadow = true; g.add(plaza);
+  for (const [w, d] of [[150, 8], [8, 150]]) { const r = new T.Mesh(new T.PlaneGeometry(w, d), LMt(texStone('#dcc08e', 24))); r.material.map.repeat.set(w / 8, d / 8); r.rotation.x = -Math.PI / 2; r.position.y = .02; r.receiveShadow = true; g.add(r) }
+  KIT.put(g, 'ciudad', 'fuente', 0, 0, 0, { vc: '#ffe6bc' }); obs.push({ x: 0, z: 0, r: 5.9 }); emitter(grp(g), { n: 30, color: '#bfe8ff', size: .16, area: 1.2, h: 1.4, sp: 1.6, sway: .02, y0: 5.6 });
+  murallaK(g, obs, 72, { n: 'abierta', e: 'abierta' }, { vc: '#ffe0b0', torre: '#c8743a', estandarte: '#c8742a' });
+  // palacio con cúpulas al sur
+  KIT.put(g, 'desierto', 'adobe3', -2, 50, Math.PI, { s: 2.2, teja: '#e8b84a' }); obs.push({ x: -2, z: 50, hw: 7.2, hd: 7.2 });
+  for (const sx of [-1, 1]) { KIT.put(g, 'desierto', 'adobe3', -2 + sx * 13, 52, Math.PI, { s: 1.2, teja: '#3a8ab8' }); obs.push({ x: -2 + sx * 13, z: 52, hw: 4, hd: 4 }) }
+  const AD = ['adobe1', 'adobe2', 'adobe3'], TE = ['#3a8ab8', '#3a9a7a', '#e8b84a', '#b84a3a'];
+  for (const qx of [-1, 1]) for (const qz of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    const x = qx * (24 + i * 15), z = qz * (24 + j * 15); if (Math.hypot(x + 2, z - 50) < 22) continue;
+    const name = AD[Math.floor(R0() * AD.length)], ry = caraAvenida(x, z);
+    KIT.put(g, 'desierto', name, x, z, ry, { teja: TE[Math.floor(R0() * TE.length)] }); obsPieza(obs, 'desierto', name, x, z, ry);
+    if (R0() < .5) { const px = x + (R0() < .5 ? -1 : 1) * 6, pz = z + (R0() - .5) * 6; KIT.put(g, 'desierto', 'palmera' + (1 + Math.floor(R0() * 2)), px, pz, R0() * 6); obs.push({ x: px, z: pz, r: .5 }) }
+  }
+  for (const [x, z] of [[-12, 12], [12, 12], [-12, -12], [12, -12], [-6, 26], [6, 26], [-6, -26], [6, -26], [26, -6], [26, 6], [-26, -6], [-26, 6]]) { KIT.put(g, 'desierto', 'palmera' + (1 + Math.floor(R0() * 2)), x, z, R0() * 6); obs.push({ x, z, r: .5 }) }
+  KIT.put(g, 'desierto', 'toldo1', -15, 8, .5); KIT.put(g, 'desierto', 'toldo2', 15, 9, -.4); KIT.put(g, 'desierto', 'toldo1', -16, -9, 2.6); KIT.put(g, 'desierto', 'toldo2', 17, -8, -2.5);
+  for (const [x, z] of [[-15, 8], [15, 9], [-16, -9], [17, -8]]) obs.push({ x, z, r: 1.8 });
+  for (const [x, z] of [[-30, 4.6], [30, 4.6], [4.6, -30], [4.6, 30], [-50, 4.6], [50, 4.6], [4.6, -50], [-4.6, 50]]) { KIT.put(g, 'ciudad', 'farol', x, z); luzAt(g, x, 3.7, z, '#ffcf7a', 2, .5) }
+  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, r = 9.2; KIT.put(g, 'ciudad', 'banco', Math.cos(a) * r, Math.sin(a) * r, a + Math.PI / 2, { vc: '#ffe6bc' }) }
+  for (let i = 0; i < 14; i++) { const x = (R0() - .5) * 120, z = (R0() - .5) * 120; if (Math.abs(x) < 8 || Math.abs(z) < 8 || Math.hypot(x, z) < 22) continue; KIT.put(g, 'desierto', 'cactus', x, z, R0() * 6, { s: .6 + R0() * .4 }) }
+  KIT.put(g, 'ciudad', 'carreta', 55, 10, .3, { vc: '#ffe6bc' }); obs.push({ x: 55, z: 10, r: 1.6 });
+}
+
+// muro de mazmorra hecho de tramos de 10 m (con nichos y calaveras)
+function muroCripta(g, obs, x, z, w, d, ry) {
+  const alongX = w >= d, L = alongX ? w : d, n = Math.max(1, Math.round(L / 10)), sl = L / n;
+  for (let i = 0; i < n; i++) { const t = -L / 2 + (i + .5) * sl; KIT.put(g, 'cripta', i % 3 === 1 ? 'muro_cripta' : 'muro_cripta_liso', alongX ? x + t : x, alongX ? z : z + t, ry ?? (alongX ? 0 : Math.PI / 2), { s: [sl / 10, 1, 1] }) }
+  obs.push({ x, z, hw: w / 2 + .5, hd: d / 2 + .5 });
+}
+function mazCripta(g, obs, mp, R0, W, Hh, D) {
+  const fl = new T.Mesh(new T.PlaneGeometry(W, Hh), LMt(texStone(mp.piedra || '#3a3446', 40))); fl.material.map.repeat.set(W / 10, Hh / 10); fl.rotation.x = -Math.PI / 2; fl.position.y = .02; fl.receiveShadow = true; g.add(fl);
+  muroCripta(g, obs, 0, -Hh / 2, W, 3, 0); muroCripta(g, obs, 0, Hh / 2, W, 3, Math.PI); muroCripta(g, obs, -W / 2, 0, 3, Hh, Math.PI / 2); muroCripta(g, obs, W / 2, 0, 3, Hh, -Math.PI / 2);
+  muroCripta(g, obs, -26, 30, 34, 3, 0); muroCripta(g, obs, 26, 30, 34, 3, 0); muroCripta(g, obs, -20, -20, 46, 3, Math.PI); muroCripta(g, obs, 30, -20, 26, 3, Math.PI);
+  for (let i = 0; i < (D.pilar || 0); i++) { const x = (i % 2 ? 1 : -1) * (14 + (i % 4 > 1 ? 14 : 0)), z = 60 - Math.floor(i / 4) * 18; KIT.put(g, 'cripta', 'pilar_cripta', x, z, R0() * 4); obs.push({ x, z, r: 1.4 }) }
+  for (let i = 0; i < (D.vela || 0); i++) { const x = (R0() - .5) * (W - 10), z = (R0() - .5) * (Hh - 10); if (Math.abs(x) < 3) continue; KIT.put(g, 'cripta', 'candelabro', x, z, R0() * 6, { sombra: false }); luzAt(g, x, 1.95, z, mp.luz || '#b06bff', 1.6, .8, 9) }
+  for (let i = 0; i < (D.sarcofago || 0); i++) { const x = (i % 2 ? 1 : -1) * (30 + R0() * 6), z = 50 - i * 9; if (Math.abs(z - 30) < 4 || Math.abs(z + 20) < 4) continue; const ry = Math.PI / 2 * (R0() < .5 ? 1 : 0); KIT.put(g, 'cripta', 'sarcofago', x, z, ry); obs.push({ x, z, r: 1.3 }) }
+  KIT.put(g, 'cripta', 'trono', 0, -66); obs.push({ x: 0, z: -66, hw: 3, hd: 2 }); luzAt(g, 0, 5.6, -65.3, mp.luz || '#b06bff', 9, .35, 2);
+}
+function mazGruta(g, obs, mp, R0, W, Hh) {
+  // paredes de roca: bloques grandes en el borde y en las cámaras
+  const rocas = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 4.5);
+    for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t + (R0() - .5) * 2, z = z0 + (z1 - z0) * t + (R0() - .5) * 2, s = 2.6 + R0() * 1.6; KIT.put(g, 'gruta', 'roca_cueva', x, z, R0() * 6, { s: [s, s * (1.6 + R0()), s], vc: mp.roca }) }
+    obs.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, hw: Math.abs(x1 - x0) / 2 + 2, hd: Math.abs(z1 - z0) / 2 + 2 }) };
+  rocas(-W / 2, -Hh / 2, W / 2, -Hh / 2); rocas(-W / 2, Hh / 2, -6, Hh / 2); rocas(6, Hh / 2, W / 2, Hh / 2); rocas(-W / 2, -Hh / 2, -W / 2, Hh / 2); rocas(W / 2, -Hh / 2, W / 2, Hh / 2);
+  rocas(-W / 2, 28, -14, 28); rocas(14, 28, W / 2, 28); rocas(-W / 2, -24, -16, -24); rocas(16, -24, W / 2, -24);
+  for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, x = Math.cos(a) * 13, z = -58 + Math.sin(a) * 10; if (Math.sin(a) > .8) continue; KIT.put(g, 'gruta', i % 2 ? 'cristal2' : 'cristal1', x, z, a, { s: 1.6 + R0() * .6, cristal: mp.luces && mp.luces[i % 2] }); luzAt(g, x, 2.6, z, (mp.luces || ['#8fe8ff', '#c89aff'])[i % 2], 6, .35, 1.3); obs.push({ x, z, r: 1.2 }) }
+  for (let i = 0; i < 24; i++) { const x = (R0() - .5) * (W - 14), z = (R0() - .5) * (Hh - 14); luzAt(g, x, 1.5, z, (mp.luces || ['#8fe8ff', '#c89aff'])[R0() < .5 ? 0 : 1], 5 + R0() * 4, .22, 1 + R0()) }
+  emitter(grp(g, [0, 0, 0]), { n: 60, color: mp.luces ? '#ffb05a' : '#bfe8ff', size: .1, area: 40, h: 6, sp: .3, sway: .2 });
+}
+function mazTemplo(g, obs, mp, R0, W, Hh) {
+  const fl = new T.Mesh(new T.PlaneGeometry(W, Hh), LMt(texTiles('#5a8a84', '#4a7a76'))); fl.material.map.repeat.set(W / 12, Hh / 12); fl.rotation.x = -Math.PI / 2; fl.position.y = .02; fl.receiveShadow = true; g.add(fl);
+  // columnatas en el borde y arcos en el camino procesional
+  for (const sx of [-1, 1]) for (let z = -Hh / 2 + 4; z <= Hh / 2 - 4; z += 7) { const rota = R0() < .35; KIT.put(g, 'templo', rota ? 'columna_rota' : 'columna_templo', sx * (W / 2 - 3), z, R0() * 6); obs.push({ x: sx * (W / 2 - 3), z, r: 1.1 }) }
+  for (const sz of [-1, 1]) for (let x = -W / 2 + 4; x <= W / 2 - 4; x += 7) { if (sz > 0 && Math.abs(x) < 6) continue; KIT.put(g, 'templo', R0() < .35 ? 'columna_rota' : 'columna_templo', x, sz * (Hh / 2 - 3), R0() * 6); obs.push({ x, z: sz * (Hh / 2 - 3), r: 1.1 }) }
+  for (const [x, z, w, d] of [[-W / 2, 0, 3, Hh], [W / 2, 0, 3, Hh], [0, -Hh / 2, W, 3], [-W / 4 - 3, Hh / 2, W / 2 - 6, 3], [W / 4 + 3, Hh / 2, W / 2 - 6, 3]]) obs.push({ x, z, hw: w / 2, hd: d / 2 });
+  for (const z of [40, 10, -20, -45]) { KIT.put(g, 'templo', 'arco_templo', 0, z, 0, { s: 1.1 }); obs.push({ x: -3.5, z, r: 1.1 }, { x: 3.5, z, r: 1.1 }); luzAt(g, 2.4, 9.2, z - .8, '#5ad8c8', 3, .5, 1.5) }
+  for (const sx of [-1, 1]) for (const z of [-30, 0, 30]) { const x = sx * 24; KIT.put(g, 'templo', 'columna_templo', x, z, 0, { s: 1.25 }); obs.push({ x, z, r: 1.2 }) }
+  KIT.put(g, 'gruta', 'cristal3', 0, -66, 0, { s: 2.5 }); luzAt(g, 0, 3, -66, '#5ad8c8', 12, .4, 1.2); obs.push({ x: 0, z: -66, r: 2 });
+  for (let i = 0; i < 6; i++) emitter(grp(g, [(R0() - .5) * (W - 20), 0, (R0() - .5) * (Hh - 20)]), { n: 16, color: '#c8f4ff', size: .12, area: 6, h: 12, sp: .9, sway: .15 });
+  for (let i = 0; i < 18; i++) luzAt(g, (R0() - .5) * (W - 10), 6 + R0() * 4, (R0() - .5) * (Hh - 10), '#7ae8ff', 14 + R0() * 8, .08, .6);
+}
+
+// ---------- construir un mapa ----------
+// Agua moderna: más oscura al centro (profundidad), olas que se mueven, cielo reflejado en ángulo, destellos del sol y espuma en la orilla.
+function aguaMat(mp) {
+  const L = mp.lago, deep = new T.Color(L.c || '#0b3f5e').convertSRGBToLinear(), shal = new T.Color(L.c ? L.c : '#1f8a9a').convertSRGBToLinear();
+  if (L.c) { deep.multiplyScalar(.55); shal.multiplyScalar(1.1) }
+  return new T.ShaderMaterial({ transparent: true, fog: true, depthWrite: false,
+    uniforms: Object.assign({ uT: { value: 0 }, uDeep: { value: deep }, uShal: { value: shal }, uSky: { value: new T.Color(mp.cielo[0]).convertSRGBToLinear() },
+      uC: { value: new T.Vector2(L.x, L.z) }, uR: { value: L.r + 1 } }, T.UniformsLib.fog),
+    vertexShader: `varying vec3 vW; #include <fog_pars_vertex>
+      void main(){ vW = (modelMatrix * vec4(position, 1.)).xyz; vec4 mvPosition = viewMatrix * vec4(vW, 1.); gl_Position = projectionMatrix * mvPosition; #include <fog_vertex> }`.replace(/#include <fog_pars_vertex>/, '\n#include <fog_pars_vertex>\n').replace(/#include <fog_vertex>/, '\n#include <fog_vertex>\n'),
+    fragmentShader: `uniform float uT, uR; uniform vec3 uDeep, uShal, uSky; uniform vec2 uC; varying vec3 vW;
+      #include <fog_pars_fragment>
+      float wv(vec2 q){ return sin(q.x * 1.1 + uT * 1.3 + sin(q.y * .7 + uT * .4) * 1.5) * .5 + sin(q.y * 1.6 - uT * 1.1 + sin(q.x * .9) * 1.2) * .35 + sin((q.x + q.y) * 3.1 + uT * 2.3) * .12; }
+      void main(){
+        float d = clamp(length(vW.xz - uC) / uR, 0., 1.); vec2 q = vW.xz;
+        float e = .06, h = wv(q); vec3 n = normalize(vec3(-(wv(q + vec2(e, 0.)) - h) / e * .16, 1., -(wv(q + vec2(0., e)) - h) / e * .16));
+        vec3 V = normalize(cameraPosition - vW), Lg = normalize(vec3(.62, .72, .3));
+        float fr = pow(1. - max(dot(n, V), 0.), 3.);
+        vec3 c = mix(uDeep, uShal, smoothstep(.35, 1., d));
+        c = mix(c, uSky, fr * .32 + .05);
+        c += vec3(1., .95, .82) * pow(max(dot(reflect(-Lg, n), V), 0.), 160.) * 2.2;
+        float fo = smoothstep(.86, 1., d) * (.55 + .45 * sin(d * 70. - uT * 2.2 + h * 3.));
+        c = mix(c, vec3(.95, .98, 1.), fo * .45);
+        gl_FragColor = vec4(c, mix(.82, .95, fr));
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
+        #include <fog_fragment>
+      }` });
+}
+function buildMap(id) {
+  const mp = MAPAS[id], R0 = rng(mp.seed), g = new T.Group(), obs = [], tags = [];
+  const W = mp.w, Hh = mp.h, amp = mp.amp, desierto = mp.estilo === 'desierto' || id === 'dunas';
+  const near = (x, z, d) => mp.portales.some(p => Math.hypot(p.x - x, p.z - z) < d) || Math.hypot(mp.spawn[0] - x, mp.spawn[1] - z) < d;
+  const noise = (x, z) => Math.sin(x * .045 + mp.seed) * Math.cos(z * .052 - mp.seed * .7) + .55 * Math.sin(x * .11 + z * .083 + mp.seed * 1.3) + .25 * Math.sin(x * .23 - z * .19);
+  const dune = (x, z) => desierto ? Math.pow(Math.abs(Math.sin(x * .035 + Math.sin(z * .02) * 2 + mp.seed)), 1.5) * 1.6 - .5 : 0;
+  const H = (x, z) => { if (!amp) return 0; const dp = distCaminos(mp, x, z); let k = Math.max(.12, Math.min(1, (dp - 3) / 14)); if (mp.lago) { const dl = Math.hypot(x - mp.lago.x, z - mp.lago.z); if (dl < mp.lago.r + 6) k *= Math.max(0, (dl - mp.lago.r) / 6) } for (const p of mp.portales) { const d = Math.hypot(p.x - x, p.z - z); if (d < 12) k *= d / 12 }
+    const e = Math.max(Math.abs(x) - W / 2 + 18, Math.abs(z) - Hh / 2 + 18, 0); return (noise(x, z) + dune(x, z)) * amp * k + e * e * .03 };
+  // terreno con color por vértice (más fino que antes) y manchas de ruido en el sombreado
+  const sx = Math.round(W / 1.5), sz = Math.round(Hh / 1.5), geo = new T.PlaneGeometry(W, Hh, sx, sz); geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), cam = new Float32Array(pos.count); const c0 = new T.Color(mp.suelo[0]), c1 = new T.Color(mp.suelo[1]), cp = new T.Color(mp.camino), cs = new T.Color('#d8c898'), tmp = new T.Color(), cdk = new T.Color(mp.suelo[0]).multiplyScalar(.75);
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); pos.setY(i, H(x, z)); const n = (noise(x * 2.3, z * 2.1) + 1.8) / 3.6;
+    tmp.copy(c0).lerp(c1, Math.max(0, Math.min(1, n))); if (desierto) tmp.lerp(cdk, Math.max(0, -dune(x, z)) * .5);
+    const dp = distCaminos(mp, x, z); cam[i] = mp.tipo === 'ciudad' ? 0 : Math.max(0, Math.min(1, (5.4 - dp) / 2.6)); if (dp < 4.4) tmp.lerp(cp, Math.min(1, (4.4 - dp) / 1.6) * (mp.tipo === 'ciudad' ? 0 : 1)); else if (dp < 6) tmp.lerp(cp, (6 - dp) / 1.6 * .25 * (mp.tipo === 'ciudad' ? 0 : 1));
+    if (mp.lago) { const dl = Math.hypot(x - mp.lago.x, z - mp.lago.z); if (dl < mp.lago.r + 3) tmp.lerp(cs, Math.min(1, (mp.lago.r + 3 - dl) / 3)) }
+    tmp.convertSRGBToLinear(); col.set([tmp.r, tmp.g, tmp.b], i * 3) }
+  geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setAttribute('aCam', new T.BufferAttribute(cam, 1)); geo.computeVertexNormals();
+  const gm = TERRENO(mp, sueloTipo(mp, id));
+  const ground = new T.Mesh(geo, gm); ground.receiveShadow = true; ground.name = 'suelo'; g.add(ground);
+  if (mp.lago) { const w = new T.Mesh(new T.CircleGeometry(mp.lago.r + 1, 64), mp.lago.lava ? new T.MeshStandardMaterial({ color: '#ffffff', map: texLava(), emissive: '#ffffff', emissiveMap: texLava(), emissiveIntensity: 1.5, roughness: .85 }) : aguaMat(mp)); w.material.userData.done = 1; w.rotation.x = -Math.PI / 2; w.position.set(mp.lago.x, .25, mp.lago.z); g.add(w); obs.push({ x: mp.lago.x, z: mp.lago.z, r: mp.lago.r }); ticks.push(mp.lago.lava ? (t => { w.material.emissiveIntensity = 1.35 + Math.sin(t * 1.7) * .3; w.material.map.offset.set(t * .006, t * .004) }) : (t => w.material.uniforms.uT.value = t)); if (mp.lago.lava) { luzAt(g, mp.lago.x, 3, mp.lago.z, mp.lago.c, 14, .5, 1.2); emitter(grp(g, [mp.lago.x, .4, mp.lago.z]), { n: 50, color: '#ffb05a', size: .14, area: mp.lago.r, h: 5, sp: .8, sway: .3 }) }
+    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + R0() * .2, r = mp.lago.r + .6 + R0() * 1.4; KIT.put(g, 'natura', ['roca1', 'roca2', 'roca3'][i % 3], mp.lago.x + Math.cos(a) * r, mp.lago.z + Math.sin(a) * r, R0() * 6, { s: .35 + R0() * .5, y: -.1 }) } }
+  ticks.push(t => KIT.WIND.value = t);
+  if (mp.tipo === 'campo') PASTO(g, id, mp, H, (x, z) => Math.abs(x) < W / 2 - 3 && Math.abs(z) < Hh / 2 - 3 && distCaminos(mp, x, z) > 3.6 && !(mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 1.5) && !(mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r * .6));
+
+  KIT.SNOW.value = mp.nieve || 0; KIT.SNOWC.value.set(mp.nieveC || '#dfe8f4').convertSRGBToLinear();
+  if (mp.tipo === 'ciudad') (mp.estilo === 'desierto' ? ciudadAmbar : ciudadLumen)(g, obs, R0, mp);
+  // césped con briznas también en las ciudades verdes (ARTE.md §5): fuera de la plaza, las calles y lo construido
+  if (mp.tipo === 'ciudad' && id === 'lumen') PASTO(g, id, mp, H, (x, z) => Math.abs(x) < W / 2 - 2 && Math.abs(z) < Hh / 2 - 2 && Math.hypot(x, z) > 20 && Math.abs(x) > 4.6 && Math.abs(z) > 4.6 &&
+    !obs.some(o => o.hw ? Math.abs(x - o.x) < o.hw + .6 && Math.abs(z - o.z) < o.hd + .6 : Math.hypot(x - o.x, z - o.z) < (o.r || 0) + .5));
+  if (mp.tipo === 'mazmorra') ({ cripta: mazCripta, gruta: mazGruta, templo: mazTemplo })[mp.estilo || 'cripta'](g, obs, mp, R0, W, Hh, mp.deco || {});
+
+  // decoración instanciada con piezas de Blender (árboles, rocas, flores, cristales…)
+  const D = mp.deco || {};
+  const inObs = (x, z, r) => obs.some(o => o.hw ? Math.abs(x - o.x) < o.hw + r && Math.abs(z - o.z) < o.hd + r : Math.hypot(x - o.x, z - o.z) < (o.r || 0) + r);
+  const free = (x, z, r) => { if (Math.abs(x) > W / 2 - 4 || Math.abs(z) > Hh / 2 - 4) return false; if (distCaminos(mp, x, z) < 4.5 + r) return false; if (near(x, z, 9)) return false;
+    if (mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 2 + r) return false; if (mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r) return false; if (mp.tipo !== 'campo' && inObs(x, z, r + .5)) return false; return true };
+  const tmpM = new T.Matrix4(), tc = new T.Color();
+  for (const [key, n] of Object.entries(D)) {
+    const spec = DECO[key]; if (!spec || !n) continue; const [kit, names, collide, sr, tint, tall, shadow] = spec; const per = names.map(() => []);
+    let k = 0, tries = 0;
+    while (k < n && tries < n * 6) { tries++; const x = (R0() - .5) * W, z = (R0() - .5) * Hh, s = sr[0] + R0() * (sr[1] - sr[0]); if (!free(x, z, collide ? s * collide : 0)) continue;
+      const vi = Math.floor(R0() * names.length), m = MX(x, H(x, z) - .05, z, s, s * (.88 + R0() * .24), s, R0() * TAU);
+      tc.set(tint || '#ffffff').convertSRGBToLinear().multiplyScalar(.86 + R0() * .26); per[vi].push({ x, z, m, c: tc.clone() });
+      if (collide) obs.push({ x, z, r: collide * s }); k++ }
+    names.forEach((nm, vi) => { const list = per[vi]; if (!list.length) return;
+      for (const [geo, mat0, rel] of KIT.parts(kit, nm)) { const own = tint && /cristal/.test(mat0.name), mat = own ? KIT.tint(mat0, tint) : mat0, im = new T.InstancedMesh(geo, mat, list.length); if (tall) im.userData.items = [];
+        list.forEach((p, i) => { tmpM.multiplyMatrices(p.m, rel); im.setMatrixAt(i, tmpM); im.setColorAt(i, own ? tc.setScalar(.85 + (i % 5) * .06) : p.c); if (tall) im.userData.items.push({ x: p.x, z: p.z, m: tmpM.clone(), hid: false }) });
+        im.castShadow = !!shadow; im.receiveShadow = true; if (mat.userData.depth) im.customDepthMaterial = mat.userData.depth; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; g.add(im) } });
+  }
+  // portales
+  for (const p of mp.portales) { portalVis(g, p.x, p.z, H(p.x, p.z)); tags.push({ x: p.x, z: p.z, y: 4.2, txt: '→ ' + p.n, cls: 'npc' }) }
+  // minimapa pintado una vez
+  const mm = document.createElement('canvas'); mm.width = mm.height = 356; const cx = mm.getContext('2d'), kx = 356 / W, kz = 356 / Hh;
+  for (let j = 0; j < 89; j++) for (let i = 0; i < 89; i++) { const x = (i / 88 - .5) * W, z = (j / 88 - .5) * Hh; const n = (noise(x * 2.3, z * 2.1) + 1.8) / 3.6; const c = new T.Color(mp.suelo[0]).lerp(new T.Color(mp.suelo[1]), n); if (distCaminos(mp, x, z) < 3.5) c.set(mp.camino); cx.fillStyle = '#' + c.getHexString(); cx.fillRect(i * 4, j * 4, 4.2, 4.2) }
+  if (mp.tipo === 'ciudad') { cx.fillStyle = mp.estilo === 'desierto' ? '#e0c89a' : '#cfc7b4'; cx.fillRect(0, 178 - 8 * kz / 2 * 2, 356, 8 * kz); cx.fillRect(178 - 4 * kx, 0, 8 * kx, 356); cx.beginPath(); cx.arc(178, 178, 19 * kx, 0, 7); cx.fill() }
+  if (mp.lago) { cx.fillStyle = mp.lago.c || '#3d9fd6'; cx.beginPath(); cx.arc((mp.lago.x + W / 2) * kx, (mp.lago.z + Hh / 2) * kz, mp.lago.r * kx, 0, 7); cx.fill() }
+  for (const o of obs) { cx.fillStyle = o.hw ? 'rgba(60,50,40,.75)' : 'rgba(20,60,30,.55)'; if (o.hw) cx.fillRect((o.x - o.hw + W / 2) * kx, (o.z - o.hd + Hh / 2) * kz, o.hw * 2 * kx, o.hd * 2 * kz); else if (o.r < 4) { cx.beginPath(); cx.arc((o.x + W / 2) * kx, (o.z + Hh / 2) * kz, Math.max(1.2, o.r * kx), 0, 7); cx.fill() } }
+  return { id, mp, g, H, obs, tags, mm, W, Hh, ground };
+}

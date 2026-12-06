@@ -1,0 +1,145 @@
+/* =====================================================================================================
+   HUD de Elarion — capa "forjada en 3D".
+   Los marcos (ui/marco/*.png) y los iconos (ui/ico/*.png) se modelan y renderizan en Blender (blender/build_ui.py).
+   Aquí sólo se montan: cada aro 3D va encima de su pieza, el oro recibe un destello que lo recorre (máscara con la
+   misma imagen), y detrás de cada icono gira la energía del elemento.
+   ===================================================================================================== */
+:root{--glass:linear-gradient(160deg,rgba(22,26,44,.86),rgba(8,10,20,.9));--hair:rgba(232,190,110,.55);--hair2:rgba(232,190,110,.18)}
+
+/* ---------- icono 3D: energía detrás, objeto, energía encima teñida ---------- */
+.i3{position:absolute;inset:0;display:block;pointer-events:none}
+.i3e{position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c) 55%,#fff) 0,color-mix(in srgb,var(--c) 70%,transparent) 26%,transparent 64%);opacity:.75;animation:i3e 3.2s ease-in-out infinite}
+.i3e::before,.i3e::after{content:"";position:absolute;inset:-14%;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0 8%,color-mix(in srgb,var(--c) 75%,#fff) 14%,transparent 24% 52%,color-mix(in srgb,var(--c) 70%,transparent) 62%,transparent 72%);
+  -webkit-mask:radial-gradient(circle,transparent 46%,#000 54%,transparent 70%);mask:radial-gradient(circle,transparent 46%,#000 54%,transparent 70%);animation:spin 5s linear infinite}
+.i3e::after{inset:-2%;animation-duration:8s;animation-direction:reverse;opacity:.6}
+@keyframes i3e{50%{opacity:1;transform:scale(1.06)}}
+.i3b{position:absolute;inset:-5%;width:110%;height:110%;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(0,0,0,.9)) drop-shadow(0 0 1px rgba(0,0,0,.9));user-select:none}
+.i3f{position:absolute;inset:-5%;background:radial-gradient(circle,#fff 0,color-mix(in srgb,var(--c) 35%,#fff) 22%,var(--c) 58%,color-mix(in srgb,var(--c) 80%,#000) 100%);
+  -webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;filter:drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 6px var(--c));animation:i3f 2.4s ease-in-out infinite}
+@keyframes i3f{50%{filter:brightness(1.45) drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 11px var(--c))}}
+
+/* ---------- aros 3D sobre botones redondos ---------- */
+.sk,#auto,#potB{background:none!important;box-shadow:none!important;padding:0!important;overflow:visible}
+.sk .face,#auto .face,#potB .face{position:absolute;inset:0;padding:0!important;border-radius:50%;overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.9),inset 0 -12px 18px rgba(0,0,0,.75),inset 0 8px 14px rgba(255,255,255,.08)!important}
+.sk .face .i3{inset:10%}
+.sk::after,#auto::after{content:"";position:absolute;inset:-21%;background:url(marco/hab.png) center/contain no-repeat;pointer-events:none;z-index:6;filter:drop-shadow(0 4px 5px rgba(0,0,0,.75))}
+.sk::before,#auto::before{content:"";position:absolute;inset:-21%;pointer-events:none;z-index:7;
+  background:linear-gradient(115deg,transparent 40%,rgba(255,250,225,.95) 50%,transparent 60%) no-repeat;background-size:300% 100%;background-position:160% 0;
+  -webkit-mask:url(marco/hab.png) center/contain no-repeat;mask:url(marco/hab.png) center/contain no-repeat;mix-blend-mode:screen;animation:oro 7s ease-in-out infinite}
+.sk:nth-child(2)::before{animation-delay:.6s}.sk:nth-child(3)::before{animation-delay:1.2s}.sk:nth-child(4)::before{animation-delay:1.8s}.sk:nth-child(5)::before{animation-delay:2.4s}.sk:nth-child(6)::before{animation-delay:3s}
+@keyframes oro{0%,72%{background-position:160% 0}92%,100%{background-position:-60% 0}}
+.sk .face::before,#auto .face::before{content:"";position:absolute;inset:0;border-radius:50%;z-index:3;pointer-events:none;background:radial-gradient(ellipse 70% 40% at 50% 6%,rgba(255,255,255,.3),transparent 72%)!important;animation:none!important}
+.sk .cd{z-index:4;background:conic-gradient(rgba(4,6,14,.78) 0 var(--cd,0%),rgba(255,226,150,.95) var(--cd,0%) calc(var(--cd,0%) + .8%),transparent 0)!important}
+.sk .cdt{z-index:5;font:900 19px Cinzel,serif!important;color:#fff3d0!important;text-shadow:0 0 6px #000,0 0 2px #000,0 0 10px rgba(255,180,60,.6)!important}
+.sk .k{z-index:8;right:-9px!important;bottom:-9px!important;width:20px!important;height:20px!important;font:900 10px/18px Cinzel,serif!important;border-radius:50%;
+  background:radial-gradient(circle at 40% 30%,#4a3a1a,#120c02)!important;border:1.5px solid #e9bd5e!important;box-shadow:0 0 0 1px #000,0 2px 4px #000!important}
+.sk .spc{z-index:8;top:-17px!important;padding:0 5px;border-radius:6px;background:rgba(6,10,26,.85);border:1px solid rgba(120,170,255,.55);font:900 9.5px/13px Nunito!important;color:#cfe4ff!important}
+.sk.lock .face::after{z-index:6}
+.sk.ready::after{animation:listo .7s}
+@keyframes listo{30%{filter:drop-shadow(0 0 10px #fff3b0) drop-shadow(0 0 22px #ffcf5a) brightness(1.5)}}
+.sk:hover::after,#auto:hover::after{filter:drop-shadow(0 0 8px rgba(255,210,120,.8)) drop-shadow(0 4px 5px rgba(0,0,0,.75)) brightness(1.15)}
+
+/* ataque: corona de cuchillas 3D, núcleo de brasa y círculo rúnico girando detrás */
+#atk::after{inset:-33%;background-image:url(marco/atk.png);animation:none}
+#atk::before{inset:-33%;-webkit-mask-image:url(marco/atk.png);mask-image:url(marco/atk.png);animation-duration:5s}
+#atk .face{background:radial-gradient(circle at 50% 35%,#b8402a,#4a0c0a 60%,#14030404)!important}
+#atk .face .i3{inset:6%}
+#atk .runa{position:absolute;inset:-46%;border-radius:50%;pointer-events:none;z-index:-1;opacity:.7;
+  background:repeating-conic-gradient(rgba(255,170,90,.9) 0 1.2deg,transparent 1.2deg 7.5deg),repeating-conic-gradient(rgba(255,120,60,.55) 0 4deg,transparent 4deg 45deg);
+  -webkit-mask:radial-gradient(circle,transparent 60%,#000 61% 63%,transparent 64% 68%,#000 69% 70%,transparent 71%);mask:radial-gradient(circle,transparent 60%,#000 61% 63%,transparent 64% 68%,#000 69% 70%,transparent 71%);
+  animation:spin 24s linear infinite;filter:drop-shadow(0 0 6px rgba(255,110,40,.8))}
+#atk::marker{display:none}
+
+/* poción y AUTO: medallones */
+#potB::after{content:"";position:absolute;inset:-21%;background:url(marco/medallon.png) center/contain no-repeat;pointer-events:none;z-index:6;filter:drop-shadow(0 4px 5px rgba(0,0,0,.75))}
+#potB .face{background:radial-gradient(circle at 50% 35%,#5a1a26,#16050a 75%)!important}
+#potB .face .i3{inset:8%}
+#potN{z-index:8;right:-10px!important;top:-8px!important;background:radial-gradient(circle at 40% 30%,#4a3a1a,#120c02)!important;border:1.5px solid #e9bd5e!important;font:900 10px/16px Cinzel,serif!important;box-shadow:0 0 0 1px #000!important}
+#auto::after{background-image:url(marco/medallon.png)}
+#auto::before{-webkit-mask-image:url(marco/medallon.png);mask-image:url(marco/medallon.png)}
+#auto .face{background:radial-gradient(circle at 50% 35%,#24305e,#070a1a 75%)!important}
+#auto .face .i3{inset:8%}
+#auto.on .face{background:radial-gradient(circle at 50% 35%,#1f8a5a,#04200f 75%)!important}
+#auto.on .face .i3b{animation:spin 3s linear infinite}
+#auto .lbl{bottom:-19px!important;z-index:9;font:800 9px/14px Cinzel,serif!important;letter-spacing:1.2px;padding:0 9px!important;
+  background:linear-gradient(#2a1e08,#0c0802)!important;border:1px solid #e9bd5e!important;box-shadow:0 0 0 1px #000,0 2px 6px #000!important}
+#auto.on .spin{inset:-30%!important}
+
+/* ---------- retratos con aro 3D (corona, ala y placa de nivel) ---------- */
+.port{background:none!important;box-shadow:none!important;padding:0!important}
+.port .in{position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 1px #000,inset 0 0 16px rgba(0,0,0,.9)!important}
+.port::after{content:"";position:absolute;inset:-30%;background:url(marco/retrato.png) center/contain no-repeat;pointer-events:none;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.8))}
+.port::before{content:"";position:absolute;inset:-30%;pointer-events:none;z-index:3;background:linear-gradient(115deg,transparent 40%,rgba(255,250,225,.9) 50%,transparent 60%) no-repeat;background-size:300% 100%;
+  -webkit-mask:url(marco/retrato.png) center/contain no-repeat;mask:url(marco/retrato.png) center/contain no-repeat;mix-blend-mode:screen;animation:oro 9s ease-in-out infinite}
+.port .lv{z-index:4;bottom:-23%!important;min-width:26px!important;padding:0 4px!important;background:none!important;border:0!important;box-shadow:none!important;font:900 11px/16px Cinzel,serif!important;color:#ffe9a8!important;text-shadow:0 0 4px #000,0 1px 2px #000}
+
+/* ---------- jugador ---------- */
+#me{left:calc(26px + var(--sl))!important;top:calc(22px + var(--st))!important;gap:0!important}
+#me .port{width:78px!important;height:78px!important}
+#me .info{margin-left:-6px!important;padding:9px 26px 9px 22px!important;min-width:230px;border:0!important;border-radius:0 14px 14px 0!important;
+  background:linear-gradient(90deg,rgba(8,10,20,.0),rgba(8,10,20,.92) 10%,rgba(20,24,44,.88))!important;box-shadow:none!important;position:relative}
+#me .info::before{content:"";position:absolute;left:10%;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--hair) 20%,var(--hair) 70%,transparent)}
+#me .info::after{content:"";position:absolute;left:10%;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,var(--hair) 20%,var(--hair) 70%,transparent)}
+#me .nm{font:800 15px Cinzel,serif!important;letter-spacing:.6px;background:linear-gradient(#fff6d8,#e9bd5e);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 1px 1px #000)}
+#me .nm small{-webkit-text-fill-color:#9fc4ff;color:#9fc4ff!important;font:800 9.5px Nunito!important;letter-spacing:1.5px}
+
+/* ---------- barras: canal hundido, relleno con brillo, remates forjados ---------- */
+.bar{height:15px!important;border-radius:2px!important;overflow:visible!important;background:linear-gradient(#020308,#141826)!important;
+  box-shadow:inset 0 2px 3px #000,0 0 0 1px #000,0 0 0 2px rgba(200,150,70,.55),0 0 0 3px rgba(0,0,0,.6)!important;margin:0 12px}
+.bar::after{display:none!important}
+.bar i,.bar b.lag{border-radius:1px}
+.bar span{z-index:3;font:900 10px/15px Nunito!important;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(0,0,0,.5) calc(10% - 1px) 10%)}
+.bar::before,.bar>.cap{content:"";position:absolute;top:50%;width:26px;height:26px;margin-top:-13px;left:-21px;background:url(marco/barra.png) center/contain no-repeat;z-index:4;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}
+.hp i{background:linear-gradient(180deg,#ff8a8a,#e0303c 40%,#8a0c18 100%)!important}
+.sp i{background:linear-gradient(180deg,#9ccaff,#2f7af0 40%,#0f2a78 100%)!important}
+.hp i::after,.sp i::after{inset:0 0 55% 0!important;background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,0))!important}
+.bar.sp{height:11px!important}.bar.sp span{line-height:11px!important;font-size:9px!important}
+.bar.sp::before{width:20px;height:20px;margin-top:-10px;left:-16px}
+#xpbar{margin:0!important;height:7px!important;box-shadow:0 -1px 0 rgba(200,150,70,.6),0 -2px 0 #000!important}
+#xpbar::before{display:none}
+
+/* ---------- objetivo ---------- */
+#tgt{top:calc(70px + var(--st))!important;padding:8px 30px 8px 8px!important;border-radius:60px 14px 14px 60px!important;gap:20px!important;min-width:320px!important}
+#tgt .port{width:58px!important;height:58px!important}
+#tgt .nm b{font:800 15px Cinzel,serif!important;letter-spacing:.5px}
+#tgt.boss .port::after{filter:drop-shadow(0 0 8px rgba(255,120,40,.9)) hue-rotate(-12deg) saturate(1.3)}
+
+/* ---------- paneles: vidrio oscuro, filo dorado fino y escuadras 3D en dos esquinas ---------- */
+.pan{background:var(--glass)!important;border:1px solid var(--hair2)!important;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,240,200,.08),0 0 0 1px rgba(0,0,0,.7),0 14px 34px rgba(0,0,0,.55)!important;backdrop-filter:blur(8px) saturate(1.2)}
+.pan.orn::before,.pan.orn::after,#quest::before,#chat::before{content:"";position:absolute;width:46px;height:46px;top:-12px;left:-12px;margin:0;transform:none;border:0;box-shadow:none;
+  background:url(marco/esquina.png) center/contain no-repeat;filter:drop-shadow(0 2px 3px #000);pointer-events:none;z-index:3}
+.pan.orn::after{top:auto;left:auto;bottom:-12px;right:-12px;transform:rotate(180deg)}
+#me.pan{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none}
+
+/* ---------- minimapa: brújula 3D ---------- */
+.mmring{background:none!important;box-shadow:none!important;padding:0!important;width:150px!important;height:150px!important}
+.mmring::before{display:none!important}
+.mmring::after{inset:-24%!important;border-radius:0!important;box-shadow:none!important;background:url(marco/mapa.png) center/contain no-repeat;filter:drop-shadow(0 5px 8px rgba(0,0,0,.8))}
+#mm{width:150px!important;height:150px!important;box-shadow:inset 0 0 20px #000}
+.mmring .n{display:none}
+#mapbox{top:calc(30px + var(--st))!important;right:calc(34px + var(--sr))!important;width:150px!important;gap:6px!important}
+#mapname{margin-top:12px!important;padding:2px 18px!important;font:800 12px Cinzel,serif!important;letter-spacing:.8px;background:linear-gradient(#2a1e08,#0c0802)!important;border:1px solid #e9bd5e!important;
+  box-shadow:0 0 0 1px #000,0 3px 10px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,240,200,.3)!important;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%)}
+
+/* ---------- menú: medallones 3D ---------- */
+#menu{right:calc(210px + var(--sr))!important;top:calc(16px + var(--st))!important;grid-template-columns:repeat(6,58px)!important;gap:4px 6px!important}
+.mi .ico{position:relative;width:46px!important;height:46px!important;padding:0!important;border:0!important;background:radial-gradient(circle at 50% 30%,#26305a,#070a18 75%)!important;box-shadow:inset 0 0 0 1px #000,inset 0 -8px 12px rgba(0,0,0,.7)!important;overflow:visible}
+.mi .ico::after{content:"";position:absolute;inset:-21%;background:url(marco/medallon.png) center/contain no-repeat;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.8))}
+.mi .ico .i3{inset:4%}
+.mi{gap:7px!important;font:800 9.5px Cinzel,serif!important;letter-spacing:.4px;color:#f3e3b8!important}
+.mi:hover .ico{transform:translateY(-2px) scale(1.06)}
+.mi .dot{z-index:2;right:2px!important;top:-2px!important}
+
+/* ---------- misiones y chat ---------- */
+#quest{top:calc(122px + var(--st))!important;width:250px!important;padding:6px 0 4px!important;border-radius:4px 14px 14px 4px;background:linear-gradient(90deg,rgba(8,10,20,.88),rgba(8,10,20,.55) 70%,rgba(8,10,20,0))!important}
+#quest::before{width:38px;height:38px;top:-10px;left:-10px}
+#quest .qh{background:linear-gradient(90deg,rgba(233,189,94,.35),rgba(233,189,94,0))!important;border-left:0!important;box-shadow:none!important;padding:3px 12px 3px 22px!important;position:relative;letter-spacing:.6px}
+#quest .qh::before{content:"";position:absolute;left:8px;top:50%;width:7px;height:7px;margin-top:-3.5px;transform:rotate(45deg);background:linear-gradient(135deg,#fff6c8,#c99a3a);box-shadow:0 0 6px #e9bd5e}
+#quest .qb{border-left:0!important;background:none!important;padding:5px 12px 8px 22px!important}
+#quest .go{border-radius:3px!important;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%);padding:4px 16px!important}
+#chat{border-radius:4px 14px 4px 4px;background:linear-gradient(rgba(8,10,20,.35),rgba(8,10,20,.82) 30%)!important;box-shadow:inset 0 0 0 1px var(--hair2)}
+#chat::before{width:34px;height:34px;top:-9px;left:-9px}
+#chat nav button.on{background:linear-gradient(rgba(233,189,94,.35),rgba(233,189,94,.05))!important;box-shadow:inset 0 2px 0 #e9bd5e!important}
