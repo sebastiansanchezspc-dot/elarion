@@ -592,7 +592,9 @@ function vestidor() {
 }
 function win(title, html, onclick) { const w = $i('win'); w.hidden = false; $i('wt').textContent = title; const b = $i('wb'); b.innerHTML = html; b.onclick = onclick || null; b.onchange = onclick || null }
 $i('wx').onclick = () => $i('win').hidden = true;
-function dressMe() { return dressEnt(G.me, S.cls, Object.assign({}, S.o)).then(() => { $i('pcls').textContent = (ADV[S.cls] || CL[S.cls]).n; G.portWait = 20 }) }
+// Las alas de la forja (capa de etapa 6 y 7) se ven en el personaje si no llevas otra prenda de espalda.
+function conAlas(o) { const c = S.eq && S.eq.espalda; if (c && c.t >= 6 && (!o.t_espalda || o.t_espalda === 'none')) o.t_espalda = c.t === 6 ? 'alas_soberano' : 'alas_estelar'; return o }
+function dressMe() { return dressEnt(G.me, S.cls, conAlas(Object.assign({}, S.o))).then(() => { $i('pcls').textContent = (ADV[S.cls] || CL[S.cls]).n; G.portWait = 20 }) }
 
 function bolsa() {
   if (typeof FORJA !== 'undefined') return FORJA.bolsa();
@@ -871,7 +873,7 @@ async function begin(data) {
   let n = 0; await Promise.all(pre.map(u => loadGLB(u).catch(() => null).then(() => step(.1 + .7 * (++n / pre.length), 'Cargando modelos… ' + n + '/' + pre.length))));
   step(.85, 'Creando tu personaje…'); MOBGLB.env = envMap();
   const me = newEnt('pc', S.name, 0, 0); me.tag.className = 'tag pl'; me.buf = {}; G.me = me; G.ents = [me];
-  await dressEnt(me, S.cls, Object.assign({}, S.o)); me.h = 2.4;
+  await dressEnt(me, S.cls, conAlas(Object.assign({}, S.o))); me.h = 2.4;
   const m = stats(); me.hp = m.hp; me.sp = m.sp;
   step(.9, 'Levantando el mundo (casas, murallas, árboles)…'); await KIT.load();
   step(.97, 'Levantando el mundo…');

@@ -1435,6 +1435,19 @@ function buildTrajes2(g,o,HK){const t=k=>o['t_'+k]||'none';const ol2=.005;
       add(w,geo,mm,[0,0,0],[0,0,0],[1,1,1],ol2);add(w,cyl(.014,.01,Math.hypot(.22,.2)*k,8),G,[s*.11*k,.1*k,.006],[0,0,-Math.atan2(s*.22,.2)],[1,1,1],0);
       for(const[x,y]of[[.32,.12],[.22,-.05],[.11,-.09]]){const l=Math.hypot(x-.22,y-.2)*k;add(w,cyl(.008,.005,l,6),G,[s*(x+.22)/2*k,(y+.2)/2*k,.006],[0,0,-Math.atan2(s*(x-.22),y-.2)],[1,1,1],0)}
       add(w,cone(.014,.05,6),goldM('#f2eee4',.3),[s*.22*k,.22*k,0],[0,0,-s*.8],[1,1,1],0);add(w,sph(.022,10,8),G,[s*.22*k,.2*k,.008],[0,0,0],[1,1,1],0)},.3,1.2,.32)}
+  // Alas ganadas con la forja (capa de etapa 6 y 7): mismas formas que su ícono, sin brillo propio.
+  if(te==='alas_estelar'){const b=OB('upperChest',[0,.05,-.15]);b.scale.setScalar(1.45);const G2=goldM('#c9a052',.28),G3=goldM('#f2d98c',.18),W1=M('#fbf8f1'),W2=M('#efe8da'),W3=M('#e2d8c4');
+    wingPair(b,(w,s)=>{const arc=t=>[s*(.04+.52*t),.06+.3*Math.sin(t*2.3)*(1-t*.3)];
+      for(let i=0;i<10;i++){const[x0,y0]=arc(i/10),[x1,y1]=arc((i+1)/10),l=Math.hypot(x1-x0,y1-y0);add(w,cyl(.015-.008*i/10,.015-.008*(i+1)/10,l,8),G2,[(x0+x1)/2,(y0+y1)/2,.012],[0,0,-Math.atan2(x1-x0,y1-y0)],[1,1,1],0)}
+      for(const t of[0,1]){const[x,y]=arc(t);add(w,sph(t?.018:.026,10,8),G3,[x,y,.02],[0,0,0],[1,1,1],0)}
+      const NR=[8,10,12,13],LR=[.07,.12,.2,.3],WR=[.05,.055,.06,.068];
+      for(let r=0;r<4;r++)for(let i=0;i<NR[r];i++){const t=(i+.5)/NR[r],[bx,by]=arc(t*.97),th=.1+t*(r>1?1.6:1.25),L=LR[r]*(1+t*(r>1?.9:.35)),dx=s*Math.sin(th),dy=-Math.cos(th);
+        add(w,sph(.05,10,6),r===3?W1:r===2?W2:r===1?W1:W3,[bx+dx*(L/2-.012),by-r*.022+dy*(L/2-.012),.004-r*.007],[0,0,s*th],[WR[r]/.1,L/.1,.1],r>1?ol2:0)}},.32,1,.26)}
+  if(te==='alas_soberano'){const b=OB('upperChest',[0,.06,-.15]);b.scale.setScalar(1.45);const mm=matT(texMembrane('#7a1420'),{side:T.DoubleSide}),B=M('#2a2224'),k=2.2;
+    wingPair(b,(w,s)=>{const P=[[0,0],[.2,.24],[.34,.3],[.36,.14],[.3,.02],[.25,-.08],[.18,-.03],[.13,-.13],[.07,-.05]].map(([x,y])=>[s*x*k,y*k]);const geo=wingGeo(P,.006);const uv=geo.attributes.uv,ps=geo.attributes.position;for(let q=0;q<uv.count;q++)uv.setXY(q,Math.abs(ps.getX(q))/(.36*k),ps.getY(q)/(.36*k)+.5);
+      add(w,geo,mm,[0,0,0],[0,0,0],[1,1,1],ol2);const J=[.2,.24];const seg=(a,c,r0,r1)=>{const l=Math.hypot(c[0]-a[0],c[1]-a[1])*k;add(w,cyl(r0,r1,l,8),B,[s*(a[0]+c[0])/2*k,(a[1]+c[1])/2*k,.007],[0,0,-Math.atan2(s*(c[0]-a[0]),c[1]-a[1])],[1,1,1],0)};
+      seg([0,0],J,.018,.014);seg(J,[.34,.3],.012,.006);for(const p of[[.36,.14],[.3,.02],[.25,-.08],[.13,-.13]])seg(J,p,.01,.004);
+      add(w,cone(.02,.09,8),B,[s*.2*k,.24*k+.05,0],[0,0,-s*.5],[1,1,1],0)},.28,.9,.3)}
   if(te==='alas_demonio_oro'){const b=OB('upperChest',[0,.06,-.15]);b.scale.setScalar(1.55);const mm=matT(texMembrane('#1c1420'),{side:T.DoubleSide}),G=goldM('#e0b44a',.2),k=2.5;
     wingPair(b,(w,s)=>{const P=[[0,0],[.2,.24],[.34,.3],[.36,.14],[.3,.02],[.25,-.08],[.18,-.03],[.13,-.13],[.07,-.05]].map(([x,y])=>[s*x*k,y*k]);const geo=wingGeo(P,.006);const uv=geo.attributes.uv,ps=geo.attributes.position;for(let q=0;q<uv.count;q++)uv.setXY(q,Math.abs(ps.getX(q))/(.36*k),ps.getY(q)/(.36*k)+.5);
       add(w,geo,mm,[0,0,0],[0,0,0],[1,1,1],ol2);const J=[.2,.24];const seg=(a,b,r0,r1)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1])*k;add(w,cyl(r0,r1,l,8),G,[s*(a[0]+b[0])/2*k,(a[1]+b[1])/2*k,.007],[0,0,-Math.atan2(s*(b[0]-a[0]),b[1]-a[1])],[1,1,1],0)};

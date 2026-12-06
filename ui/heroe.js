@@ -27,7 +27,7 @@ const HEROE = (() => {
 
   // ---------------- piezas: iconos hexagonales y fichas ----------------
   const mejor = it => { const e = S.eq[it.s]; return !e || F.poderPieza(it) > F.poderPieza(e) };
-  const corto = it => it.s === 'arma' ? F.nombre(it) : F.nombre(it).replace(/ (de|del) .*$/, '').replace(/ Astral$/, '');
+  const corto = it => F.nombre(it);   // cada pieza tiene nombre propio: se muestra entero
   const rfc = r => r >= 10 ? ' r3' : r >= 7 ? ' r2' : '';
   function hexIc(it, cls) { const E = F.ETAPAS[it.t], br = F.brilla(it);
     return `<span class="hx-ic q${it.q}${br ? ' brilla' : ''} ${cls || ''}" style="--rc:${RAR[it.q].c};--tc:${E.c}"><i class="hx-hx"></i>${F.ico(F.icono(it), E.c, br)}<b class="hx-tr">${F.ROM[it.t]}</b>${it.r ? `<b class="hx-rf${rfc(it.r)}">+${it.r}</b>` : ''}</span>` }
@@ -317,12 +317,24 @@ const HEROE = (() => {
       g.setLineDash([6, 10]); ring(160, 2); g.setLineDash([]);
     });
   }
+  function cielo() {
+    return tex(1024, 1024, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5f9fe3'); gr.addColorStop(.45, '#9cc8f2'); gr.addColorStop(.7, '#d6e9fb'); gr.addColorStop(1, '#eef6ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      const sol = g.createRadialGradient(w * .7, h * .18, 0, w * .7, h * .18, w * .45); sol.addColorStop(0, 'rgba(255,252,235,.75)'); sol.addColorStop(1, 'rgba(255,252,235,0)'); g.fillStyle = sol; g.fillRect(0, 0, w, h);
+      let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const nube = (x, y, s, a) => { for (let k = 0; k < 9; k++) { const cx = x + (rnd() - .5) * s * 2.2, cy = y + (rnd() - .5) * s * .5, r = s * (.45 + rnd() * .5);
+        const q = g.createRadialGradient(cx, cy - r * .2, 0, cx, cy, r); q.addColorStop(0, `rgba(255,255,255,${a})`); q.addColorStop(.6, `rgba(255,255,255,${a * .6})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.beginPath(); g.arc(cx, cy, r, 0, 6.283); g.fill() } };
+      for (let i = 0; i < 7; i++) nube(rnd() * w, h * (.2 + rnd() * .25), 40 + rnd() * 50, .5);
+      for (let i = 0; i < 14; i++) nube(rnd() * w, h * (.62 + rnd() * .3), 70 + rnd() * 80, .85);
+    });
+  }
   function estudio() {
     if (E3) return E3;
     const sc = new T.Scene(), add = (m, ...p) => { m.position.set(...p); sc.add(m); return m };
-    sc.background = tex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b0a14'); gr.addColorStop(.38, '#1c1a2a'); gr.addColorStop(.62, '#2b2430'); gr.addColorStop(.78, '#17131a'); gr.addColorStop(1, '#060508'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
+    // cielo claro con nubes (como el inventario de RO New World): el personaje flota sobre las nubes
+    sc.background = cielo();
     try { sc.environment = envMap() } catch (e) {}
-    sc.add(new T.HemisphereLight(0xfff1dc, 0x2a2026, .55));
+    sc.add(new T.HemisphereLight(0xeaf4ff, 0xb9c9dc, .95));
     const key = new T.DirectionalLight(0xfff0dc, 1.5); key.position.set(2.6, 4.2, 3.6); sc.add(key);
     const rim = new T.DirectionalLight(0xa9b8ff, 1.5); rim.position.set(-3, 2.6, -3.2); sc.add(rim);
     const rim2 = new T.DirectionalLight(0xffc89a, 1); rim2.position.set(3.4, 1.6, -2.6); sc.add(rim2);
@@ -342,10 +354,14 @@ const HEROE = (() => {
     // pedestal: base oscura de metal, canal de luz y placa con runas
     const met = (c, m, r) => new T.MeshStandardMaterial({ color: new T.Color(c).convertSRGBToLinear(), metalness: m, roughness: r });
     // pedestal de piedra tallada con ribetes de oro
-    add(new T.Mesh(new T.CylinderGeometry(1.12, 1.24, .12, 8), met('#36312c', .05, .8)), 0, .06, 0).rotation.y = Math.PI / 8;
-    add(new T.Mesh(new T.CylinderGeometry(1.02, 1.1, .1, 72), met('#433d37', .05, .75)), 0, .17, 0);
-    add(new T.Mesh(new T.CylinderGeometry(.94, .98, .05, 72), met('#4e4740', .1, .55)), 0, .245, 0);
-    for (const [r, y] of [[1.1, .222], [1.24, .002], [.98, .272]]) { const o = add(new T.Mesh(new T.TorusGeometry(r, .016, 8, 96), met('#d8b36a', 1, .3)), 0, y, 0); o.rotation.x = Math.PI / 2 }
+    const ped = [add(new T.Mesh(new T.CylinderGeometry(1.12, 1.24, .12, 8), met('#36312c', .05, .8)), 0, .06, 0)]; ped[0].rotation.y = Math.PI / 8;
+    ped.push(add(new T.Mesh(new T.CylinderGeometry(1.02, 1.1, .1, 72), met('#433d37', .05, .75)), 0, .17, 0));
+    ped.push(add(new T.Mesh(new T.CylinderGeometry(.94, .98, .05, 72), met('#4e4740', .1, .55)), 0, .245, 0));
+    for (const [r, y] of [[1.1, .222], [1.24, .002], [.98, .272]]) { const o = add(new T.Mesh(new T.TorusGeometry(r, .016, 8, 96), met('#d8b36a', 1, .3)), 0, y, 0); o.rotation.x = Math.PI / 2; ped.push(o) }
+    // nubes bajo los pies, en lugar del pedestal de piedra
+    const nubeT = tex(128, 128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(.55, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128) });
+    const nubes = []; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + (i % 3) * .3, r = .55 + (i % 4) * .22, sp = new T.Sprite(new T.SpriteMaterial({ map: nubeT, transparent: true, depthWrite: false, opacity: .9 }));
+      sp.scale.set(1.1 + (i % 3) * .35, .55 + (i % 2) * .2, 1); add(sp, Math.cos(a) * r, .05 + (i % 3) * .05, Math.sin(a) * r * .7); sp.userData.ph = i; nubes.push(sp) }
     const canal = add(new T.Mesh(new T.CylinderGeometry(1.105, 1.105, .022, 72, 1, true), new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide })), 0, .2, 0);
     const borde = add(new T.Mesh(new T.TorusGeometry(.985, .01, 6, 128), new T.MeshBasicMaterial({ color: 0xffffff })), 0, .27, 0); borde.rotation.x = Math.PI / 2;
     const ocho = add(new T.Mesh(new T.TorusGeometry(1.2, .008, 4, 8), new T.MeshBasicMaterial({ color: 0xffffff })), 0, .121, 0); ocho.rotation.x = Math.PI / 2; ocho.rotation.z = Math.PI / 8;
@@ -375,7 +391,8 @@ const HEROE = (() => {
     const hold = new T.Group(); hold.position.y = .27; sc.add(hold);
     const cam3 = new T.PerspectiveCamera(26, 1, .1, 80);
     // nada de interfaz futurista: sin rejilla, sin órbitas ni columnas de luz; el escaneo es sólo un resplandor
-    for (const o of [rejilla, orb, orbP, scan, ...arcos, ...cols]) o.visible = false;
+    for (const o of [rejilla, orb, orbP, scan, ...arcos, ...cols, piso, hudS, hudB, runa, luzP, canal, borde, ocho, haz, ...ped]) o.visible = false;
+    sombra.material.opacity = .35;
     E3 = { sc, cam: cam3, piso, hold, canal, borde, ocho, runa, luzP, haz, halo, motas, arcos, orb, orbP, hudS, hudB, rejilla, cols, scan, scanD, sombra,
       col: new T.Color('#7fb6ff'), flash: 0, fcol: new T.Color('#ffffff'), box: { h: 1.9 }, intro: 1, sc0: -1, scol: new T.Color(CY), carga: 0, ccol: new T.Color('#ffd34a') };
     return E3;
@@ -389,7 +406,7 @@ const HEROE = (() => {
   function golpe() { if (!M || !M.ent.P) return; try { play(M.ent, [[.25, { uaR: [-2.2, 0, -.3], laR: [-.6, 0, 0] }, 'o'], [.18, { uaR: [.4, 0, -.2], laR: [-.2, 0, 0], s: [.2, 0, 0] }, 'i']], '#ffd34a') } catch (e) {} }
   function pose(s) { if (!M || !M.ent.P) return; try { if (s === 'arma') play(M.ent, (COMBO[M.ent.P.style] || COMBO.espada)[0], M.ent.P.wcol); else play(M.ent, [[.3, { s: [-.12, 0, 0], hd: [-.15, 0, 0], uaL: [0, 0, .5], uaR: [0, 0, -.5] }, 'o'], [.35, {}, 'io']], '#fff') } catch (e) {} }
   async function modelo() {
-    const o = Object.assign({}, S.o); if (st.prev) { const { c, k } = st.prev; if (c === 'full') o.traje = k; else if (c === 'aura') o.aura = k; else o['t_' + c] = k }
+    const o = conAlas(Object.assign({}, S.o)); if (st.prev) { const { c, k } = st.prev; if (c === 'full') o.traje = k; else if (c === 'aura') o.aura = k; else o['t_' + c] = k }
     const key = S.cls + JSON.stringify(o); if (key === mKey && M) return; mKey = key; const tk = ++mTok;
     let r; try { r = await buildChar(S.cls, o) } catch (e) { console.warn('heroe', e); return }
     if (tk !== mTok || !E3) return;

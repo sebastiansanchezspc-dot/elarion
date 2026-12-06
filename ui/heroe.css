@@ -530,3 +530,41 @@ body.heroe-on>*:not(#cv):not(#heroe):not(#toast):not(#lvup):not(script){visibili
 .ms .ms-tt{text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 18px rgba(241,208,138,.25)}
 @media (max-height:520px){#heroe .hx-ic{width:40px;height:40px}#heroe .hx-lv{width:34px;height:34px}#heroe .hx-logo{width:30px;height:30px}#heroe .hx-x{width:32px;height:32px}#heroe .hx-side::after{width:150px;margin-left:-75px;top:-7px}}
 @media (max-aspect-ratio:4/5){#heroe .hx-ic{width:42px;height:42px}}
+
+/* ===== Casillas de equipo estilo RO New World: color de rareza, borde blanco y números a la vista =====
+   común verde · raro azul · épico morado · legendario naranja; etapa arriba a la derecha, refinado abajo a la izquierda */
+#heroe .q0{--rt:#8cc95e}#heroe .q1{--rt:#4f9cf0}#heroe .q2{--rt:#a564ec}#heroe .q3{--rt:#f39a2e}
+#heroe .hx-ic{width:58px;height:58px}
+#heroe .hx-ic::before{display:none}
+#heroe .hx-hx{border-radius:12px;background:#fdf8ee;box-shadow:0 3px 6px rgba(0,0,0,.45)}
+#heroe .hx-hx::before{inset:2.5px;border-radius:10px;background:radial-gradient(90% 70% at 50% 25%,color-mix(in srgb,var(--rt,#8a8f98) 35%,#fff),transparent 70%),
+  linear-gradient(180deg,color-mix(in srgb,var(--rt,#8a8f98) 55%,#fff) 0,var(--rt,#8a8f98) 62%,color-mix(in srgb,var(--rt,#8a8f98) 70%,#241a10) 100%);box-shadow:inset 0 -3px 6px rgba(0,0,0,.18)}
+#heroe .hx-ic .i3{inset:7%!important}
+#heroe .hx-ic .i3e,#heroe .hx-tile .i3e{display:none}
+#heroe .hx-ic.vac .hx-hx{background:rgba(253,248,238,.35)}
+#heroe .hx-ic.vac .hx-hx::before{background:rgba(30,24,20,.55)}
+#heroe .hx-ic .hx-tr,#heroe .hx-tile .hx-tr{left:auto;right:4px;top:2px;bottom:auto;transform:none;min-width:0;height:auto;padding:0;background:none;box-shadow:none;
+  font:900 11px/1.1 var(--f-num);color:#fff;text-shadow:0 0 2px #2a1a08,0 1px 0 #2a1a08,1px 0 0 #2a1a08,-1px 0 0 #2a1a08,0 -1px 0 #2a1a08}
+#heroe .hx-ic .hx-rf,#heroe .hx-tile .hx-rf{left:4px;bottom:2px;right:auto;top:auto;padding:0;background:none;box-shadow:none;
+  font:italic 900 12.5px/1.1 var(--f-num);color:#fff;text-shadow:0 0 2px #2a1a08,0 1px 0 #2a1a08,1px 0 0 #2a1a08,-1px 0 0 #2a1a08,0 -1px 0 #2a1a08}
+#heroe .hx-rf.r2{color:#ffe56a}#heroe .hx-rf.r3{color:#ffb15a}
+#heroe .hx-ic.big{width:78px;height:78px}#heroe .hx-ic.big .hx-tr{font-size:13px}#heroe .hx-ic.big .hx-rf{font-size:15px}
+#heroe .hx-tile{border-radius:12px;background:#fdf8ee;box-shadow:0 2px 5px rgba(0,0,0,.4)}
+#heroe .hx-tile::before{inset:2.5px;border-radius:10px;background:radial-gradient(90% 70% at 50% 25%,color-mix(in srgb,var(--rt,#8a8f98) 35%,#fff),transparent 70%),
+  linear-gradient(180deg,color-mix(in srgb,var(--rt,#8a8f98) 55%,#fff) 0,var(--rt,#8a8f98) 62%,color-mix(in srgb,var(--rt,#8a8f98) 70%,#241a10) 100%)}
+#heroe .hx-tile .i3{inset:8%!important}
+#heroe .hx-tile.on{background:linear-gradient(180deg,#fff7d6,#ffd25a);box-shadow:0 0 0 2px #ffd25a,0 2px 8px rgba(255,200,80,.6)}
+#heroe .hx-tile.vac{background:rgba(253,248,238,.18);box-shadow:none}#heroe .hx-tile.vac::before{background:rgba(20,16,14,.6)}
+#heroe .hx-li .hx-ic{width:44px;height:44px}
+@media (max-width:900px),(max-height:500px){ #heroe .hx-ic{width:44px;height:44px} #heroe .hx-ic .hx-tr{display:block;font-size:9.5px} }
+#heroe .hx-sl{min-width:0}#heroe .hx-sl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;font-size:12.5px}
+/* cielo claro detrás del personaje: sin viñeta oscura */
+#heroe{background:radial-gradient(120% 90% at 42% 50%,transparent 60%,rgba(40,70,120,.25))}
+/* textos sobre el cielo claro: placa oscura suave detrás para que siempre se lean */
+#heroe .hx-brand,#heroe .hx-id,#heroe .hx-pow{text-shadow:0 1px 2px rgba(10,20,40,.9),0 0 8px rgba(10,20,40,.55)}
+#heroe .hx-id small,#heroe .hx-brand small{color:#fff!important}
+#heroe .hx-modos{background:rgba(14,22,40,.55);border-radius:12px;padding:3px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#heroe .hx-modos button{color:#fff}
+#heroe .hx-pow small{color:#fff}
+#heroe [class*="girar"],#heroe .hx-hint{color:#2a3a5a!important;text-shadow:none}
+#heroe .hx-pow b,#heroe .hx-pow strong{text-shadow:none!important;filter:drop-shadow(0 1px 2px rgba(10,20,40,.85)) drop-shadow(0 0 6px rgba(10,20,40,.45))}
