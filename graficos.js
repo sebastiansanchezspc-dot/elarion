@@ -7,7 +7,12 @@
 const GFX = { alta: !/[?&]gfx=baja/.test(location.search) && localStorage.getItem('elarion_gfx') !== 'baja' };
 // Celulares: menos píxeles, sombras más chicas y sin MSAA en el post (el antialias se lo da la escala). GFX.nivel sube solo si el juego va lento.
 GFX.movil = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900);
-GFX.pr = Math.min(devicePixelRatio || 1, GFX.movil ? 1.25 : 1.5); GFX.nivel = 0;
+// Calidad elegida en Ajustes (ui/vista.js): 'media' · 'alta' · 'ultra'. Ultra dibuja con más píxeles que la pantalla (supermuestreo) para bordes limpios.
+GFX.cal = localStorage.getItem('elarion_cal') || (GFX.movil ? 'media' : 'alta');
+GFX.pr = (() => { const d = devicePixelRatio || 1;
+  if (GFX.movil) return Math.min(d, GFX.cal === 'ultra' ? 1.75 : GFX.cal === 'alta' ? 1.5 : 1.25);
+  return GFX.cal === 'ultra' ? Math.min(2, Math.max(1.5, d)) : GFX.cal === 'alta' ? Math.min(2, Math.max(1, d)) : Math.min(1.25, Math.max(1, d)) })();
+GFX.sombra = GFX.movil ? (GFX.cal === 'ultra' ? 2048 : 1024) : GFX.cal === 'ultra' ? 4096 : 2048; GFX.nivel = 0;
 
 // ---------------- microrrelieve y luz de borde ----------------
 const DETALLE_GLSL = `
@@ -67,7 +72,7 @@ const POST = (() => {
     comp.addPass(new T.RenderPass(scene, cam));
     bloom = new T.UnrealBloomPass(new T.Vector2(w, h), .42, .45, .93); comp.addPass(bloom);
     comp.addPass(new T.ShaderPass(T.GammaCorrectionShader));
-    grade = new T.ShaderPass(GRADE_SHADER); grade.uniforms.uRes.value.set(w * pr, h * pr); comp.addPass(grade);
+    grade = new T.ShaderPass(GRADE_SHADER); grade.uniforms.uRes.value.set(w * pr, h * pr); grade.uniforms.uSh.value = pr > 1.2 ? .5 : .32; comp.addPass(grade);
     addEventListener('resize', () => { comp.setPixelRatio(R.getPixelRatio()); comp.setSize(innerWidth, innerHeight); bloom.setSize(innerWidth, innerHeight); grade.uniforms.uRes.value.set(innerWidth * R.getPixelRatio(), innerHeight * R.getPixelRatio()) });
   }
   return {
@@ -330,23 +335,21 @@ function PASTO(grp, id, mp, H, libre) {
 // nitidez en el centro, saturación y contraste suaves, sombras frías / luces cálidas, viñeta y grano fino.
 // =====================================================================================================
 const GRADE_SHADER = {
-  uniforms: { tDiffuse: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uT: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uT: { value: 0 }, uSh: { value: .32 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uT; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uT, uSh; varying vec2 vUv;
 vec3 tap(vec2 o){ return texture2D(tDiffuse, vUv + o / uRes).rgb; }
 void main(){
   vec3 c = texture2D(tDiffuse, vUv).rgb;
-  float b = smoothstep(.8, 1., vUv.y) * 1.2 + smoothstep(.1, 0., vUv.y) * .8;
-  if (b > .02) { vec3 s = c; for (int i = 0; i < 8; i++) { float a = float(i) * .7853982 + .39; vec2 d = vec2(cos(a), sin(a)) * b; s += tap(d) + tap(d * 2.2); } c = s / 17.; }
-  else { vec3 n = (tap(vec2(1., 0.)) + tap(vec2(-1., 0.)) + tap(vec2(0., 1.)) + tap(vec2(0., -1.))) * .25; c += (c - n) * .18; }
+  { vec3 n = (tap(vec2(1., 0.)) + tap(vec2(-1., 0.)) + tap(vec2(0., 1.)) + tap(vec2(0., -1.))) * .25; c += (c - n) * uSh; }   // nitidez en toda la imagen (sin desenfoque de bordes)
   float l = dot(c, vec3(.2126, .7152, .0722));
   c = mix(vec3(l), c, 1.17);   // color vivo y limpio (actual), no lavado
   c = mix(c, .8 + (c - .8) * .4, step(.8, c));
   c += vec3(-.035, -.006, .04) * (1. - smoothstep(0., .5, l));
   c *= mix(vec3(1.), vec3(1.05, 1.01, .93), smoothstep(.42, 1., l));
   c = mix(c, c * c * (3. - 2. * c), .36);
-  vec2 v = vUv - .5; v.x *= uRes.x / uRes.y; c *= 1. - smoothstep(.45, 1.1, length(v)) * .32;
-  c += (fract(sin(dot(vUv * uRes + fract(uT) * 91.7, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .016;
+  vec2 v = vUv - .5; v.x *= uRes.x / uRes.y; c *= 1. - smoothstep(.55, 1.2, length(v)) * .2;
+  c += (fract(sin(dot(vUv * uRes + fract(uT) * 91.7, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .006;
   gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
 }`
 };

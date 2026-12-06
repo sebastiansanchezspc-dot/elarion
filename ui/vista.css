@@ -1,0 +1,55 @@
+/* ui/vista.css — barra de habilidades abajo, interfaz discreta y modo sin interfaz (ver ui/vista.js) */
+
+/* ===== Barra de habilidades abajo al centro (como los MMORPG de PC) ===== */
+body.barra #act{left:50%!important;right:auto!important;bottom:calc(12px + var(--sb))!important;width:auto!important;height:auto!important;
+  transform:translateX(-50%)!important;transform-origin:bottom center!important;display:flex;align-items:center;gap:7px;padding:8px 12px 9px;border-radius:16px;
+  background:linear-gradient(rgba(24,18,12,.62),rgba(10,8,6,.72));border:1px solid rgba(230,194,122,.32);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,236,190,.12);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:auto}
+body.barra #act>*{position:relative!important;left:auto!important;top:auto!important}
+body.barra #act .sk[data-i]{width:50px;height:50px;padding:2px;border-radius:12px;background:linear-gradient(#e6c27a,#6b4a1c)}
+body.barra #act .sk[data-i] .face{border-radius:10px;padding:7px}
+body.barra #act .sk[data-i] .cd{border-radius:10px}
+body.barra #act .sk .k{right:auto;left:-3px;top:-3px;bottom:auto;width:16px;height:16px;border-radius:5px;font:800 9.5px/14px var(--f-ui);background:rgba(10,8,6,.9);border-color:rgba(230,194,122,.6)}
+body.barra #act .sk .spc{top:auto;bottom:-3px;font-size:8.5px;background:rgba(10,8,6,.75);padding:0 3px;border-radius:4px}
+body.barra #potB{order:10;width:46px!important;height:46px!important;margin-left:8px}
+body.barra #atk{order:11;width:64px!important;height:64px!important;padding:3px}
+body.barra #atk .face{padding:13px}
+body.barra #atk .runa{display:none}
+body.barra #auto{order:12;width:50px!important;height:50px!important}
+body.barra #potB::before{content:"";position:absolute;left:-9px;top:8px;bottom:8px;width:1px;background:rgba(230,194,122,.35)}
+/* la barra ocupa el centro de abajo: el chat se queda a la izquierda y más angosto */
+body.barra #chat{width:min(320px,calc(50vw - 300px))!important}
+@media (max-width:1150px){ body.barra #act{transform:translateX(-50%) scale(.86)!important} body.barra #chat{width:min(260px,calc(50vw - 260px))!important} }
+@media (max-width:900px), (max-height:500px){ body.barra #act{transform:translateX(-50%) scale(.72)!important} body.barra #chat{display:none} }
+
+/* ===== Interfaz discreta: el mundo manda ===== */
+body.discreta #quest{transform:scale(.88);transform-origin:top left;opacity:.82;transition:opacity .2s}
+body.discreta #quest:hover{opacity:1}
+body.discreta #chat{opacity:.62;transition:opacity .2s;background:rgba(10,12,18,.28)!important;box-shadow:none!important}
+body.discreta #chat:hover{opacity:1}
+body.discreta #log{height:96px!important}
+body.discreta #menu{transform:scale(.84);transform-origin:top right;opacity:.88}
+body.discreta #menu:hover{opacity:1}
+body.discreta #me{transform:scale(.9);transform-origin:top left}
+body.discreta #mapbox{transform:scale(.86);transform-origin:top right}
+body.discreta .tag{opacity:.85}
+@media (max-height:500px){ body.discreta #me{transform:scale(.68)} body.discreta #mapbox{transform:scale(.6)} body.discreta #menu{transform:scale(.68)} body.discreta #quest{transform:scale(.7)} }
+
+/* ===== Sin interfaz (tecla Z) ===== */
+body.sinhud #me,body.sinhud #tgt,body.sinhud #mapbox,body.sinhud #menu,body.sinhud #quest,body.sinhud #act,body.sinhud #xpbar,body.sinhud #chat,body.sinhud #joy,body.sinhud #regreso{visibility:hidden!important}
+#vozhud{display:none}
+body.sinhud #vozhud{display:block;position:fixed;right:calc(12px + var(--sr));top:calc(12px + var(--st));z-index:60;padding:6px 12px;border-radius:99px;
+  background:rgba(10,8,6,.45);border:1px solid rgba(230,194,122,.4);color:#f3e3bf;font:700 11px var(--f-ui);opacity:.7}
+body:not(.touch).sinhud #vozhud{opacity:.35}
+
+/* ===== Ventana de ajustes ===== */
+.vj{display:grid;gap:10px;min-width:min(520px,82vw)}
+.vj-f{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(230,194,122,.18)}
+.vj-f b{display:block;font:700 14px var(--f-ui);color:#f3e3bf}
+.vj-f small{display:block;font:500 11.5px var(--f-ui);color:#b8ad98;margin-top:2px;max-width:300px}
+.vj-seg{display:flex;gap:4px;flex-shrink:0;padding:3px;border-radius:10px;background:rgba(0,0,0,.35)}
+.vj-seg button{padding:6px 12px;border-radius:8px;font:700 12px var(--f-ui);color:#cfc3a8;background:none}
+.vj-seg button.on{background:linear-gradient(#e6c27a,#a57b33);color:#1e1406}
+.vj-n{margin:-4px 4px 0;font:600 12px var(--f-ui);color:#e6c27a}
+.vj-n button,.vj-ay{padding:5px 12px;border-radius:8px;border:1px solid rgba(230,194,122,.5);color:#f3e3bf;font:700 12px var(--f-ui);background:rgba(230,194,122,.12)}
+.vj-ay{justify-self:start}

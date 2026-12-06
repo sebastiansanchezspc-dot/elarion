@@ -16,7 +16,7 @@ scene = new T.Scene(); root = new T.Group(); scene.add(root);
 cam = new T.PerspectiveCamera(46, 1, .3, 900);
 setPBR(true);
 const hemi = new T.HemisphereLight(0xffffff, 0x445533, .95); scene.add(hemi);
-const sun = new T.DirectionalLight(0xfff1dc, 1.9); sun.castShadow = true; sun.shadow.mapSize.set(GFX.movil ? 1024 : 2048, GFX.movil ? 1024 : 2048);
+const sun = new T.DirectionalLight(0xfff1dc, 1.9); sun.castShadow = true; sun.shadow.mapSize.set(GFX.sombra, GFX.sombra);
 Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 160 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
 scene.add(sun, sun.target);
 function resize() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() }
@@ -718,11 +718,12 @@ function cullDeco() {
 // Calidad automática: si durante 3 s el juego va bajo 40 fps, baja un escalón (resolución → sombras chicas y menos pasto → sin sombras).
 const AUTO = { t: 0, n: 0, espera: 4 };
 function autoCalidad(rdt) {
-  if (document.hidden || GFX.nivel >= 3) return; AUTO.t += rdt; AUTO.n++; if (AUTO.t < 3) return;
+  if (document.hidden || GFX.nivel >= 3 || GFX.cal === 'ultra') return; AUTO.t += rdt; AUTO.n++; if (AUTO.t < 3) return;
   const fps = AUTO.n / AUTO.t; AUTO.t = 0; AUTO.n = 0; if (AUTO.espera > 0) { AUTO.espera--; return }
   if (fps >= 40) return; GFX.nivel++; AUTO.espera = 1;
-  if (GFX.nivel === 1) { R.setPixelRatio(Math.max(.75, GFX.pr * .78)); dispatchEvent(new Event('resize')) }
-  if (GFX.nivel === 2) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map && (sun.shadow.map.dispose(), sun.shadow.map = null); R.shadowMap.type = T.PCFShadowMap; PASTO_U.uR.value = 30; R.setPixelRatio(Math.max(.7, GFX.pr * .66)); dispatchEvent(new Event('resize')) }
+  const piso = GFX.movil ? .75 : 1;
+  if (GFX.nivel === 1) { R.setPixelRatio(Math.max(piso, GFX.pr * .78)); dispatchEvent(new Event('resize')) }
+  if (GFX.nivel === 2) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map && (sun.shadow.map.dispose(), sun.shadow.map = null); R.shadowMap.type = T.PCFShadowMap; PASTO_U.uR.value = 30; R.setPixelRatio(Math.max(GFX.movil ? .7 : 1, GFX.pr * .66)); dispatchEvent(new Event('resize')) }
   if (GFX.nivel === 3) { sun.castShadow = false; PASTO_U.uR.value = 24 }   // último recurso: sin sombras (la mitad de los dibujos)
   console.info('calidad automática → nivel', GFX.nivel, Math.round(fps) + ' fps');
 }
