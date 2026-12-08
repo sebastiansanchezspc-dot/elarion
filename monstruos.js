@@ -51,10 +51,11 @@ const MOBGLB = (() => {
   function estiloMob(m) {
     const prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
     m.onBeforeCompile = (sh, r) => { prev && prev.call(m, sh, r);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{ float mL = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb = max(mix(vec3(mL), diffuseColor.rgb, 1.16), 0.); }`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 { vec3 mV = normalize(vViewPosition); float mR = pow(clamp(1. - dot(normal, mV), 0., 1.), 2.6);
   float mU = dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)) * .5 + .5;
-  reflectedLight.indirectDiffuse += diffuseColor.rgb * (.07 + .08 * mU);
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * (.07 + .08 * mU) + diffuseColor.rgb * vec3(.05, .06, .09) * (1. - mU);
   reflectedLight.directDiffuse *= .9 + .2 * mU;
   reflectedLight.indirectSpecular += mix(vec3(.75, .85, 1.), vec3(1., .92, .78), mU) * mR * (.22 + .15 * mU); }`) };
     m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|estmob';

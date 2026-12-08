@@ -9,24 +9,53 @@ const MAZ = (() => {
   const lin = c => new T.Color(c).convertSRGBToLinear();
   const ctex = (k, w, h, fn, rep) => { if (TEX[k]) return TEX[k]; const t = canvasTex(w, h, fn); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 8; if (rep) t.repeat.set(...rep); return TEX[k] = t };
 
-  // losas irregulares grandes, biseladas, con juntas oscuras, grietas y polvo en las juntas
+  // losas de piedra gastada: tamaños irregulares, esquinas astilladas, bordes pulidos por el paso, grietas,
+  // musgo y tierra en las juntas. Se dibuja también un mapa de alturas y de él sale un normal map: relieve real con las antorchas.
   function texLosas(col) {
-    return ctex('losas' + col, 1024, 1024, (g, w, h) => {
-      let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-      const base = new T.Color(col);
-      g.fillStyle = '#' + base.clone().multiplyScalar(.42).getHexString(); g.fillRect(0, 0, w, h);
-      const rows = []; let y = 0; while (y < h) { const rh = 90 + r() * 80; rows.push([y, Math.min(rh, h - y)]); y += rh } if (rows.length > 1 && rows[rows.length - 1][1] < 60) { const l = rows.pop(); rows[rows.length - 1][1] += l[1] }
-      for (const [y0, rh] of rows) { let x = -r() * 120; while (x < w) { const bw = 110 + r() * 150; const c = base.clone(); c.offsetHSL((r() - .5) * .025, (r() - .5) * .06, (r() - .5) * .12);
-          const draw = ox => { const x0 = x + ox + 4, yy = y0 + 4, ww = bw - 8, hh = rh - 8, rr = 10;
-            g.fillStyle = '#' + c.getHexString(); g.beginPath(); g.roundRect ? g.roundRect(x0, yy, ww, hh, rr) : g.rect(x0, yy, ww, hh); g.fill();
-            const gr = g.createLinearGradient(x0, yy, x0 + ww * .3, yy + hh); gr.addColorStop(0, 'rgba(255,255,255,.10)'); gr.addColorStop(.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.16)'); g.fillStyle = gr; g.fill();
-            g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + rr, yy + 2); g.lineTo(x0 + ww - rr, yy + 2); g.stroke();
-            g.strokeStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.moveTo(x0 + rr, yy + hh - 2); g.lineTo(x0 + ww - rr, yy + hh - 2); g.stroke();
-            for (let i = 0; i < 18; i++) { const px = x0 + r() * ww, py = yy + r() * hh, s = 6 + r() * 26; const gg = g.createRadialGradient(px, py, 0, px, py, s); const v = r() < .5 ? '0,0,0' : '255,255,255'; gg.addColorStop(0, `rgba(${v},${.04 + r() * .05})`); gg.addColorStop(1, `rgba(${v},0)`); g.fillStyle = gg; g.fillRect(px - s, py - s, s * 2, s * 2) }
-            if (r() < .35) { let px = x0 + r() * ww, py = yy + r() * hh, a = r() * 6.28; g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(px, py); for (let k = 0; k < 6; k++) { a += (r() - .5) * 1.3; px += Math.cos(a) * 12; py += Math.sin(a) * 12; g.lineTo(px, py) } g.stroke() } };
-          draw(0); if (x + bw > w) draw(-w); x += bw } }
-      g.filter = 'blur(.6px)'; g.drawImage(g.canvas, 0, 0); g.filter = 'none';
-    });
+    const key = 'losas' + col; if (TEX[key]) return TEX[key];
+    const S = 1024; let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const cv = document.createElement('canvas'), hv = document.createElement('canvas'); cv.width = cv.height = hv.width = hv.height = S;
+    const g = cv.getContext('2d'), h = hv.getContext('2d'), base = new T.Color(col), hex = c => '#' + c.getHexString();
+    // juntas: tierra oscura con manchas de musgo
+    g.fillStyle = hex(base.clone().multiplyScalar(.3)); g.fillRect(0, 0, S, S); h.fillStyle = '#1e1e1e'; h.fillRect(0, 0, S, S);
+    for (let i = 0; i < 260; i++) { const x = r() * S, y = r() * S, s = 8 + r() * 30, gg = g.createRadialGradient(x, y, 0, x, y, s); gg.addColorStop(0, r() < .55 ? 'rgba(70,92,44,.5)' : 'rgba(30,22,16,.5)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gg; g.fillRect(x - s, y - s, s * 2, s * 2) }
+    const quad = (pts, d) => { const cx = pts.reduce((a, p) => a + p[0], 0) / 4, cy = pts.reduce((a, p) => a + p[1], 0) / 4; return pts.map(([x, y]) => [x + Math.sign(cx - x) * d, y + Math.sign(cy - y) * d]) };
+    const path = (c, pts) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath() };
+    const losa = (x0, y0, w, hh) => {
+      const j = () => (r() - .5) * 9, P = [[x0 + 5 + j(), y0 + 5 + j()], [x0 + w - 5 + j(), y0 + 5 + j()], [x0 + w - 5 + j(), y0 + hh - 5 + j()], [x0 + 5 + j(), y0 + hh - 5 + j()]];
+      // esquina astillada en algunas losas
+      const pts = []; P.forEach((p, i) => { if (r() < .22) { const n = P[(i + 1) % 4], q = P[(i + 3) % 4], k = .1 + r() * .12; pts.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k], [p[0] + (n[0] - p[0]) * k, p[1] + (n[1] - p[1]) * k]) } else pts.push(p) });
+      const c = base.clone(); c.offsetHSL((r() - .5) * .04, (r() - .5) * .1, (r() - .5) * .16); if (r() < .15) c.lerp(new T.Color('#8a7a62'), .3); if (r() < .1) c.lerp(new T.Color('#5a6a72'), .25);
+      g.save(); path(g, pts); g.clip();
+      g.fillStyle = hex(c); g.fillRect(x0, y0, w, hh);
+      for (let i = 0; i < 26; i++) { const px = x0 + r() * w, py = y0 + r() * hh, s = 6 + r() * 34, gg = g.createRadialGradient(px, py, 0, px, py, s), v = r() < .55 ? '0,0,0' : '255,240,220'; gg.addColorStop(0, `rgba(${v},${.04 + r() * .07})`); gg.addColorStop(1, `rgba(${v},0)`); g.fillStyle = gg; g.fillRect(px - s, py - s, s * 2, s * 2) }
+      for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(${r() < .5 ? '0,0,0' : '255,250,235'},${r() * .12})`; g.fillRect(x0 + r() * w, y0 + r() * hh, 1 + r() * 2, 1 + r() * 2) }
+      // musgo que trepa desde las juntas
+      if (r() < .4) for (let i = 0; i < 6; i++) { const e = r() < .5, px = e ? x0 + r() * w : x0 + (r() < .5 ? 4 : w - 4), py = e ? y0 + (r() < .5 ? 4 : hh - 4) : y0 + r() * hh, s = 10 + r() * 22, gg = g.createRadialGradient(px, py, 0, px, py, s); gg.addColorStop(0, 'rgba(84,110,50,.42)'); gg.addColorStop(1, 'rgba(84,110,50,0)'); g.fillStyle = gg; g.fillRect(px - s, py - s, s * 2, s * 2) }
+      // borde gastado: más claro arriba-izquierda, sombra abajo-derecha
+      g.lineWidth = 6; g.strokeStyle = 'rgba(255,245,225,.13)'; path(g, quad(pts, 2)); g.stroke();
+      g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.3)'; path(g, pts); g.stroke();
+      g.restore();
+      // alturas: bisel en tres escalones + ondulación de la cara
+      [[0, 120], [3, 165], [8, 200], [14, 214]].forEach(([d, v]) => { h.fillStyle = `rgb(${v},${v},${v})`; path(h, quad(pts, d)); h.fill() });
+      h.save(); path(h, pts); h.clip(); for (let i = 0; i < 14; i++) { const px = x0 + r() * w, py = y0 + r() * hh, s = 10 + r() * 40, gg = h.createRadialGradient(px, py, 0, px, py, s), v = r() < .5 ? '0,0,0' : '255,255,255'; gg.addColorStop(0, `rgba(${v},.12)`); gg.addColorStop(1, `rgba(${v},0)`); h.fillStyle = gg; h.fillRect(px - s, py - s, s * 2, s * 2) }
+      for (let i = 0; i < 40; i++) { h.fillStyle = `rgba(0,0,0,${r() * .12})`; h.beginPath(); h.arc(x0 + r() * w, y0 + r() * hh, .6 + r() * 1.4, 0, 7); h.fill() } h.restore();
+      // grietas (en color y en relieve)
+      if (r() < .2) { let px = x0 + w * (.2 + r() * .6), py = y0 + hh * (.2 + r() * .6), a = r() * 6.28; const L = []; L.push([px, py]); for (let k = 0; k < 7; k++) { a += (r() - .5) * 1.2; px += Math.cos(a) * 14; py += Math.sin(a) * 14; L.push([px, py]) }
+        for (const [c2, lw, st] of [[g, 1.2, 'rgba(10,8,6,.32)'], [h, 1.8, 'rgba(60,60,60,.6)']]) { c2.save(); path(c2, pts); c2.clip(); c2.strokeStyle = st; c2.lineWidth = lw; c2.beginPath(); L.forEach(([x, y], i) => i ? c2.lineTo(x, y) : c2.moveTo(x, y)); c2.stroke(); c2.restore() } }
+    };
+    // hileras de alto variable; en algunas hileras una losa grande ocupa dos alturas
+    let y = 0; const rows = []; while (y < S) { const rh = 96 + Math.floor(r() * 3) * 32; rows.push([y, Math.min(rh, S - y)]); y += rh } if (rows.length > 1 && rows[rows.length - 1][1] < 64) { const l = rows.pop(); rows[rows.length - 1][1] += l[1] }
+    for (const [y0, rh] of rows) { let x = -Math.floor(r() * 4) * 32; while (x < S) { const bw = 96 + Math.floor(r() * 6) * 32; losa(x, y0, bw, rh); if (x + bw > S) losa(x - S, y0, bw, rh); if (x < 0) losa(x + S, y0, bw, rh); x += bw } }
+    h.filter = 'blur(1.2px)'; h.drawImage(hv, 0, 0); h.filter = 'none';
+    // normal map (Sobel sobre las alturas, con borde envolvente)
+    const hd = h.getImageData(0, 0, S, S).data, nd = h.createImageData(S, S), o = nd.data, H = (x, y) => hd[(((y + S) % S) * S + ((x + S) % S)) * 4] / 255, K = 3.2;
+    for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) {
+      const dx = (H(xx + 1, yy - 1) + 2 * H(xx + 1, yy) + H(xx + 1, yy + 1)) - (H(xx - 1, yy - 1) + 2 * H(xx - 1, yy) + H(xx - 1, yy + 1)), dy = (H(xx - 1, yy + 1) + 2 * H(xx, yy + 1) + H(xx + 1, yy + 1)) - (H(xx - 1, yy - 1) + 2 * H(xx, yy - 1) + H(xx + 1, yy - 1));
+      let nx = -dx * K, ny = dy * K, nz = 1; const l = Math.hypot(nx, ny, nz); const i = (yy * S + xx) * 4; o[i] = (nx / l * .5 + .5) * 255; o[i + 1] = (ny / l * .5 + .5) * 255; o[i + 2] = (nz / l * .5 + .5) * 255; o[i + 3] = 255 }
+    const nc = document.createElement('canvas'); nc.width = nc.height = S; nc.getContext('2d').putImageData(nd, 0, 0);
+    const mk = (c, srgb) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.encoding = T.sRGBEncoding; return t };
+    const t = mk(cv, 1); t.userData = { normal: mk(nc, 0) }; return TEX[key] = t;
   }
   // alfombra procesional: roja gastada con borde dorado y motivo central
   const texAlfombra = () => ctex('alfombra', 128, 512, (g, w, h) => {
@@ -56,12 +85,116 @@ const MAZ = (() => {
   // sombra de contacto al pie de los muros (oclusión ambiental falsa)
   const texAO = () => ctex('ao', 64, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(.45, 'rgba(0,0,0,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
 
-  function piso(g, mp, W, Hh) {
-    const t = texLosas(mp.piedra || '#7a7068').clone(); t.needsUpdate = true; t.repeat.set(W / 11, Hh / 11);
-    const m = new T.MeshStandardMaterial({ map: t, roughness: .82, metalness: 0 }); m.color.setScalar(.62); m.userData.done = 1; m.userData.lin = 1;
-    if (typeof detail === 'function') detail(m, .35, .16);
+  function piso(g, mp, W, Hh, col) {
+    const L = texLosas(col || mp.piedra || '#7a7068'), t = L.clone(), nm = L.userData.normal.clone(); t.needsUpdate = nm.needsUpdate = true; t.repeat.set(W / 12, Hh / 12); nm.repeat.copy(t.repeat);
+    const m = new T.MeshStandardMaterial({ map: t, normalMap: nm, normalScale: new T.Vector2(1.1, 1.1), roughness: .78, metalness: 0 }); m.color.setScalar(.7); m.userData.done = 1; m.userData.lin = 1;
+    // manchas grandes que rompen la repetición: humedad, polvo, zonas más gastadas
+    if (typeof detail === 'function') detail(m, .09, .42);
     const fl = new T.Mesh(new T.PlaneGeometry(W, Hh), m); fl.rotation.x = -Math.PI / 2; fl.position.y = .03; fl.receiveShadow = true; fl.name = 'piso_maz'; g.add(fl); return fl;
   }
+
+  // mampostería en muros y pilares: sillares con juntas hundidas, bisel, color propio por piedra, humedad al pie
+  // y musgo en las juntas bajas. Se calcula en coordenadas de mundo (no necesita UV ni texturas).
+  const MAMP_GLSL = `
+float mh1(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+vec4 sillar(vec2 p, vec2 tam){ float fila = floor(p.y / tam.y); p.x += mod(fila, 2.) * tam.x * .5 + mh1(vec2(fila, 3.)) * tam.x * .3;
+  vec2 id = floor(p / tam), f = fract(p / tam) * tam; float d = min(min(f.x, tam.x - f.x), min(f.y, tam.y - f.y)); return vec4(id, d, mh1(id)); }`;
+  const mampCache = new Map();
+  function mamposteria(m) {
+    if (mampCache.has(m)) return mampCache.get(m);
+    const c = m.clone(); c.userData = Object.assign({}, m.userData); const prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
+    c.onBeforeCompile = (sh, r) => { prev && prev.call(c, sh, r);
+      if (!/vDW/.test(sh.vertexShader)) sh.vertexShader = 'varying vec3 vDW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+      { vec4 dw = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          dw = instanceMatrix * dw;
+        #endif
+        vDW = (modelMatrix * dw).xyz; }`);
+      let f = sh.fragmentShader; if (!/varying vec3 vDW/.test(f)) f = 'varying vec3 vDW;\n' + f;
+      if (/float mh1/.test(f)) return; f = f.replace('#include <common>', '#include <common>\n' + MAMP_GLSL).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 wn = normalize((vec4(normal, 0.) * viewMatrix).xyz); float vert = 1. - smoothstep(.55, .8, abs(wn.y));
+        vec2 p = vert > .5 ? vec2(abs(wn.x) > abs(wn.z) ? vDW.z : vDW.x, vDW.y) : vDW.xz;
+        vec4 s = sillar(p, vert > .5 ? vec2(1.15, .52) : vec2(.9, .9));
+        float jh = smoothstep(.015, .07, s.z);
+        diffuseColor.rgb *= mix(.6, 1., jh) * (.84 + s.w * .3);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.78, .95, .62), (1. - jh) * smoothstep(1.6, .2, vDW.y) * .8);
+        diffuseColor.rgb *= mix(.62, 1., smoothstep(0., 1.7, vDW.y));
+        vec3 mqX = dFdx(-vViewPosition), mqY = dFdy(-vViewPosition); float mhX = dFdx(jh), mhY = dFdy(jh);
+        vec3 mR1 = cross(mqY, normal), mR2 = cross(normal, mqX); float mDt = dot(mqX, mR1);
+        normal = normalize(abs(mDt) * normal - sign(mDt) * (mhX * mR1 + mhY * mR2) * 0.9 * clamp(1.4 - length(vViewPosition) * 0.02, 0.3, 1.0)); }`);
+      sh.fragmentShader = f };
+    c.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|mamp'; if (c.extensions) c.extensions.derivatives = true;
+    mampCache.set(m, c); return c;
+  }
+  function amurallar(g) { g.traverse(o => { if (!/muro_cripta|pilar_cripta|columna|arco_templo/.test(o.name || '')) return;
+    o.traverse(n => { if (n.isMesh) { const ms = (Array.isArray(n.material) ? n.material : [n.material]).map(mt => /k_vc/.test(mt.name) ? mamposteria(mt) : mt); n.material = Array.isArray(n.material) ? ms : ms[0] } }) }) }
+
+  // piso de cueva: lajas naturales (celdas de Voronoi) con grietas hundidas, musgo en las grietas y en manchas,
+  // y su propio normal map. Repetible sin costuras (la rejilla de celdas envuelve).
+  function texCueva(col, musgo) {
+    const key = 'cueva' + col + musgo; if (TEX[key]) return TEX[key];
+    const S = 512, Gd = 5, cs = S / Gd; let sd = 23; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const P = []; for (let j = 0; j < Gd; j++) for (let i = 0; i < Gd; i++) P.push([(i + .15 + r() * .7) * cs, (j + .15 + r() * .7) * cs, r(), r()]);
+    const base = new T.Color(col), mus = new T.Color(musgo), pi2 = Math.PI * 2;
+    const nz = (x, y) => (Math.sin(x / S * pi2 * 3 + 1.3) * Math.sin(y / S * pi2 * 2 + .4) + Math.sin(x / S * pi2 * 5 + y / S * pi2 * 4 + 2.1) * .6 + Math.sin(x / S * pi2 * 11 - y / S * pi2 * 9) * .25) / 1.85 * .5 + .5;
+    const col4 = new Uint8ClampedArray(S * S * 4), hgt = new Float32Array(S * S);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const wx = x + Math.sin(y / S * pi2 * 4 + 1.7) * 9 + Math.sin(y / S * pi2 * 9) * 4, wy = y + Math.sin(x / S * pi2 * 5 + .6) * 9 + Math.sin(x / S * pi2 * 11) * 3;
+      const gx = Math.floor(((wx % S) + S) % S / cs), gy = Math.floor(((wy % S) + S) % S / cs), xw = ((wx % S) + S) % S, yw = ((wy % S) + S) % S; let d1 = 1e9, d2 = 1e9, id = 0;
+      for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const cx = (gx + ox + Gd) % Gd, cy = (gy + oy + Gd) % Gd, p = P[cy * Gd + cx], px = p[0] + (gx + ox - cx) * cs, py = p[1] + (gy + oy - cy) * cs, d = Math.hypot(xw - px, yw - py); if (d < d1) { d2 = d1; d1 = d; id = cy * Gd + cx } else if (d < d2) d2 = d }
+      const e = d2 - d1, p = P[id], borde = Math.min(1, e / (5 + p[3] * 8)), n = nz(x, y), grano = Math.random();
+      const h = borde * (.75 + p[2] * .25) + (n - .5) * .12 + (grano - .5) * .04; hgt[y * S + x] = h;
+      let k = .72 + p[2] * .38 + (n - .5) * .25 + (grano - .5) * .08; k *= .55 + borde * .45;
+      let cr = base.r * k, cg = base.g * k, cb = base.b * k * (1 + (p[3] - .5) * .2);
+      const m = Math.max(0, (1 - borde) * .9 * Math.max(0, n * 2 - .7), (n - .66) * 2.4) * (p[3] < .7 ? 1 : .3); if (m > 0) { const mm = Math.min(1, m); cr += (mus.r * (.7 + grano * .3) - cr) * mm; cg += (mus.g * (.7 + grano * .3) - cg) * mm; cb += (mus.b * (.7 + grano * .3) - cb) * mm }
+      const i = (y * S + x) * 4; col4[i] = cr * 255; col4[i + 1] = cg * 255; col4[i + 2] = cb * 255; col4[i + 3] = 255 }
+    const cv = document.createElement('canvas'); cv.width = cv.height = S; cv.getContext('2d').putImageData(new ImageData(col4, S, S), 0, 0);
+    const nd = new Uint8ClampedArray(S * S * 4), H = (x, y) => hgt[((y + S) % S) * S + ((x + S) % S)], K = 2.2;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const dx = H(x + 1, y) - H(x - 1, y), dy = H(x, y + 1) - H(x, y - 1); let nx = -dx * K, ny = dy * K; const l = Math.hypot(nx, ny, 1), i = (y * S + x) * 4; nd[i] = (nx / l * .5 + .5) * 255; nd[i + 1] = (ny / l * .5 + .5) * 255; nd[i + 2] = (1 / l * .5 + .5) * 255; nd[i + 3] = 255 }
+    const nc = document.createElement('canvas'); nc.width = nc.height = S; nc.getContext('2d').putImageData(new ImageData(nd, S, S), 0, 0);
+    const mk = (c, srgb) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.encoding = T.sRGBEncoding; return t };
+    const t = mk(cv, 1); t.userData = { normal: mk(nc, 0) }; return TEX[key] = t;
+  }
+  function pisoCueva(g, mp, W, Hh) {
+    const L = texCueva(mp.roca ? '#6a5650' : '#5a6078', mp.luces ? '#2a1a14' : '#3f6a3a'), t = L.clone(), nm = L.userData.normal.clone(); t.needsUpdate = nm.needsUpdate = true; t.repeat.set(W / 13, Hh / 13); nm.repeat.copy(t.repeat);
+    const m = new T.MeshStandardMaterial({ map: t, normalMap: nm, normalScale: new T.Vector2(1.3, 1.3), roughness: .72, metalness: 0 }); m.color.setScalar(.8); m.userData.done = 1; m.userData.lin = 1;
+    if (typeof detail === 'function') detail(m, .08, .5);
+    const fl = new T.Mesh(new T.PlaneGeometry(W, Hh), m); fl.rotation.x = -Math.PI / 2; fl.position.y = .035; fl.receiveShadow = true; fl.name = 'piso_maz'; g.add(fl); return fl;
+  }
+  // roca de cueva: estratos horizontales, vetas de color frío, musgo en lo que mira hacia arriba y humedad al pie
+  const rocaCache = new Map();
+  function rocaCueva(m, musgo, veta) {
+    const key = m.uuid + musgo; if (rocaCache.has(key)) return rocaCache.get(key);
+    const c = m.clone(); c.userData = Object.assign({}, m.userData); const prev = m.onBeforeCompile, pk = m.customProgramCacheKey, MU = lin(musgo), VE = lin(veta);
+    c.onBeforeCompile = (sh, r) => { prev && prev.call(c, sh, r); sh.uniforms.uMus = { value: MU }; sh.uniforms.uVet = { value: VE };
+      if (!/vDW/.test(sh.vertexShader)) sh.vertexShader = 'varying vec3 vDW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vDW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      let f = sh.fragmentShader; if (/uMus/.test(f)) return; if (!/varying vec3 vDW/.test(f)) f = 'varying vec3 vDW;\n' + f;
+      f = 'uniform vec3 uMus, uVet;\n' + f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 wn = normalize((vec4(normal, 0.) * viewMatrix).xyz);
+        float est = sin(vDW.y * 5.3 + sin(vDW.x * .7 + vDW.z * .5) * 1.6), lin2 = smoothstep(.82, 1.0, abs(est));
+        diffuseColor.rgb *= .84 + est * .16 - lin2 * .38;
+        float vv = sin(vDW.x * .37 + vDW.y * .9 + sin(vDW.z * .41) * 2.0) * .5 + .5;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uVet * 2.2, smoothstep(.45, .95, vv) * .7);
+        float arr = smoothstep(.3, .7, wn.y) * (.75 + .25 * sin(vDW.x * 2.3 + vDW.z * 1.7));
+        diffuseColor.rgb = mix(diffuseColor.rgb, uMus, clamp(arr, 0., 1.) * .75);
+        diffuseColor.rgb *= mix(.6, 1., smoothstep(0., 1.4, vDW.y)); }`);
+      sh.fragmentShader = f };
+    c.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|roca' + musgo; rocaCache.set(key, c); return c;
+  }
+  const rocaDe = (m, mp) => rocaCueva(m, mp.luces ? '#3a2018' : '#3a5e34', mp.luces ? '#b0502a' : '#4a7ab0');
+  function rocosear(g, mp) { const musgo = mp.luces ? '#3a2018' : '#4a7a3e', veta = mp.luces ? '#b0502a' : '#4a7ab0';
+    g.traverse(o => { if (!/roca_cueva|estalag/.test(o.name || '')) return;
+      o.traverse(n => { if (n.isMesh) { const ms = (Array.isArray(n.material) ? n.material : [n.material]).map(mt => /k_vc/.test(mt.name) ? rocaCueva(mt, musgo, veta) : mt); n.material = Array.isArray(n.material) ? ms : ms[0] } }) }) }
+  // lianas que cuelgan de las paredes de roca, con hojitas que brillan tenue (como el musgo luminoso de una gruta)
+  const texLiana = () => ctex('liana', 64, 512, (g, w, h) => { g.clearRect(0, 0, w, h);
+    for (let s = 0; s < 2; s++) { let x = w / 2 + (s - .5) * 14; g.strokeStyle = 'rgba(60,96,52,1)'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, 0); for (let y = 0; y < h * (.75 + s * .2); y += 8) { x += (Math.random() - .5) * 3; g.lineTo(x, y) } g.stroke();
+      for (let y = 6; y < h * (.75 + s * .2); y += 7 + Math.random() * 7) { const sx = Math.random() < .5 ? -1 : 1, L = 9 + Math.random() * 11, v = 150 + Math.random() * 90; g.fillStyle = `rgb(${v * .5 | 0},${v * .85 | 0},${v * .55 | 0})`; g.beginPath(); g.ellipse(x + sx * L * .6, y, L * .6, 4.2, sx * .5, 0, 7); g.fill() } } });
+  function lianas(g, C, R0, mp) {
+    if (mp.luces) return; const geo = new T.PlaneGeometry(1, 1).translate(0, -.5, 0), tx = texLiana();
+    const mat = new T.MeshStandardMaterial({ map: tx, alphaTest: .4, side: T.DoubleSide, roughness: .8, emissive: lin('#5ac8a0'), emissiveMap: tx, emissiveIntensity: .32 }); mat.userData.done = 1;
+    const L = []; for (const c of C) { const n = Math.floor(c.L / 3.2); for (let i = 0; i < n; i++) { if (R0() < .35) continue; const p = c.at(-c.L / 2 + (i + R0()) * c.L / n); if (!p) continue; L.push([p[0] + c.nx * (.6 + R0() * .8), p[1] + c.nz * (.6 + R0() * .8), 2.5 + R0() * 4, Math.atan2(c.nx, c.nz) + (R0() - .5) * .8]) } }
+    if (!L.length) return; const im = new T.InstancedMesh(geo, mat, L.length), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), S3 = new T.Vector3();
+    L.forEach(([x, z, h, ry], i) => { E.set(0, ry, 0); Q.setFromEuler(E); V.set(x, 6.5, z); S3.set(2.2, h, 1); M.compose(V, Q, S3); im.setMatrixAt(i, M) }); g.add(im) }
 
   // muros = cajas de choque largas del mapa; sus caras interiores reciben antorchas, estandartes, cadenas y escombros
   function caras(obs, W, Hh) {
@@ -87,8 +220,10 @@ const MAZ = (() => {
       porTick.push(t => { const f = .85 + Math.sin(t * 11 + ph) * .08 + Math.sin(t * 23 + ph * 2) * .06; a.scale.setScalar(1.5 * k * f); a.material.opacity = .9 * f; b.scale.setScalar(.55 * k * (2 - f)) });
       fuentes.push({ x, y, z, k }); return a };
 
-    if (estilo === 'cripta') piso(g, mp, W, Hh);
+    if (estilo === 'cripta' || estilo === 'templo') piso(g, mp, W, Hh, estilo === 'templo' ? '#6a948c' : null);
+    if (estilo !== 'gruta') amurallar(g); else { pisoCueva(g, mp, W, Hh); rocosear(g, mp) }
     const C = caras(obs, W, Hh);
+    if (estilo === 'gruta') lianas(g, C, R0, mp);
 
     // sombras de contacto al pie de cada cara de muro
     for (const c of C) { const m = new T.Mesh(planoGeo, aoM); const ln = c.L; if (c.alongX) { m.scale.set(ln, 1, 2.6); m.position.set(c.o.x, .05, c.cz + c.nz * 1.3); m.rotation.y = c.nz > 0 ? 0 : Math.PI } else { m.scale.set(ln, 1, 2.6); m.rotation.y = c.nx > 0 ? -Math.PI / 2 : Math.PI / 2; m.position.set(c.cx + c.nx * 1.3, .05, c.o.z) } m.renderOrder = 1; g.add(m) }
@@ -158,10 +293,10 @@ const MAZ = (() => {
     porTick.push((t, dt) => { if (!G.me || typeof cam === 'undefined') return; const ax = cam.position.x, az = cam.position.z, bx = G.me.x, bz = G.me.z, dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
       for (const a of altos) { const u = ((a.x - ax) * dx + (a.z - az) * dz) / L2, cx = ax + dx * u - a.x, cz = az + dz * u - a.z; const tapa = u > .05 && u < .97 && cx * cx + cz * cz < 3.2;
         const obj = tapa ? .28 : 1; if (Math.abs(a.k - obj) < .01) continue; a.k += (obj - a.k) * Math.min(1, (dt || .016) * 8);
-        if (!a.mats) { a.mats = []; a.o.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(m => m.clone()) : n.material.clone(); (Array.isArray(n.material) ? n.material : [n.material]).forEach(m => a.mats.push(m)) } }) }
+        if (!a.mats) { a.mats = []; a.o.traverse(n => { if (n.isMesh) { const cl = m => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData = Object.assign({}, m.userData); return c }; n.material = Array.isArray(n.material) ? n.material.map(cl) : cl(n.material); (Array.isArray(n.material) ? n.material : [n.material]).forEach(m => a.mats.push(m)) } }) }
         for (const m of a.mats) { m.transparent = a.k < .99; m.opacity = a.k; m.depthWrite = a.k > .9 } } });
     ticks.push((t, dt) => { for (const f of porTick) f(t, dt) });
     return { fuentes };
   }
-  return { vestir, texLosas };
+  return { vestir, texLosas, roca: rocaDe };
 })();

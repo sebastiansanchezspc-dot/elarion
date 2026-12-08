@@ -593,7 +593,8 @@ function buildMap(id) {
       for (const list of Object.values(cells)) {
       let cx = 0, cz = 0, cy = 0; for (const p of list) { cx += p.x; cz += p.z; cy += H(p.x, p.z) } cx /= list.length; cz /= list.length; cy /= list.length;
       let rr = 0; for (const p of list) rr = Math.max(rr, Math.hypot(p.x - cx, p.z - cz));
-      for (const [geo, mat0, rel] of KIT.parts(kit, nm)) { const own = tint && /cristal/.test(mat0.name), mat = own ? KIT.tint(mat0, tint) : mat0;
+      for (const [geo, mat0, rel] of KIT.parts(kit, nm)) { const own = tint && /cristal/.test(mat0.name); let mat = own ? KIT.tint(mat0, tint) : mat0;
+        if (mp.estilo === 'gruta' && mp.tipo === 'mazmorra' && typeof MAZ !== 'undefined' && MAZ.roca && /k_vc/.test(mat.name) && !/cristal/.test(nm)) mat = MAZ.roca(mat, mp);
         geo.boundingSphere || geo.computeBoundingSphere(); const g2 = new T.BufferGeometry(); for (const a in geo.attributes) g2.setAttribute(a, geo.attributes[a]); g2.setIndex(geo.index); g2.groups = geo.groups; g2.userData = geo.userData;
         g2.boundingSphere = new T.Sphere(new T.Vector3(cx, cy, cz), rr + geo.boundingSphere.radius * sr[1] * 1.3 + 2);
         const im = new T.InstancedMesh(g2, mat, list.length); if (tall) im.userData.items = []; im.userData.cc = [cx, cz]; im.userData.far = lejos ? lejos + rr : 0;

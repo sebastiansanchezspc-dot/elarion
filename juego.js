@@ -186,7 +186,7 @@ function dmgMob(m, pct, crit) {
   if (m.hp <= 0) killMob(m);
 }
 function basicAttack() {
-  const me = G.me, t = G.tgt; if (!t || me.act) return; const s = stats(); me.acd = s.aspd; me.face = Math.atan2(t.x - me.x, t.z - me.z);
+  const me = G.me, t = G.tgt; if (!t || me.act) return; const s = stats(); me.acd = s.aspd; me.face = lerpA(me.face, Math.atan2(t.x - me.x, t.z - me.z), .6);
   me.elem = 'neutro'; const c = COMBO[me.P.style] || COMBO.espada; const hit = c[(me.combo = (me.combo || 0) + 1) % c.length];
   play(me, hit, me.P.wcol, () => dmgMob(t, 100));
 }
