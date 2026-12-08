@@ -58,6 +58,20 @@
       `<rect x="11" y="9" width="42" height="7.4" rx="3.7" fill="${H.F('madera', 'v')}" ${H.K}/><rect x="11" y="47.6" width="42" height="7.4" rx="3.7" fill="${H.F('madera', 'v')}" ${H.K}/>` +
       `<circle cx="11.6" cy="12.7" r="2" fill="${H.F('oro')}" ${H.K}/><circle cx="52.4" cy="12.7" r="2" fill="${H.F('oro')}" ${H.K}/><circle cx="11.6" cy="51.3" r="2" fill="${H.F('oro')}" ${H.K}/><circle cx="52.4" cy="51.3" r="2" fill="${H.F('oro')}" ${H.K}/>` +
       H.ln('M38 40L35 50M42 40L44 50', '#b8323a', 1.6, .9) + `<circle cx="40" cy="40" r="6" fill="${H.F('sangre', 'v')}" ${H.K}/>` + H.grab('M37.6 40H42.4M40 37.6V42.4', .6) + H.hl('M18 16V48', .5, .8),
+    // Atributos: escudo de acero con la estrella de los seis atributos grabada en oro y una gema
+    'Menú Atributos': H => { const P = r => Array.from({ length: 6 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 3; return (i ? 'L' : 'M') + (32 + Math.cos(a) * r).toFixed(2) + ' ' + (33 + Math.sin(a) * r).toFixed(2) }).join('') + 'Z';
+      const V = [12, 8, 11, 6.4, 9.6, 7.2], Q = V.map((r, i) => { const a = -Math.PI / 2 + i * Math.PI / 3; return (i ? 'L' : 'M') + (32 + Math.cos(a) * r).toFixed(2) + ' ' + (33 + Math.sin(a) * r).toFixed(2) }).join('') + 'Z';
+      return H.bg('noche') + H.sh('M32 7L52 14Q53 38 32 57Q11 38 12 14Z', H.F('acero', 'v')) + '<path d="M32 7L52 14Q53 38 32 57Z" fill="#000" opacity=".2"/>' +
+        H.ln('M32 9.4L49.6 15.6Q50.4 37 32 54Q13.6 37 14.4 15.6Z', H.F('oro', 'h'), 1.6) + H.grab(P(13.4) + P(8.8) + P(4.4), .5) +
+        `<path d="${Q}" fill="#ffd970" opacity=".55" stroke="${H.F('oro', 'h')}" stroke-width="1.1"/>` + H.gem(32, 33, 2.4, '#2f8fe0') + H.hl('M17 17Q18 30 24 40', .6, 1) },
+    // Habilidades: tomo abierto con una runa estelar que brilla sobre las páginas
+    'Menú Habilidades': H => H.bg('noche') +
+      H.sh('M8 22Q20 17 32 22V52Q20 47 8 52Z', H.F('cuero', 'v')) + H.sh('M56 22Q44 17 32 22V52Q44 47 56 52Z', H.F('cuero', 'v')) +
+      H.sh('M10.6 21Q21 17.4 31 21.4V49Q21 45 10.6 48.6Z', H.F('hueso', 'v')) + H.sh('M53.4 21Q43 17.4 33 21.4V49Q43 45 53.4 48.6Z', H.F('hueso', 'v')) +
+      '<path d="M33 21.4Q43 17.4 53.4 21V48.6Q43 45 33 49Z" fill="#000" opacity=".1"/>' + H.ln('M14 27Q21 24.6 28 27M14 31.6Q21 29.2 28 31.6M14 36.2Q21 33.8 28 36.2M14 40.8Q21 38.4 26 40.4', '#6a5a3a', .55, .6) +
+      H.halo('<circle cx="43" cy="32" r="9" fill="#9fdcff"/>') + H.ln('M43 23.6L45 30L51.4 32L45 34L43 40.4L41 34L34.6 32L41 30Z', '#2f8fe0', .9, .95) +
+      '<path d="M43 25.6L44.4 30.6L49.4 32L44.4 33.4L43 38.4L41.6 33.4L36.6 32L41.6 30.6Z" fill="#dff4ff"/>' + H.ln('M32 21V52', '#3a2a14', 1.2, .8) +
+      `<rect x="29.6" y="50" width="4.8" height="9" rx="1" fill="${H.F('sangre', 'v')}" ${H.K}/>` + H.hl('M12 23Q20 20 29 22.4', .6, .8),
   };
   for (const n in M) EMBLEMA.add(n, M[n]);
 })();

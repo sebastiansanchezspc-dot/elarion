@@ -62,10 +62,13 @@ function walkPose(ph, style, run) {
   const s = Math.sin(ph), c = Math.cos(ph), st0 = STANCE[style] || {}, a = run ? 1 : .6, w = {};
   for (const k of ['uaR', 'laR', 'hR', 'uaL', 'laL', 'hL']) if (st0[k]) w[k] = st0[k].slice();
   const sw = (k, v) => { const b = w[k] || [0, 0, 0]; w[k] = [b[0] + v[0], b[1] + v[1], b[2] + v[2]] };
-  sw('uaL', [.5 * s * a, 0, .06]); sw('uaR', [-.5 * s * a, 0, -.06]); sw('laL', [-.35 - .2 * Math.max(0, -s), 0, 0]); sw('laR', [-.35 - .2 * Math.max(0, s), 0, 0]);
-  Object.assign(w, { h: [0, s * .1 * a, 0], s: [.06 + .08 * a, -s * .1 * a, 0], c: [.03, 0, 0], hd: [-.06, s * .05, 0],
-    ulL: [-.62 * s * a, 0, .02], ulR: [.62 * s * a, 0, -.02], llL: [.15 + 1.05 * Math.max(0, c) * a, 0, 0], llR: [.15 + 1.05 * Math.max(0, -c) * a, 0, 0],
-    fL: [-.25 * Math.max(0, c) * a, 0, 0], fR: [-.25 * Math.max(0, -c) * a, 0, 0], root: [0, -.03 + .05 * Math.abs(c) * a, 0] });
+  // brazos sueltos que se doblan más al ir hacia adelante; cadera que rota y se ladea; pecho que contra-gira; cabeza que se mantiene estable
+  sw('uaL', [.55 * s * a, 0, .07 + .03 * Math.abs(s)]); sw('uaR', [-.55 * s * a, 0, -.07 - .03 * Math.abs(s)]); sw('laL', [-.3 - .35 * Math.max(0, -s) * a, 0, 0]); sw('laR', [-.3 - .35 * Math.max(0, s) * a, 0, 0]);
+  sw('hL', [.12 * s * a, 0, 0]); sw('hR', [-.12 * s * a, 0, 0]);
+  const b2 = Math.sin(ph * 2);   // dos veces por ciclo: el peso cae en cada pie
+  Object.assign(w, { h: [.03 * a, s * .16 * a, c * .05 * a], s: [.07 + .1 * a, -s * .13 * a, -c * .03 * a], c: [.04 + .03 * a + b2 * .02 * a, -s * .05 * a, 0], hd: [-.08 - .03 * a - b2 * .015 * a, s * .06 * a, c * .02 * a],
+    ulL: [-.68 * s * a, 0, .02], ulR: [.68 * s * a, 0, -.02], llL: [.18 + 1.15 * Math.max(0, c) * a, 0, 0], llR: [.18 + 1.15 * Math.max(0, -c) * a, 0, 0],
+    fL: [-.3 * Math.max(0, c) * a + .18 * Math.max(0, -s) * a, 0, 0], fR: [-.3 * Math.max(0, -c) * a + .18 * Math.max(0, s) * a, 0, 0], root: [c * .012 * a, -.035 + .06 * Math.abs(c) * a, 0] });
   return w;
 }
 function play(e, seq, color, onHit) {
@@ -75,17 +78,24 @@ function play(e, seq, color, onHit) {
 function charTick(e, t, dt) {
   const P = e.P; if (!P) return; for (const f of e.ticks) f(t);
   const st0 = STANCE[P.style] || {}, br = Math.sin(t * 2.1 + e.x), sw = Math.sin(t * .8 + e.z);
-  const idle = { s: [br * .012, Math.sin(t * .55) * .03, 0], c: [br * .018, 0, 0], hd: [Math.sin(t * .9) * .025, Math.sin(t * .45 + e.x) * .1, 0], h: [0, 0, sw * .015],
-    uaL: [Math.sin(t * 1.7) * .03, 0, br * .012], uaR: [Math.sin(t * 1.7 + 1) * .03, 0, -br * .012], root: [sw * .006, br * .004, 0] };
+  const mira = Math.sin(t * .37 + e.z) * .5 + Math.sin(t * .13 + e.x) * .5, peso = Math.sin(t * .42 + e.x * .3);
+  const idle = { s: [br * .016, Math.sin(t * .55) * .04, peso * .02], c: [br * .022, mira * .05, 0], hd: [Math.sin(t * .9) * .03, mira * .22, Math.sin(t * .6) * .02], h: [0, mira * .04, sw * .02 + peso * .025],
+    uaL: [Math.sin(t * 1.7) * .035, 0, br * .015], uaR: [Math.sin(t * 1.7 + 1) * .035, 0, -br * .015], ulL: [0, 0, peso * .03], ulR: [0, 0, peso * .03], llL: [Math.max(0, peso) * .08, 0, 0], llR: [Math.max(0, -peso) * .08, 0, 0],
+    root: [sw * .01 + peso * .012, br * .005, 0] };
+  // se inclina hacia el giro (como al correr de verdad) y retrocede un instante cuando lo golpean
+  const giro = e._pf == null ? 0 : Math.atan2(Math.sin(e.face - e._pf), Math.cos(e.face - e._pf)) / Math.max(dt, 1e-3); e._pf = e.face;
+  e._lean = (e._lean || 0) + (Math.max(-.22, Math.min(.22, -giro * .045 * (e.mv || 0))) - (e._lean || 0)) * Math.min(1, dt * 8);
+  const kh = e.hitT != null ? Math.max(0, 1 - (G.t - e.hitT) / .32) : 0, golpe = kh > 0 ? { s: [-.12 * kh, 0, 0], c: [-.16 * kh, 0, .04 * kh], hd: [-.2 * kh, 0, 0], uaL: [-.15 * kh, 0, .12 * kh], uaR: [-.15 * kh, 0, -.12 * kh] } : null;
   let pose;
   if (e.act) {
     const A = e.act, k = A.ks[A.i]; A.t += dt; const p = Math.min(1, A.t / k.d); pose = mixPose(A.from, k.p, k.e(p));
     if (k.fx && !k.fired && (k.fx === 'charge' || k.fx === 'whirl' || p > .55)) { k.fired = 1; heroFxEvent(k.fx, P, A.color); if (k.fx !== 'charge' && !A.hit) { A.hit = true; A.onHit && A.onHit() } }
     if (p >= 1) { A.from = k.p; A.t = 0; A.i++; if (A.i >= A.ks.length) { if (!A.hit && A.onHit) A.onHit(); e.act = null } }
-    pose = addPose(pose, { s: idle.s });
+    pose = addPose(pose, { s: idle.s }); if (golpe) pose = addPose(pose, golpe);
   } else if (e.dead) pose = mixPose(e.cur || st0, DEAD, Math.min(1, (e.deadT = (e.deadT || 0) + dt) * 3));
   else if (e.sit) pose = addPose(SIT, { hd: idle.hd, c: idle.c });
-  else { pose = addPose(st0, idle); if (e.mv > .01) pose = mixPose(pose, walkPose(e.walkPh, P.style, e.run !== false), Math.min(1, e.mv)) }
+  else { pose = addPose(st0, idle); if (e.mv > .01) pose = mixPose(pose, walkPose(e.walkPh, P.style, e.run !== false), Math.min(1, e.mv)); if (golpe) pose = addPose(pose, golpe) }
+  if (Math.abs(e._lean) > .002 && !e.dead) pose = addPose(pose, { h: [0, 0, e._lean * .6], s: [0, 0, e._lean * .5], hd: [0, 0, -e._lean * .4] });
   e.cur = pose; applyPose(P, pose); clothTick(P, t, dt);
   if (P.face && P.face.morphTargetDictionary) { e.blink -= dt; const i = P.face.morphTargetDictionary.Fcl_EYE_Close ?? P.face.morphTargetDictionary.Blink; if (i !== undefined) P.face.morphTargetInfluences[i] = e.blink < .12 && e.blink > 0 || e.dead ? 1 : 0; if (e.blink < 0) e.blink = rnd(2, 5) }
 }
@@ -115,15 +125,17 @@ function placeEnt(e) { e.o.position.set(e.x, G.W.H(e.x, e.z), e.z); e.o.rotation
 function jobOf(id) { return JOBS[id] || JOBS[(ADV[id] || {}).base] || JOBS.guardian }
 function stats() {
   const L = S.L, j = jobOf(S.cls), ad = ADV[S.cls] || {}, tank = j.rol === 'tanque', mag = j.m === 'matk', st0 = styleOf(S.cls);
-  const b = G.me && G.me.buf || {}, now = G.t;
-  return { hp: Math.round((120 + L * 28) * (tank ? 1.3 : 1) * (ad.hpm || 1)), sp: Math.round((40 + L * 6) * (mag ? 1.4 : 1)),
-    atk: Math.round((12 + L * 3.2) * (1 + S.o.ref * .06) * (ad.atkm || 1) * (b.atk > now ? 1.15 : 1)),
-    def: Math.round((6 + L * 2.2) * (tank ? 1.4 : 1) * (b.def > now ? 1.6 : 1)), crit: .08 + (st0 === 'dagas' ? .07 : 0),
-    range: st0 === 'arco' || st0 === 'baculo' ? 9 : 2.5, aspd: st0 === 'dagas' || st0 === 'punos' ? .62 : st0 === 'pesada' ? 1.05 : .82,
-    spd: SPEED * (b.spd > now ? 1.35 : 1) };
+  const b = G.me && G.me.buf || {}, now = G.t, P = typeof PROG !== 'undefined' ? PROG.bono() : { atkP: 0, hpP: 0, spP: 0, def: 0, defP: 0, crit: 0, aspd: 1, flee: 0, atk: 0, range: 0, cura: 0, regen: 0, spReg: 0 };
+  // atributos (FUE/AGI/VIT/INT/DES/SUE) y pasivas aprendidas: ui/progreso.js
+  return { hp: Math.round((120 + L * 28) * (tank ? 1.3 : 1) * (ad.hpm || 1) * (1 + P.hpP)), sp: Math.round((40 + L * 6) * (mag ? 1.4 : 1) * (1 + P.spP)),
+    atk: Math.round((12 + L * 3.2 + P.atk) * (1 + S.o.ref * .06) * (ad.atkm || 1) * (b.atk > now ? 1.15 : 1) * (1 + P.atkP)),
+    def: Math.round((6 + L * 2.2 + P.def) * (tank ? 1.4 : 1) * (b.def > now ? 1.6 : 1) * (1 + P.defP)), crit: .08 + (st0 === 'dagas' ? .07 : 0) + P.crit,
+    range: (st0 === 'arco' || st0 === 'baculo' ? 9 : 2.5) + (st0 === 'arco' || st0 === 'baculo' ? P.range : 0), aspd: Math.max(.3, (st0 === 'dagas' || st0 === 'punos' ? .62 : st0 === 'pesada' ? 1.05 : .82) * P.aspd),
+    spd: SPEED * (b.spd > now ? 1.35 : 1), flee: P.flee, regen: P.regen, spReg: P.spReg, cura: P.cura };
 }
 // Habilidades de la barra: las de la clase (y de su clase base si es una rama). Se desbloquean al subir de nivel.
 function skillList() {
+  if (typeof PROG !== 'undefined') return PROG.barra();   // la barra la armas tú en Habilidades (K)
   const out = [], add1 = (id) => { const j = JOBS[id]; if (!j) return; for (const s of j.sk) { if (s.t === 'pasiva' || out.length >= 6) continue;
     const un = j.tier <= 1 ? 1 + Math.floor((s.lv - j.lv[0]) * .5) : 10 + Math.floor((s.lv - j.lv[0]) * .5); out.push({ s, job: j, r: calcHab(s, j), un }) } };
   add1(S.cls); if (ADV[S.cls]) add1(ADV[S.cls].base); return out;
@@ -133,27 +145,31 @@ function hotbar() {
   // arco alrededor del botón de ataque (abajo a la derecha): 4 en el anillo interior, 2 + poción + AUTO en el exterior
   const W = 340, Hh = 310, cx = W - 94, cy = Hh - 80, at = (r, a, s) => `left:${(cx + r * Math.cos(a * Math.PI / 180) - s / 2).toFixed(1)}px;top:${(cy - r * Math.sin(a * Math.PI / 180) - s / 2).toFixed(1)}px`;
   const POS = [[98, 188], [98, 147], [98, 106], [98, 65], [170, 182], [170, 157]];
-  const a = $i('act'); a.innerHTML = G.sks.map((k, i) => { const c = ELEM_C[k.r.e] || '#c9c4b8', p = POS[i] || POS[5];
+  const a = $i('act'); a.innerHTML = G.sks.map((k, i) => { const p = POS[i] || POS[5];
+    if (!k) return `<button class="sk vacio" data-i="${i}" style="${at(p[0], p[1], 60)}" title="Casilla vacía: asigna una habilidad (K)"><div class="face">+</div><span class="k">${i + 1}</span></button>`;
+    const c = ELEM_C[k.r.e] || '#c9c4b8';
     return `<button class="sk" data-i="${i}" style="${at(p[0], p[1], 60)}" title="${esc(k.s.n)} · ${esc(TIPO_N[k.s.t] || k.s.t)} · ${esc(ELEM_N[k.r.e] || '')} · ${k.r.sp} SP · nivel ${k.un}"><div class="face" style="--ec:${({ neutro: '#5a78b8', sagrado: '#d9a23a', tierra: '#b8873a' })[k.r.e] || c};background:${skBg(c)}">${svgI(k.s.t, 2.1, c, k.s.n)}<i class="cd"></i><b class="cdt"></b></div><span class="k">${i + 1}</span><span class="spc">${k.r.sp}</span></button>` }).join('')
     + `<button class="sk" id="atk" style="${at(0, 0, 96)}" title="Atacar (Espacio)"><i class="runa"></i><div class="face">${svgI('atk', 1.8, null, 'Ataque')}</div></button>`
     + `<button class="sk" id="potB" style="${at(170, 132, 52)};width:52px;height:52px" title="Poción (F)"><div class="face">${svgI('pot', 1.8, null, 'Poción')}</div><span id="potN"></span><span class="k">F</span></button>`
     + `<button id="auto" style="${at(170, 106, 58)}" title="Cazar solo (T)"><div class="face">${svgI('auto')}</div><i class="spin"></i><span class="lbl">Auto</span></button>`;
-  a.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; if (b.id === 'auto') return toggleAuto(); if (b.id === 'potB') return drink(); if (b.id === 'atk') return atkBtn(); useSkill(+b.dataset.i) };
-  $i('auto').classList.toggle('on', !!G.auto); updHud(true);
+  a.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; if (b.id === 'auto') return toggleAuto(); if (b.id === 'potB') return drink(); if (b.id === 'atk') return atkBtn(); if (!G.sks[+b.dataset.i] && typeof PROG !== 'undefined') return PROG.habilidades(); useSkill(+b.dataset.i) };
+  $i('auto').classList.toggle('on', !!G.auto); updHud(true); typeof PROG !== 'undefined' && PROG.avisos();
 }
 // Botón de ataque: ataca al objetivo o al monstruo más cercano.
 function atkBtn() { const me = G.me; if (me.dead) return; if (!G.tgt || G.tgt.dead) G.tgt = nearestMob(20); if (!G.tgt) return log('No hay ningún monstruo cerca.', 'bad'); me.attacking = true; me.dest = null; G.goal = null; updHud(true) }
 function toggleAuto(on) { G.auto = on == null ? !G.auto : on; $i('auto').classList.toggle('on', G.auto); if (!G.auto) { G.me.attacking = false; G.qauto && setQAuto(false) } log(G.auto ? 'AUTO activado: cazas solo, usas habilidades, pociones y recoges el botín.' : 'AUTO desactivado.', 'sys') }
 
 function gainXp(x) {
-  S.xp += x; let up = false; while (S.xp >= expNivel(S.L) && S.L < NIVEL_MAX) { S.xp -= expNivel(S.L); S.L++; up = true }
+  S.xp += x; let up = false; const L0 = S.L; while (S.xp >= expNivel(S.L) && S.L < NIVEL_MAX) { S.xp -= expNivel(S.L); S.L++; up = true }
   if (up) { const m = stats(); G.me.hp = m.hp; G.me.sp = m.sp; heroFxEvent('heal', G.me.P, '#ffe08a'); heroFxEvent('roar', G.me.P, '#ffe08a');
     const b = $i('lvup'); b.textContent = '¡Nivel ' + S.L + '!'; b.style.opacity = 1; setTimeout(() => b.style.opacity = 0, 1800); log('¡Subiste a nivel ' + S.L + '!', 'sys');
-    for (const k of G.sks) if (k.un === S.L) log('Nueva habilidad: ' + k.s.n, 'sys'); updHud(true) }
+    if (typeof PROG !== 'undefined') PROG.subioNivel(L0); updHud(true) }
 }
 function hurtMe(dmg, from) {
-  const me = G.me; if (me.dead) return; const m = stats(); dmg = Math.max(1, Math.round(dmg * (1 - m.def / (m.def + 220 + 10 * ((from && from.d.lv) || 1)))));
-  me.hp -= dmg; me.inCombat = 3; floatTxt(me.x, 2.1, me.z, '-' + dmg, 'hurt');
+  const me = G.me; if (me.dead) return; const m = stats();
+  if (m.flee && Math.random() < m.flee) { floatTxt(me.x, 2.1, me.z, 'Esquiva', 'miss'); me.inCombat = 3; return }
+  dmg = Math.max(1, Math.round(dmg * (1 - m.def / (m.def + 220 + 10 * ((from && from.d.lv) || 1)))));
+  me.hp -= dmg; me.inCombat = 3; me.hitT = G.t; floatTxt(me.x, 2.1, me.z, '-' + dmg, 'hurt');
   if (from && !G.tgt && (G.auto || !me.dest)) { G.tgt = from; me.attacking = G.auto }
   if (me.hp <= 0) { me.hp = 0; me.dead = true; me.deadT = 0; me.act = null; me.attacking = false; G.tgt = null; log('Has caído. Vuelves a tu punto de retorno…', 'bad');
     setTimeout(() => { me.dead = false; me.deadT = 0; const mm = stats(); me.hp = mm.hp; me.sp = mm.sp; const sp = MAPAS[S.save].spawn; travel(S.save, sp[0], sp[1]) }, 3500) }
@@ -187,12 +203,12 @@ function useSkill(i) {
   me.pend = null; me.sp -= k.r.sp; G.cds[i] = G.t + Math.max(1, k.r.cd || 1);
   if (tg) me.face = Math.atan2(tg.x - me.x, tg.z - me.z);
   const col = ELEM_C[k.r.e] && k.r.e !== 'neutro' ? ELEM_C[k.r.e] : me.P.wcol; me.elem = k.r.e;
-  const lvK = Math.min(1, Math.max(0, (S.L - k.un) / 15)), pct = (k.r.pct1 || 100) + ((k.r.pct || 150) - (k.r.pct1 || 100)) * lvK;
+  const lvK = k.lvS ? 1 : Math.min(1, Math.max(0, (S.L - k.un) / 15)), pct = (k.r.pct1 || 100) + ((k.r.pct || 150) - (k.r.pct1 || 100)) * lvK;
   const f = SKPOSE[t] || SKPOSE.golpe; const seq = f(me.P.style); log('» ' + k.s.n, 'wd');
   play(me, seq, col, () => {
     if (t === 'area') { for (const m of G.mobs) if (!m.dead && dist(m, me) < (k.r.r || 3.5) + .5) dmgMob(m, pct) }
     else if (t === 'zona') { for (const m of G.mobs) if (!m.dead && dist(m, tg) < 3.5) dmgMob(m, pct * (k.r.dur || 5) * .35) }
-    else if (t === 'cura') { const m = stats(), h = Math.round(m.hp * .3); me.hp = Math.min(m.hp, me.hp + h); floatTxt(me.x, 2.1, me.z, '+' + h, 'heal') }
+    else if (t === 'cura') { const m = stats(), h = Math.round(m.hp * .3 * (1 + (m.cura || 0))); me.hp = Math.min(m.hp, me.hp + h); floatTxt(me.x, 2.1, me.z, '+' + h, 'heal') }
     else if (t === 'buff' || t === 'aura') { me.buf.atk = me.buf.def = G.t + 12; log('Te sientes más fuerte (12 s).', 'sys') }
     else if (t === 'mov') { me.buf.spd = G.t + 5 }
     else if (t === 'invoca') { for (const m of G.mobs) if (!m.dead && dist(m, me) < 6) dmgMob(m, pct || 160) }
@@ -241,7 +257,7 @@ function mobAnim(m, dt, mv) {
   else if (m.act) { if (!m.act.anim) { m.act.anim = 1; A.play(m.act.s ? 'skill' : 'attack', { once: true, fade: .1, dur: m.act.dur * 1.05 }) } }
   else if (m.hitA > 0) { }
   else if (mv) A.play('walk', { fade: .25, speed: Math.max(.6, Math.min(2.4, m.spd * mv / Math.max(.8, m.H * .9))) });
-  else A.play('idle', { fade: .3 });
+  else A.play('idle', { fade: .3, speed: m.vI || (m.vI = .85 + Math.random() * .3) });
   A.update(dt);
 }
 function makeMob(k, pos) {
@@ -360,7 +376,21 @@ function mobTickGLB(m, dt, t) {
   else if (m.ret) { if (stepTo(m, m.hx, m.hz, dt, m.spd * 1.4)) m.ret = false; mv = 1.4 }
   else { m.wT -= dt; if (m.wT <= 0) { m.wT = rnd(3, 8); m.wp = m.fix ? null : { x: m.hx + rnd(-7, 7), z: m.hz + rnd(-7, 7) } } if (m.wp) { if (stepTo(m, m.wp.x, m.wp.z, dt, m.spd * .45)) m.wp = null; mv = .45 } }
   if (!(m.stun > G.t)) m.inner.rotation.z = 0;
-  mobAnim(m, dt, mv); placeEnt(m);
+  mobVida(m, dt, t, mv); mobAnim(m, dt, mv); placeEnt(m);
+}
+// Capa de vida encima de las animaciones de Blender: se inclina al correr y al girar, se sobresalta al verte,
+// retrocede y se aplasta un instante cuando le pegas. Así ningún monstruo se mueve como una figura rígida.
+function mobVida(m, dt, t, mv) {
+  const H = m.H, I = m.inner; m.mvS = (m.mvS || 0) + (mv - (m.mvS || 0)) * Math.min(1, dt * 6);
+  const giro = m._pf == null ? 0 : Math.atan2(Math.sin(m.face - m._pf), Math.cos(m.face - m._pf)) / Math.max(dt, 1e-3); m._pf = m.face;
+  m._lean = (m._lean || 0) + (Math.max(-.2, Math.min(.2, -giro * .05 * Math.min(1, m.mvS))) - (m._lean || 0)) * Math.min(1, dt * 7);
+  if (m.aggro && !m._ag) { m._agT = G.t; if (!m.d.boss) floatTxt(m.x, H + .7, m.z, '!', 'alerta') } m._ag = !!m.aggro;
+  const ka = m._agT != null ? Math.max(0, 1 - (G.t - m._agT) / .4) : 0, salto = Math.sin(ka * Math.PI) * .22 * Math.min(1.4, H);
+  const kh = m.hitT != null ? Math.max(0, 1 - (G.t - m.hitT) / .28) : 0, kq = kh * kh * (m.d.boss ? .4 : 1);
+  I.position.set(0, salto, -kq * .2 * Math.min(1.5, H));
+  if (!(m.stun > G.t)) I.rotation.z = m._lean;
+  I.rotation.x = .1 * Math.min(1.2, m.mvS) * (m.act ? 0 : 1) - kq * .22;
+  I.scale.set(1 + kq * .1, 1 - kq * .12 + ka * .06, 1 + kq * .1);
 }
 
 // ---------------- NPCs y otros aventureros ----------------
@@ -610,6 +640,7 @@ function bolsa() {
 const MUNDO_POS = { fortaleza: [1, 0], forja: [2, 0], norte: [0, 1], picos: [1, 1], ceniza: [2, 1], pantano: [0, 2], bosque: [1, 2], cripta: [2, 2],
   lumen: [0, 3], pradera: [1, 3], dunas: [2, 3], gruta: [3, 3], ambar: [2, 4], templo: [2, 5] };
 function mapaMundo() {
+  if (typeof PROG !== 'undefined') return PROG.mundo();
   const cx = c => 2 + c * 24.5, cy = r => 1.5 + r * 16.4, ctr = id => [cx(MUNDO_POS[id][0]) + 11, cy(MUNDO_POS[id][1]) + 6.5];
   const box = id => { const m = MAPAS[id], [c, r] = MUNDO_POS[id], aqui = G.map === id, ico = m.tipo === 'ciudad' ? '🏰' : m.tipo === 'mazmorra' ? '💀' : '⚔';
     return `<button class="wm ${m.tipo}${aqui ? ' aqui' : ''}" data-m="${id}" style="left:${cx(c)}%;top:${cy(r)}%"><b>${ico} ${esc(m.n)}</b><small>${m.lv ? 'Nv ' + m.lv : 'Ciudad'}${aqui ? ' · aquí' : S.seen[id] ? '' : ' · sin explorar'}</small></button>` };
@@ -775,7 +806,7 @@ document.addEventListener('dblclick', e => e.preventDefault(), { passive: false 
 CVS.addEventListener('wheel', e => { G.zoom = Math.max(.45, Math.min(1.7, G.zoom * (e.deltaY > 0 ? 1.1 : .9))) }, { passive: true });
 addEventListener('keydown', e => {
   if (!G.started || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); G.keys[k] = true;
-  if (k >= '1' && k <= '6') useSkill(+k - 1); else if (k === 'f') drink(); else if (k === 't') toggleAuto(); else if (k === 'i') bolsa(); else if (k === 'm') mapaMundo(); else if (k === 'v') vestir(); else if (k === ' ') { e.preventDefault(); atkBtn() } else if (k === 'b') bestiario(); else if (k === 'o') eventos();
+  if (k >= '1' && k <= '6') useSkill(+k - 1); else if (k === 'f') drink(); else if (k === 't') toggleAuto(); else if (k === 'i') bolsa(); else if (k === 'm' && typeof PROG === 'undefined') mapaMundo(); else if (k === 'v') vestir(); else if (k === ' ') { e.preventDefault(); atkBtn() } else if (k === 'b') bestiario(); else if (k === 'o') eventos();
   else if (k === 'escape') { $i('win').hidden = true; closeDlg(); G.tgt = null } else if (k === 'tab') { e.preventDefault(); G.tgt = nearestMob(30); G.me.attacking = !!G.tgt }
 });
 addEventListener('keyup', e => G.keys[e.key.toLowerCase()] = false);
@@ -784,7 +815,7 @@ addEventListener('keyup', e => G.keys[e.key.toLowerCase()] = false);
 function updMe(dt) {
   const me = G.me, m = stats(); me.mvNow = false;
   me.acd = (me.acd || 0) - dt; me.inCombat = (me.inCombat || 0) - dt;
-  if (!me.dead) { me.sp = Math.min(m.sp, me.sp + m.sp * (.012 + (me.inCombat > 0 ? 0 : .02)) * dt); if (me.inCombat <= 0) me.hp = Math.min(m.hp, me.hp + m.hp * .015 * dt) }
+  if (!me.dead) { me.sp = Math.min(m.sp, me.sp + m.sp * (.012 + (me.inCombat > 0 ? 0 : .02)) * (1 + (m.spReg || 0)) * dt); if (me.inCombat <= 0) me.hp = Math.min(m.hp, me.hp + m.hp * .015 * (1 + (m.regen || 0)) * dt) }
   if (me.dead) return;
   // portales
   for (const p of G.W.mp.portales) if (Math.hypot(me.x - p.x, me.z - p.z) < 2.2) { travel(p.a, p.tx, p.tz); return }
@@ -794,6 +825,7 @@ function updMe(dt) {
   if (me.act) { me.mv += (0 - me.mv) * Math.min(1, dt * 10); return }
   if (me.queued != null) { const i = me.queued; me.queued = null; useSkill(i) }
   const t = G.tgt && !G.tgt.dead ? G.tgt : null;
+  if (me.pend != null && !G.sks[me.pend]) me.pend = null;
   if (me.pend != null && t) { const k = G.sks[me.pend], rng = ['proj', 'zona', 'control', 'debuff'].includes(k.s.t) ? 10 : k.s.t === 'carga' ? 7 : Math.max(m.range, 2.6);
     if (dist(me, t) > rng) stepTo(me, t.x, t.z, dt, m.spd); else useSkill(me.pend) }
   else if (me.attacking && t) { if (dist(me, t) > m.range) stepTo(me, t.x, t.z, dt, m.spd); else { me.face = lerpA(me.face, Math.atan2(t.x - me.x, t.z - me.z), Math.min(1, dt * 14)); if (me.acd <= 0) basicAttack() } }
@@ -813,7 +845,7 @@ function think() {
   }
   if ((G.auto || G.qauto) && me.hp < m.hp * .45) drink();
   if (hunting && G.tgt && !me.act && dist(me, G.tgt) < 10) {
-    for (let i = 0; i < G.sks.length; i++) { const k = G.sks[i]; if (S.L < k.un || G.cds[i] > G.t || me.sp < k.r.sp + 4) continue; const t = k.s.t;
+    for (let i = 0; i < G.sks.length; i++) { const k = G.sks[i]; if (!k || S.L < k.un || G.cds[i] > G.t || me.sp < k.r.sp + 4) continue; const t = k.s.t;
       if (t === 'cura' && me.hp > m.hp * .6) continue; if (t === 'mov') continue; if ((t === 'area' || t === 'invoca') && dist(me, G.tgt) > 3.2) continue;
       if (['golpe', 'remate', 'carga'].includes(t) && dist(me, G.tgt) > Math.max(m.range, 2.6) + .5) continue; useSkill(i); break }
   }
