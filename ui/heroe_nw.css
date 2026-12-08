@@ -1,0 +1,129 @@
+/* =========================================================================================
+   Pantalla del Héroe en claro, como los MMO modernos: cielo con nubes detrás del personaje,
+   ranuras de cristal blanco sólo con icono a ambos lados, tarjeta blanca de objetos con casillas
+   grises, pestañas verticales a la derecha y monedas en píldoras arriba. Va después de heroe.css.
+   ========================================================================================= */
+#heroe{--nv:#2f3b5c;--nv2:#5a6b96;--ln:#e3e8f0;--pl:#f3f6fa;--ac:#5b7fd6;background:none!important;color:var(--nv)}
+#heroe .hx-scan,#heroe .hx-frame,#heroe .hx-lines,#heroe .hx-brk,#heroe .hx-side::after{display:none!important}
+
+/* barra superior: título blanco, monedas en píldoras azul noche, cerrar redondo blanco */
+#heroe .hx-top{height:48px}
+#heroe .hx-brand{text-shadow:0 1px 3px rgba(20,40,80,.55)!important}
+#heroe .hx-brand b{color:#fff;font-size:21px;letter-spacing:.5px}
+#heroe .hx-brand small{color:rgba(255,255,255,.85)!important}
+#heroe .hx-logo{background:rgba(255,255,255,.9)!important;box-shadow:0 2px 8px rgba(30,50,90,.25)!important}
+#heroe .hx-logo::before{background:#fff!important}
+#heroe .hx-logo .i3{filter:brightness(.45) saturate(1.4)}
+#heroe .hx-modos{background:rgba(255,255,255,.55)!important;box-shadow:0 2px 10px rgba(30,50,90,.15)}
+#heroe .hx-modos button{color:var(--nv)!important;background:none!important;box-shadow:none!important;font-weight:700}
+#heroe .hx-modos button.on{color:#fff!important;background:linear-gradient(180deg,#6d8be0,#4a68c0)!important;box-shadow:0 2px 6px rgba(40,70,150,.35)!important}
+#heroe .hx-cur>span{background:rgba(36,52,96,.62)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)!important;color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#heroe .hx-x{background:#fff!important;box-shadow:0 2px 10px rgba(30,50,90,.3)!important}
+#heroe .hx-x::before{background:#fff!important}
+#heroe .hx-x i{color:var(--nv)!important}
+#heroe .hx-x:hover::before{background:#eef2fa!important}
+
+/* nombre, nivel y poder: blanco sobre el cielo */
+#heroe .hx-lv{background:rgba(255,255,255,.9)!important}
+#heroe .hx-lv::before{background:linear-gradient(180deg,#6d8be0,#4a68c0)!important}
+#heroe .hx-id>div b{color:#fff}
+#heroe .hx-pow b{color:#fff!important;background:none!important;-webkit-text-fill-color:#fff!important}
+#heroe .hx-pow small::after{background:linear-gradient(90deg,rgba(255,255,255,.8),transparent)!important}
+#heroe .hx-hint{color:rgba(40,60,100,.6)!important}
+
+/* ranuras laterales: sólo el icono, en cristal blanco */
+#heroe .hx-col{gap:14px}
+#heroe .hx-slot,#heroe .hx-slot.der{width:auto;height:auto;padding:5px;border-radius:16px!important;background:rgba(255,255,255,.55)!important;box-shadow:0 4px 14px rgba(40,70,130,.18),inset 0 0 0 1.5px rgba(255,255,255,.9);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .15s,box-shadow .15s}
+#heroe .hx-slot::before,#heroe .hx-slot.der::before{display:none}
+#heroe .hx-slot:hover{transform:translateY(-2px)}
+#heroe .hx-slot.on,#heroe .hx-slot.der.on{background:rgba(255,255,255,.95)!important;box-shadow:0 0 0 3px #ffd25a,0 6px 18px rgba(255,190,60,.4)!important}
+#heroe .hx-slot .hx-sl{display:none}
+#heroe .hx-slot .hx-ic{width:62px;height:62px}
+#heroe .hx-slot.vac .hx-ic .hx-hx{background:rgba(255,255,255,.7)!important}
+#heroe .hx-slot.vac .hx-ic .hx-hx::before{background:linear-gradient(180deg,#eef2f8,#dde4ee)!important}
+#heroe .hx-slot.vac .hx-ic .i3{opacity:.45;filter:brightness(.35)}
+#heroe .hx-up{background:#3fcf6a!important;color:#fff!important;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+
+/* lado derecho: pestañas verticales fuera de la tarjeta y tarjeta blanca */
+#heroe .hx-main{grid-template-columns:auto minmax(200px,1fr) auto minmax(370px,440px)}
+#heroe .hx-side{display:grid!important;grid-template-columns:minmax(0,1fr) 78px;grid-template-rows:minmax(0,1fr);gap:10px;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:0}
+#heroe .hx-side::before{display:none}
+#heroe .hx-tabs{grid-column:2;grid-row:1;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;margin:10px 0 0!important;border:0!important;padding:0}
+#heroe .hx-tabs button{flex:none;height:auto;padding:12px 4px;border-radius:12px;background:none!important;color:rgba(255,255,255,.92)!important;font:700 15px/1.1 var(--f-ui);text-shadow:0 1px 3px rgba(20,40,80,.55);text-align:center}
+#heroe .hx-tabs button:hover{background:rgba(255,255,255,.18)!important}
+#heroe .hx-tabs button.on{color:var(--nv)!important;font-weight:900;text-shadow:none!important;background:rgba(255,255,255,.9)!important;box-shadow:0 3px 10px rgba(30,50,90,.2)}
+#heroe .hx-tabs button.on::after{display:none}
+#heroe .hx-tabs button small{display:block;margin:4px auto 0;width:max-content;background:var(--ac)!important;color:#fff!important}
+#heroe .hx-body{grid-column:1;grid-row:1;margin:0!important;padding:16px 16px 18px!important;border-radius:20px;background:rgba(255,255,255,.94);box-shadow:0 10px 34px rgba(30,50,90,.22),inset 0 0 0 1px rgba(255,255,255,.9);color:var(--nv)}
+#heroe .hx-body::-webkit-scrollbar-thumb{background:#c9d2e0}
+
+/* textos y bloques dentro de la tarjeta */
+#heroe .hx-body .hx-h{color:var(--nv)!important;text-shadow:none!important;font-weight:800}
+#heroe .hx-body .hx-h::before{background:var(--ac)!important;box-shadow:none!important}
+#heroe .hx-body .hx-h::after{background:linear-gradient(90deg,var(--ln),transparent)!important}
+#heroe .hx-body .hx-h small,#heroe .hx-body .hx-p,#heroe .hx-body small{color:var(--nv2)!important}
+#heroe .hx-body b{color:var(--nv)}
+#heroe .hx-body .hx-stats div,#heroe .hx-body .hx-set,#heroe .hx-body .hx-li,#heroe .hx-body .hx-mats>div,#heroe .hx-body .hx-res div,#heroe .hx-body .hx-enc,#heroe .hx-body .hx-vs>div,
+#heroe .hx-body .hx-ap,#heroe .hx-body .hx-op,#heroe .hx-body .hx-elige,#heroe .hx-body .hx-apd,#heroe .hx-body .hx-sock span,#heroe .hx-body .hx-req,#heroe .hx-body .hx-af span{background:var(--pl)!important;box-shadow:inset 0 0 0 1px var(--ln)!important;color:var(--nv)!important;text-shadow:none!important}
+#heroe .hx-body .hx-stats div.big{background:linear-gradient(180deg,#f7f9fd,#eaf0fa)!important}
+#heroe .hx-body .hx-stats b{color:var(--nv)!important;-webkit-text-fill-color:currentColor!important;background:none!important;text-shadow:none!important;filter:none!important}
+#heroe .hx-body .hx-si{filter:brightness(.6) saturate(1.6)}
+#heroe .hx-body .hx-chips span{background:#e9f0fd!important;color:var(--nv)!important;box-shadow:none!important}
+#heroe .hx-body .hx-chips b{color:#2f9a4f!important}
+#heroe .hx-body .hx-res i{background:#e3e8f0!important;color:var(--nv)!important}
+#heroe .hx-body .hx-res .ok{background:#eaf7ee!important}
+#heroe .hx-body .hx-res .ok i{background:#3fbf6a!important;color:#fff!important}
+#heroe .hx-body .hx-res .sig{background:#fff7e3!important}
+#heroe .hx-body .hx-res span{color:var(--nv2)!important}
+#heroe .hx-body .hx-prog{background:#e3e8f0!important}
+#heroe .hx-body .hx-prog i{background:linear-gradient(90deg,#6d8be0,#4a68c0)!important}
+#heroe .hx-body .hx-prog span{color:var(--nv)!important;text-shadow:none!important}
+#heroe .hx-body .hx-set b{color:var(--nv)!important}
+#heroe .hx-body .hx-set i{background:#e3e8f0!important;color:var(--nv2)!important}
+#heroe .hx-body .hx-set i.ok{background:var(--tc,#4a68c0)!important;color:#fff!important}
+
+/* bolsa: subpestañas en chips, casillas grises vacías como en la referencia */
+#heroe .hx-body .hx-sub{border:0!important;gap:6px}
+#heroe .hx-body .hx-sub button{background:var(--pl)!important;color:var(--nv2)!important;box-shadow:inset 0 0 0 1px var(--ln)!important;font-weight:700}
+#heroe .hx-body .hx-sub button.on{background:var(--nv)!important;color:#fff!important;box-shadow:none!important}
+#heroe .hx-body .hx-sub span,#heroe .hx-body .hx-sub span b{color:var(--nv2)!important}
+#heroe .hx-body .hx-tools small{color:var(--nv2)!important}
+#heroe .hx-body .hx-bag{grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px}
+#heroe .hx-body .hx-tile.vac{background:#e9edf3!important;box-shadow:inset 0 0 0 1px #dde3ec!important}
+#heroe .hx-body .hx-tile.vac::before{background:#eef1f6!important}
+#heroe .hx-body .hx-tile{box-shadow:0 2px 5px rgba(30,50,90,.18)}
+#heroe .hx-body .hx-mini,#heroe .hx-body .hx-flt,#heroe .hx-body .hx-back{background:var(--pl)!important;color:var(--nv)!important;box-shadow:inset 0 0 0 1px var(--ln)!important;text-shadow:none!important}
+
+/* botones: píldora azul (principal) y blanca (secundaria) */
+#heroe .hx-body .hx-btn{border-radius:99px!important;color:#fff!important;background:linear-gradient(180deg,#6d8be0,#4a68c0)!important;box-shadow:0 3px 8px rgba(40,70,150,.3)!important;text-shadow:none!important}
+#heroe .hx-body .hx-btn.sec{color:var(--nv)!important;background:#fff!important;box-shadow:inset 0 0 0 1.5px #c9d2e0,0 2px 6px rgba(30,50,90,.1)!important}
+#heroe .hx-body .hx-btn.dis{opacity:.45}
+#heroe .hx-body .hx-btn.big{background:linear-gradient(180deg,#ffcf5a,#f0a52a)!important;color:#3a2406!important;box-shadow:0 3px 10px rgba(240,165,42,.4)!important}
+
+/* ficha de pieza: cabecera melocotón, cuerpo blanco */
+#heroe .hx-body .hx-fi{background:#fff!important;box-shadow:inset 0 0 0 1px var(--ln)!important;overflow:hidden}
+#heroe .hx-body .hx-fhd{margin:-12px -12px 10px;padding:12px;background:linear-gradient(135deg,#f9d3ae,#fbe7d4 60%,#fdf1e6)}
+#heroe .hx-body .hx-fn{color:#4a2a14!important;text-shadow:none!important}
+#heroe .hx-body .hx-tags span{background:rgba(255,255,255,.75)!important;color:#6a4a30!important;box-shadow:none!important}
+#heroe .hx-body .hx-tags .r{color:var(--rc)!important;font-weight:800}
+#heroe .hx-body .hx-fst,#heroe .hx-body .hx-fst *{color:var(--nv)!important;text-shadow:none!important}
+#heroe .hx-body .hx-cmp{color:var(--nv2)!important}
+#heroe .hx-body .hx-pista i{background:#e3e8f0}#heroe .hx-body .hx-pista i.ok{background:#f0a52a}
+
+@media (max-height:520px),(max-width:900px){
+  #heroe .hx-slot .hx-ic{width:46px;height:46px}
+  #heroe .hx-col{gap:8px}
+  #heroe .hx-main{grid-template-columns:auto minmax(120px,1fr) auto minmax(250px,320px)}
+  #heroe .hx-side{grid-template-columns:minmax(0,1fr) 60px;gap:6px}
+  #heroe .hx-tabs button{font-size:12.5px;padding:8px 2px}
+  #heroe .hx-body{padding:10px!important;border-radius:14px}
+  #heroe .hx-body .hx-bag{grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
+}
+#heroe .hx-tabs button{text-transform:none;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;min-width:0;width:100%}
+@media (max-height:520px),(max-width:900px){#heroe .hx-tabs button{font-size:12px}#heroe .hx-side{grid-template-columns:minmax(0,1fr) 66px}}
+#heroe .hx-body .hx-tags .r{color:#3a2a1a!important;background:color-mix(in srgb,var(--rc) 45%,#fff)!important}
+#heroe .hx-body .hx-pp{color:var(--nv2)!important;text-shadow:none!important}
+#heroe .hx-body .hx-pp b{color:#d98a12!important;text-shadow:none!important;-webkit-text-fill-color:currentColor!important}
+#heroe .hx-body .hx-sub{flex-wrap:wrap;row-gap:6px}
+@media (max-height:520px),(max-width:900px){#heroe .hx-body .hx-sub button{padding:4px 9px;font-size:11px}#heroe .hx-body .hx-sub span{font-size:11px}}

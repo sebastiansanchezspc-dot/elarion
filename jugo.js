@@ -77,8 +77,8 @@ const JUGO = (() => {
     let ox = 0, oz = 0; const t = G.tgt; if (t && !t.dead) { const dx = t.x - me.x, dz = t.z - me.z, d = Math.hypot(dx, dz); if (d < 12) { ox = dx * .2; oz = dz * .2 } }
     const kl = 1 - Math.exp(-dt * 2.5); st.la.x += (ox - st.la.x) * kl; st.la.z += (oz - st.la.z) * kl;
     st.zm += (G.zoom - st.zm) * (1 - Math.exp(-dt * 8));
-    // cámara moderna 3/4 baja: se ve el horizonte y el mundo, no sólo el suelo
-    const pitch = .36 + (st.zm - 1) * .3, cx = st.ct.x + st.la.x, cz = st.ct.z + st.la.z; let D = 15.5 * st.zm;
+    // cámara como Ragnarok: The New World — alta (≈38°) y lejana: el mundo se ve grande y el héroe chico; al acercar baja hacia el horizonte
+    const pitch = Math.max(.3, Math.min(1.0, .66 + (st.zm - 1) * .42)), cx = st.ct.x + st.la.x, cz = st.ct.z + st.la.z; let D = 20 * st.zm;
     // choque de cámara: si una roca grande o una casa queda entre la cámara y el personaje, la cámara se acerca (nunca la atraviesa)
     const dir = _cd.set(Math.sin(G.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(G.yaw) * Math.cos(pitch));
     if (G.camCol && G.camCol.length && (st.cf = (st.cf || 0) + 1) % 2 === 0) { _co.set(cx, st.ct.y + .6, cz); _rc.set(_co, dir); _rc.far = D; const h = _rc.intersectObjects(G.camCol, false)[0]; st.lim = h ? Math.max(3.4, h.distance - .6) : 1e9 }

@@ -245,7 +245,7 @@ for (const [k, v] of Object.entries(MOBGLB.VAR)) if (MATK[v.b] && !MATK[k]) MATK
 function attachGLB(e, k) {
   MOBGLB.make(k).then(inst => {
     if (!G.mobs.includes(e)) return;
-    const g = inst.g, bb = new T.Box3().setFromObject(g), h = Math.max(.1, bb.max.y - bb.min.y), sc = (MH[k] || 1.2) / h;
+    const g = inst.g, bb = new T.Box3().setFromObject(g), h = Math.max(.1, bb.max.y - bb.min.y), sc = (MH[k] || 1.2) * (e.d && e.d.boss ? 1.35 : 1) / h;   // los jefes se imponen
     g.scale.setScalar(sc); g.position.y = -bb.min.y * sc; e.piv.add(g); e.anim = inst; e.s0 = 1; inst.play(e.dead ? 'die' : 'idle', { fade: 0 });
     inst.mixer.update(Math.random() * 2);
   }).catch(err => console.warn('monstruo', k, err));
@@ -380,6 +380,15 @@ function mobTickGLB(m, dt, t) {
 }
 // Capa de vida encima de las animaciones de Blender: se inclina al correr y al girar, se sobresalta al verte,
 // retrocede y se aplasta un instante cuando le pegas. Así ningún monstruo se mueve como una figura rígida.
+// Cuerpo blando: ningún monstruo se mete dentro del héroe ni dentro de otro monstruo (antes se veían como recortes de papel encimados).
+function radioDe(e) { return e === G.me ? .5 : .35 + (e.H || 1.2) * .26 + (e.d && e.d.boss ? .6 : 0) }
+function separar(m, dt) {
+  const rm = radioDe(m), me = G.me;
+  if (!me.dead) { const dx = m.x - me.x, dz = m.z - me.z, d = Math.hypot(dx, dz), r = rm + radioDe(me); if (d < r) { const k = d > 1e-3 ? (r - d) : r, ux = d > 1e-3 ? dx / d : Math.sin(m.face), uz = d > 1e-3 ? dz / d : Math.cos(m.face); m.x += ux * k * Math.min(1, dt * 14); m.z += uz * k * Math.min(1, dt * 14) } }
+  for (const o of G.mobs) { if (o === m || o.dead) continue; const dx = m.x - o.x, dz = m.z - o.z; if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue; const d = Math.hypot(dx, dz), r = rm + radioDe(o);
+    if (d < r && d > 1e-3) { const k = (r - d) * .5 * Math.min(1, dt * 10); m.x += dx / d * k; m.z += dz / d * k } }
+  const [cx, cz] = collide(m.x, m.z, .45); m.x = cx; m.z = cz;
+}
 function mobVida(m, dt, t, mv) {
   const H = m.H, I = m.inner; m.mvS = (m.mvS || 0) + (mv - (m.mvS || 0)) * Math.min(1, dt * 6);
   const giro = m._pf == null ? 0 : Math.atan2(Math.sin(m.face - m._pf), Math.cos(m.face - m._pf)) / Math.max(dt, 1e-3); m._pf = m.face;
@@ -512,8 +521,8 @@ function changeMap(id, x, z) {
   try { fundirEstatico(G.W.g) } catch (e) { console.warn('fundirEstatico', e) }
   skyTex = canvasTex(4, 256, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, mp.cielo[0]); r.addColorStop(.75, mp.cielo[1]); r.addColorStop(1, mp.niebla[0]); g.fillStyle = r; g.fillRect(0, 0, w, h) }); skyTex.encoding = T.sRGBEncoding;
   scene.background = skyTex; const abierto = mp.tipo !== 'mazmorra', nf = abierto ? 1.6 : 1; cieloDomo(mp, abierto); ambiente(mp, id);
-  scene.fog = new T.Fog(new T.Color(mp.niebla[0]).convertSRGBToLinear(), mp.niebla[1] * nf, mp.niebla[2] * nf);
-  hemi.color = new T.Color(mp.cielo[1]).convertSRGBToLinear(); hemi.groundColor = new T.Color(mp.suelo[0]).convertSRGBToLinear().multiplyScalar(.6); hemi.intensity = .3 + .22 * mp.sol; sun.intensity = 2.4 * mp.sol; sun.color.set('#ffe3bd').convertSRGBToLinear(); R.toneMappingExposure = 1.0; scene.environment = envMap();
+  scene.fog = new T.Fog(new T.Color(mp.niebla[0]).convertSRGBToLinear(), mp.niebla[1] * nf + (abierto ? 8 : 16), mp.niebla[2] * nf + (abierto ? 20 : 30));   // la cámara ahora va más lejos: la niebla empieza después del héroe
+  hemi.color = new T.Color(mp.cielo[1]).convertSRGBToLinear(); hemi.groundColor = new T.Color(mp.suelo[0]).convertSRGBToLinear().multiplyScalar(.6); hemi.intensity = .3 + .22 * mp.sol; sun.intensity = 2.4 * mp.sol; if (!abierto) { hemi.intensity = Math.max(hemi.intensity, .72); sun.intensity = Math.max(sun.intensity, 1.5) }   // mazmorras legibles, como en el video sun.color.set('#ffe3bd').convertSRGBToLinear(); R.toneMappingExposure = 1.0; scene.environment = envMap();
   G.me.x = x; G.me.z = z; G.me.face = Math.atan2(-x, -z); placeEnt(G.me); G.me.o.parent || root.add(G.me.o);
   for (const [k, n, fix] of mp.mobs || []) for (let i = 0; i < n; i++) makeMob(k, fix ? Object.assign({ fix: 1 }, fix) : freeSpot());
   spawnCity(id);
@@ -868,13 +877,13 @@ function loop(now) {
     e.o.visible = near && _frus.intersectsSphere(_frS) && !(e.kind === 'mob' && e.dead && e.deadT > (e.glb ? 2.2 : .7));
     // sombras sólo de quien está cerca (cada sombra es otro dibujo de todo el personaje)
     const sh = de < 26; if (e._sh !== sh && e.o.visible) { e._sh = sh; e.o.traverse(n => { if (n.isMesh) n.castShadow = sh }) }
-    if (e.kind === 'mob') { if (near || e.dead) mobTickAI(e, dt, t) } else { if (e.kind === 'fake') fakeTick(e, dt, t); placeEnt(e); if (near) charTick(e, t, dt) } }
+    if (e.kind === 'mob') { if (near || e.dead) { mobTickAI(e, dt, t); if (!e.dead && near) { separar(e, dt); placeEnt(e) } } } else { if (e.kind === 'fake') fakeTick(e, dt, t); placeEnt(e); if (near) charTick(e, t, dt) } }
   fxTick(dt); chatter(dt);
   if (mk && mk.userData.t > 0) { mk.userData.t -= dt * 1.4; mk.material.opacity = Math.max(0, mk.userData.t); mk.scale.setScalar(1 + (1 - mk.userData.t) * .6) }
   if (G.dlgNpc && G.dlgNpc !== 'x') { const n = G.ents.find(e => e.kind === 'npc' && e.name === G.dlgNpc.split(' · ')[0]); if (n && dist(n, me) > 7) closeDlg() }
   // cámara
   if (typeof JUGO !== 'undefined') { JUGO.tick(dt, rdt); JUGO.camara(me, rdt) } else {
-  const tgY = me.o.position.y + 1.35, D = 15.5 * G.zoom, pitch = .36 + (G.zoom - 1) * .3;
+  const tgY = me.o.position.y + 1.35, D = 20 * G.zoom, pitch = Math.max(.3, Math.min(1.0, .66 + (G.zoom - 1) * .42));
   cam.position.set(me.x + Math.sin(G.yaw) * Math.cos(pitch) * D, tgY + Math.sin(pitch) * D, me.z + Math.cos(G.yaw) * Math.cos(pitch) * D); cam.lookAt(me.x, tgY + 1.6, me.z) }
   avisosTick(dt); AMB_U.uT.value += dt; AMB_U.uP.value.set(me.x, me.o.position.y, me.z); cieloM && (cieloM.position.copy(cam.position), cieloM.rotation.y += dt * .0025); sun.position.set(me.x + 34, me.o.position.y + 40, me.z + 16); PASTO_U.uP.value.set(me.x, me.o.position.y, me.z); sun.target.position.set(me.x, me.o.position.y, me.z);
   ringTick(dt); eventTick(dt);

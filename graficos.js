@@ -224,14 +224,14 @@ function sueloTex(kind) {
     for (let i = 0; i < 260; i++) { const x = rnd() * S, y = rnd() * S, L = 14 + rnd() * 40, v = rnd() < .5 ? 104 : 146;
       at(x, y, L, () => { g.rotate((rnd() - .5) * .5); g.strokeStyle = `rgba(${v},${v},${v},.28)`; g.lineCap = 'round'; g.lineWidth = 2 + rnd() * 5; g.beginPath(); g.moveTo(-L / 2, 0); g.quadraticCurveTo(0, (rnd() - .5) * 6, L / 2, (rnd() - .5) * 4); g.stroke() }) }
     g.filter = 'blur(1.6px)'; g.drawImage(c, 0, 0); g.filter = 'none';
-    for (let i = 0; i < 520; i++) { const x = rnd() * S, y = rnd() * S, r = 1.6 + rnd() * rnd() * 7; at(x, y, r + 3, () => { g.rotate(rnd() * 3);
-      g.fillStyle = 'rgba(40,40,40,.35)'; g.beginPath(); g.ellipse(.9, 1.3, r * 1.05, r * .75, 0, 0, 7); g.fill();
-      const gr = g.createRadialGradient(-r * .3, -r * .3, 0, 0, 0, r); const v = 120 + rnd() * 55; gr.addColorStop(0, gray(v + 45)); gr.addColorStop(1, gray(v - 25));
+    for (let i = 0; i < 70; i++) { const x = rnd() * S, y = rnd() * S, r = 3 + rnd() * rnd() * 7; at(x, y, r + 3, () => { g.rotate(rnd() * 3);
+      g.fillStyle = 'rgba(60,50,40,.14)'; g.beginPath(); g.ellipse(.9, 1.3, r * 1.05, r * .75, 0, 0, 7); g.fill();
+      const gr = g.createRadialGradient(-r * .3, -r * .3, 0, 0, 0, r); const v = 130 + rnd() * 35; gr.addColorStop(0, gray(v + 22)); gr.addColorStop(1, gray(v - 8));
       g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, r, r * .7, 0, 0, 7); g.fill() }) }
   } else { // tierra / roca suelta / ceniza
     for (let i = 0; i < 5000; i++) { g.fillStyle = gray(95 + rnd() * 70); g.fillRect(rnd() * S, rnd() * S, 1 + rnd() * 1.5, 1 + rnd() * 1.5) }
     for (let i = 0; i < 700; i++) { const x = rnd() * S, y = rnd() * S, r = 1.5 + rnd() * rnd() * 9; at(x, y, r + 2, () => { g.rotate(rnd() * 3);
-      g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(1, 1.4, r, r * .7, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(1, 1.4, r, r * .7, 0, 0, 7); g.fill();
       g.fillStyle = gray(105 + rnd() * 70); g.beginPath(); g.ellipse(0, 0, r, r * .7, 0, 0, 7); g.fill();
       g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.ellipse(-r * .25, -r * .2, r * .45, r * .3, 0, 0, 7); g.fill() }) }
     for (let i = 0; i < 40; i++) { let x = rnd() * S, y = rnd() * S, a = rnd() * 6.283; g.strokeStyle = 'rgba(30,30,30,.45)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 8; k++) { a += (rnd() - .5) * 1.2; x += Math.cos(a) * 7; y += Math.sin(a) * 7; g.lineTo(x, y) } g.stroke() }
@@ -248,7 +248,7 @@ function sueloTipo(mp, id) {
 function TERRENO(mp, kind) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, map: sueloTex(kind) });
   if (kind === 'pasto') m.color.setRGB(.7, .64, .48);   // ARTE.md §5: oliva, nunca lima
-  const sc = { pasto: .2, arena: .3, nieve: .22, tierra: .36 }[kind] || .36, bump = { pasto: 1.05, arena: .55, nieve: .5, tierra: 1.3 }[kind] || 1;
+  const sc = { pasto: .2, arena: .3, nieve: .22, tierra: .36 }[kind] || .36, bump = { pasto: .6, arena: .4, nieve: .35, tierra: .75 }[kind] || .6;   // relieve suave: desde la cámara alta el suelo debe verse pintado, no granulado
   m.onBeforeCompile = s => {
     s.uniforms.tCam = { value: sueloTex('camino') };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTW; attribute float aCam; varying float vCam;').replace('#include <project_vertex>', '#include <project_vertex>\nvTW = (modelMatrix * vec4(transformed, 1.0)).xyz; vCam = aCam;');
@@ -267,7 +267,7 @@ float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     float tL = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb = mix(vec3(tL), diffuseColor.rgb, .68) * vec3(1.04, .97, .9); }` : ''}
   if (vCam > .001) { // camino: su propia textura, borde irregular y suave
     vec3 tc = texture2D(tCam, q * .16).rgb; float tw = smoothstep(.38, .7, vCam + (tn1(q * .35) - .5) * .45 + (tn1(q * 1.3) - .5) * .12);
-    diffuseColor.rgb = mix(diffuseColor.rgb, tc * vec3(1.22, 1.1, .95), tw); tH = mix(tH, dot(tc, vec3(.333)), tw); }
+    diffuseColor.rgb = mix(diffuseColor.rgb, tc * vec3(1.22, 1.1, .95), tw); tH = mix(tH, .5 + (dot(tc, vec3(.333)) - .5) * .3, tw); }   // relieve muy suave en el camino: sin puntitos negros
 }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (.5 - tH) * .5, .35, 1.);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

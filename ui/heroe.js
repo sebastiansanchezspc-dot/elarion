@@ -176,7 +176,7 @@ const HEROE = (() => {
           <div class="hx-hint"><i></i>Arrastra para girar<i></i></div>
         </div>
         <div class="hx-col der">${(eq ? GR : AR).map((s, i) => (eq ? slotEq(s, 1) : slotAp(s, 1)).replace('class="hx-slot', `style="--i:${i}" class="hx-slot`)).join('')}</div>
-        <aside class="hx-side">${eq ? `<div class="hx-tabs"><button class="${st.tab === 'attr' ? 'on' : ''}" data-a="tab" data-v="attr">Atributos</button><button class="${st.tab === 'bag' ? 'on' : ''}" data-a="tab" data-v="bag">Bolsa <small>${S.inv.length}</small></button></div>` : `<div class="hx-tabs"><button class="on">Guardarropa</button></div>`}
+        <aside class="hx-side">${eq ? `<div class="hx-tabs"><button class="${st.tab === 'attr' ? 'on' : ''}" data-a="tab" data-v="attr">Atributos</button><button class="${st.tab === 'bag' ? 'on' : ''}" data-a="tab" data-v="bag">Bolsa <small>${S.inv.length}</small></button></div>` : `<div class="hx-tabs"><button class="on">Ropero</button></div>`}
           <div class="hx-body">${side}</div></aside>
       </div>`;
     if (sk === st.sk) { const nb = H.querySelector('.hx-body'); if (nb) nb.scrollTop = sy } st.sk = sk;
@@ -317,7 +317,7 @@ const HEROE = (() => {
       g.setLineDash([6, 10]); ring(160, 2); g.setLineDash([]);
     });
   }
-  const CIELO = false;
+  const CIELO = true;   // pantalla clara con cielo y nubes, como los MMO modernos (ui/heroe_nw.css)
   function cielo() {
     return tex(1024, 1024, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5f9fe3'); gr.addColorStop(.45, '#9cc8f2'); gr.addColorStop(.7, '#d6e9fb'); gr.addColorStop(1, '#eef6ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -483,8 +483,8 @@ const HEROE = (() => {
   }
 
   // ---------------- enganches ----------------
-  F.bolsa = () => abrir('eq');
-  bolsa = () => abrir('eq');
+  F.bolsa = () => { st.tab = 'bag'; abrir('eq') };
+  bolsa = () => { st.tab = 'bag'; abrir('eq') };
   vestir = () => abrir('ap');
   vestidor = () => { try { closeDlg() } catch (e) {} abrir('ap') };
 

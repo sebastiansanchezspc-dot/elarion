@@ -32,7 +32,7 @@ const MAPAS = {
     deco: { pino_osc: 380, roble_osc: 120, arbusto_osc: 200, roca: 80, hongo: 160, pasto_osc: 1200, ruina: 14, tronco: 40 },
     spawn: [0, 108] },
   cripta: { n: 'Cripta de Varkh', tipo: 'mazmorra', estilo: 'cripta', w: 90, h: 150, seed: 31, amp: 0, lv: '9–15',
-    cielo: ['#120c1f', '#2a1d40'], niebla: ['#1a1228', 12, 70], sol: .35,
+    cielo: ['#140f12', '#2a1f22'], niebla: ['#1a1416', 14, 78], sol: .5, luz: '#ffa04a', piedra: '#7a7068',
     suelo: ['#3a3446', '#4a4358'], camino: '#5a5068',
     caminos: [[[0, 75], [0, -75]]],
     portales: [{ x: 0, z: 70, a: 'bosque', tx: 0, tz: -108, n: 'Bosque Umbrío' }],
@@ -56,8 +56,8 @@ const MAPAS = {
     portales: [{ x: 0, z: -70, a: 'dunas', tx: 0, tz: 108, n: 'Dunas de Sal-Ámbar' }, { x: 70, z: 0, a: 'templo', tx: 0, tz: 64, n: 'Templo Sumergido' }],
     spawn: [0, -58] },
   gruta: { n: 'Gruta Cristalina', tipo: 'mazmorra', estilo: 'gruta', w: 110, h: 150, seed: 47, amp: 0, lv: '18–24',
-    cielo: ['#141a3a', '#2a3260'], niebla: ['#1e2650', 18, 95], sol: .85,
-    suelo: ['#3a3a60', '#4a4672'], camino: '#5a5a88',
+    cielo: ['#0c1024', '#1a2040'], niebla: ['#141a34', 16, 85], sol: .7,
+    suelo: ['#2a2c3e', '#36384e'], camino: '#44465e',
     caminos: [[[0, 75], [0, -75]]],
     portales: [{ x: 0, z: 70, a: 'dunas', tx: 0, tz: -108, n: 'Dunas de Sal-Ámbar' }],
     mobs: [['cristal', 14], ['murcuarzo', 10], ['tejedora', 8], ['lyra', 1, { x: 0, z: -58 }]],
@@ -281,7 +281,7 @@ const KIT = (() => {
   const CHICAS = new Set(['barril', 'caja', 'banco', 'estandarte', 'huesos', 'lapida', 'concha']);
   // coloca una pieza. o: { y, s (escala o [x,y,z]), teja, tela, vc (tiñe la piedra/madera), sombra }
   function put(p, kit, name, x, z, ry = 0, o = {}) {
-    const t = get(kit, name); if (!t) return null; const c = t.clone(); c.position.set(x, o.y || 0, z); c.rotation.set(0, ry, 0);
+    const t = get(kit, name); if (!t) return null; const c = t.clone(); c.name = name; c.position.set(x, o.y || 0, z); c.rotation.set(0, ry, 0);
     const s = o.s || 1; Array.isArray(s) ? c.scale.set(...s) : c.scale.setScalar(s);
     const sombra = o.sombra ?? !CHICAS.has(name);
     c.traverse(n => { if (!n.isMesh) return; n.castShadow = sombra; n.receiveShadow = true; if (n.material && n.material.userData && n.material.userData.depth) n.customDepthMaterial = n.material.userData.depth;
@@ -415,10 +415,10 @@ function rosetonLumen(g) {
 }
 
 function ciudadLumen(g, obs, R0, mp) {
-  const plaza = new T.Mesh(new T.CircleGeometry(19, 64), LMt(texStone('#8f8572', 32))); plaza.material.map.repeat.set(5, 5); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .03; plaza.receiveShadow = true; g.add(plaza);
-  for (const [w, d] of [[150, 8], [8, 150]]) { const r = new T.Mesh(new T.PlaneGeometry(w, d), LMt(texStone('#847a66', 24))); r.material.map.repeat.set(w / 8, d / 8); r.rotation.x = -Math.PI / 2; r.position.set(0, .02, 0); r.receiveShadow = true; g.add(r) }
+  const plaza = new T.Mesh(new T.CircleGeometry(19, 64), LMt(texStone('#8f8572', 16))); plaza.material.map.repeat.set(9, 9); /* adoquín a escala humana (~25 cm), no losas de un metro */ plaza.rotation.x = -Math.PI / 2; plaza.position.y = .03; plaza.receiveShadow = true; g.add(plaza);
+  for (const [w, d] of [[150, 8], [8, 150]]) { const r = new T.Mesh(new T.PlaneGeometry(w, d), LMt(texStone('#847a66', 14))); r.material.map.repeat.set(w / 4, d / 4); r.rotation.x = -Math.PI / 2; r.position.set(0, .02, 0); r.receiveShadow = true; g.add(r) }
   rosetonLumen(g);
-  KIT.put(g, 'ciudad', 'fuente', 0, 0); obs.push({ x: 0, z: 0, r: 5.9 }); const fg = grp(g, [0, 0, 0]);
+  KIT.put(g, 'ciudad', 'fuente', 0, 0, 0, { vc: '#d6cdb8' }); obs.push({ x: 0, z: 0, r: 5.9 }); const fg = grp(g, [0, 0, 0]);
   emitter(fg, { n: 30, color: '#bfe8ff', size: .16, area: 1.2, h: 1.4, sp: 1.6, sway: .02, y0: 5.6 }); emitter(fg, { n: 20, color: '#d8f2ff', size: .12, area: 2.4, h: .9, sp: 1.2, sway: .03, y0: 3.4 });
   murallaK(g, obs, 72, (mp && mp.puertas) || { e: 'abierta', n: 'cerrada' });
   KIT.put(g, 'ciudad', 'iglesia', -2, -50); obs.push({ x: -2, z: -50, hw: 7.6, hd: 10.6 }, { x: -2, z: -39.5, hw: 3.3, hd: 3.4 });
@@ -438,6 +438,11 @@ function ciudadLumen(g, obs, R0, mp) {
   for (const [x, z, r] of [[-14, 9, .6], [-22, -6, 1.2], [18, -12, -.8]]) obs.push({ x, z, r: 1.9 });
   for (const [x, z] of [[-17, 17], [17, 17], [-17, -17], [17, -17]]) { KIT.put(g, 'ciudad', 'jardinera', x, z); KIT.put(g, 'natura', 'roble2', x, z, R0() * 6, { y: .7, s: .55 }); obs.push({ x, z, r: 1.7 }) }
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + TAU / 16, r = 9.2; KIT.put(g, 'ciudad', 'banco', Math.cos(a) * r, Math.sin(a) * r, a + Math.PI / 2) }
+  // borde de la plaza con vida: maceteros con flores y faroles alternados (no en las cuatro avenidas)
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + TAU / 32, r = 18.2, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(x) < 5.5 || Math.abs(z) < 5.5) continue;
+    if (Math.hypot(x + 14, z - 9) < 4 || Math.hypot(x + 22, z + 6) < 4 || Math.hypot(x - 18, z + 12) < 4 || [[-17, 17], [17, 17], [-17, -17], [17, -17]].some(([px, pz]) => Math.hypot(x - px, z - pz) < 4)) continue;
+    if (i % 2) { KIT.put(g, 'ciudad', 'jardinera', x, z, a, { s: .8 }); for (let k = 0; k < 5; k++) KIT.put(g, 'natura', 'flor' + (1 + (k + i) % 4), x + (R0() - .5) * 1.4, z + (R0() - .5) * 1.4, R0() * 6, { y: .55, s: 1.3, sombra: false }); obs.push({ x, z, r: 1.2 }) }
+    else { KIT.put(g, 'ciudad', 'farol', x, z); luzAt(g, x, 3.7, z, '#ffcf7a', 2, .5); obs.push({ x, z, r: .4 }) } }
   for (const z of [-30, -42, 30, 42]) for (const s of [-1, 1]) KIT.put(g, 'ciudad', 'estandarte', s * 5.2, z, s > 0 ? 0 : Math.PI, { tela: s > 0 ? '#2f4f9a' : '#9a2f3a' });
   KIT.put(g, 'ciudad', 'pozo', -42, 42); obs.push({ x: -42, z: 42, r: 1.4 });
   KIT.put(g, 'ciudad', 'carreta', 56, 10, .3); obs.push({ x: 56, z: 10, r: 1.6 });
@@ -475,7 +480,7 @@ function muroCripta(g, obs, x, z, w, d, ry) {
   obs.push({ x, z, hw: w / 2 + .5, hd: d / 2 + .5 });
 }
 function mazCripta(g, obs, mp, R0, W, Hh, D) {
-  const fl = new T.Mesh(new T.PlaneGeometry(W, Hh), LMt(texStone(mp.piedra || '#3a3446', 40))); fl.material.map.repeat.set(W / 10, Hh / 10); fl.rotation.x = -Math.PI / 2; fl.position.y = .02; fl.receiveShadow = true; g.add(fl);
+  // el piso de losas, antorchas, alfombra y altar los pone MAZ.vestir (mazmorra.js)
   muroCripta(g, obs, 0, -Hh / 2, W, 3, 0); muroCripta(g, obs, 0, Hh / 2, W, 3, Math.PI); muroCripta(g, obs, -W / 2, 0, 3, Hh, Math.PI / 2); muroCripta(g, obs, W / 2, 0, 3, Hh, -Math.PI / 2);
   muroCripta(g, obs, -26, 30, 34, 3, 0); muroCripta(g, obs, 26, 30, 34, 3, 0); muroCripta(g, obs, -20, -20, 46, 3, Math.PI); muroCripta(g, obs, 30, -20, 26, 3, Math.PI);
   for (let i = 0; i < (D.pilar || 0); i++) { const x = (i % 2 ? 1 : -1) * (14 + (i % 4 > 1 ? 14 : 0)), z = 60 - Math.floor(i / 4) * 18; KIT.put(g, 'cripta', 'pilar_cripta', x, z, R0() * 4); obs.push({ x, z, r: 1.4 }) }
@@ -566,6 +571,7 @@ function buildMap(id) {
   if (mp.tipo === 'ciudad' && id === 'lumen') PASTO(g, id, mp, H, (x, z) => Math.abs(x) < W / 2 - 2 && Math.abs(z) < Hh / 2 - 2 && Math.hypot(x, z) > 20 && Math.abs(x) > 4.6 && Math.abs(z) > 4.6 &&
     !obs.some(o => o.hw ? Math.abs(x - o.x) < o.hw + .6 && Math.abs(z - o.z) < o.hd + .6 : Math.hypot(x - o.x, z - o.z) < (o.r || 0) + .5));
   if (mp.tipo === 'mazmorra') ({ cripta: mazCripta, gruta: mazGruta, templo: mazTemplo })[mp.estilo || 'cripta'](g, obs, mp, R0, W, Hh, mp.deco || {});
+  if (mp.tipo === 'mazmorra' && typeof MAZ !== 'undefined') MAZ.vestir(g, obs, mp, R0, W, Hh);
 
   // decoración instanciada con piezas de Blender (árboles, rocas, flores, cristales…)
   const D = mp.deco || {};

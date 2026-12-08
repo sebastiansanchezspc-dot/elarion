@@ -1,0 +1,114 @@
+/* ui/nw.css — HUD al estilo Ragnarok: The New World. Va al final y manda sobre las otras hojas.
+   Idea: el mundo es lo protagonista. Nada de cajas: textos chicos con sombra, barras delgadas, íconos blancos chicos,
+   minimapa redondo, barra de habilidades delgada abajo al centro y la barra del objetivo arriba al centro. */
+body.enjuego{--nw-t:#fff;--nw-mu:rgba(255,255,255,.78);--nw-sh:0 1px 2px rgba(0,0,0,.85),0 0 6px rgba(0,0,0,.45)}
+
+/* ---- jugador (arriba a la izquierda) ---- */
+body.enjuego #me{left:calc(10px + var(--sl,0px))!important;top:calc(8px + var(--st,0px))!important;width:auto!important;height:auto!important;padding:0!important;
+  background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;display:flex!important;align-items:center;gap:8px}
+body.enjuego #me::before,body.enjuego #me::after,body.enjuego #me .info::before,body.enjuego #me .info::after{display:none!important}
+body.enjuego #me .port{width:54px!important;height:54px!important;flex:none;border-radius:50%!important;padding:2px!important;background:linear-gradient(#fff,#bcd2ea)!important;box-shadow:0 2px 6px rgba(0,0,0,.45)!important;position:relative!important;left:auto!important;top:auto!important}
+body.enjuego #me .port .in{border-radius:50%!important;overflow:hidden}
+body.enjuego #me .port .lv{display:none!important}
+body.enjuego #me .info{display:flex!important;flex-direction:column;gap:3px;width:176px!important;padding:0!important;margin:0!important;background:none!important}
+body.enjuego #me .nm{display:flex!important;align-items:baseline;gap:6px;font:800 13px/1 var(--f-ui)!important;color:#fff!important;text-shadow:var(--nw-sh);margin:0!important}
+body.enjuego #me .nm::before{content:"Lv " attr(data-lv);font:800 14px/1 var(--f-ui);color:#fff}
+body.enjuego #me .nm small{font:700 10px/1 var(--f-ui)!important;color:var(--nw-mu)!important;background:none!important;border:0!important;padding:0!important;text-transform:none!important;letter-spacing:0!important}
+body.enjuego #me .bar{height:9px!important;border-radius:5px!important;margin:0!important;background:rgba(10,14,24,.55)!important;border:1px solid rgba(255,255,255,.35)!important;box-shadow:none!important;overflow:hidden}
+body.enjuego #me .bar.hp i{background:linear-gradient(180deg,#9cf27a,#3fbf3a)!important}
+body.enjuego #me .bar.sp{height:6px!important}
+body.enjuego #me .bar.sp i{background:linear-gradient(180deg,#8fe0ff,#2f9be8)!important}
+body.enjuego #me .bar span{font:800 8.5px/9px var(--f-ui)!important;text-shadow:0 0 2px #000!important}
+body.enjuego #me .bar.sp span{display:none!important}
+body.enjuego #me .cur{gap:8px!important;font:700 11px var(--f-ui)!important;margin:1px 0 0!important}
+body.enjuego #me .cur span{background:none!important;border:0!important;padding:0!important;text-shadow:var(--nw-sh)}
+
+/* ---- misiones: lista de texto sin caja ---- */
+body.enjuego #quest{left:calc(10px + var(--sl,0px))!important;top:calc(78px + var(--st,0px))!important;width:210px!important;padding:6px 8px!important;border-radius:6px!important;
+  background:linear-gradient(90deg,rgba(8,12,22,.42),rgba(8,12,22,0))!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.enjuego #quest::before,body.enjuego #quest::after{display:none!important}
+body.enjuego #quest .qh{padding:0!important;margin:0 0 1px!important;background:none!important;border:0!important;min-height:0!important;font:800 10px/1.2 var(--f-ui)!important;color:#ffd77a!important;text-shadow:var(--nw-sh)}
+body.enjuego #quest .qic{width:14px!important;height:14px!important;margin-right:3px}
+body.enjuego #quest .qb{padding:0 0 6px!important;margin:0!important;background:none!important;border:0!important}
+body.enjuego #quest .qb b{font:800 12px/1.25 var(--f-ui)!important;color:#7fd8ff!important;text-shadow:var(--nw-sh)}
+body.enjuego #quest .qb p{font:600 11.5px/1.3 var(--f-ui)!important;color:#fff!important;text-shadow:var(--nw-sh);margin:1px 0!important}
+body.enjuego #quest .qb em{color:#ffe066!important}
+body.enjuego #quest .qbar{display:none!important}
+body.enjuego #quest .go{margin-top:3px!important;padding:3px 8px!important;font:800 10px var(--f-ui)!important;border-radius:10px!important;background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.4)!important;color:#fff!important;box-shadow:none!important}
+
+/* ---- menú superior: íconos chicos en fila con nombre ---- */
+body.enjuego #menu{right:calc(150px + var(--sr,0px))!important;top:calc(6px + var(--st,0px))!important;left:auto!important;width:auto!important;max-width:440px;display:flex!important;flex-wrap:wrap;justify-content:flex-end;gap:2px 4px!important;
+  background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+body.enjuego #menu .mi{width:46px!important;height:auto!important;padding:0!important;display:flex!important;flex-direction:column;align-items:center;gap:1px;background:none!important;border:0!important;box-shadow:none!important;
+  font:700 9.5px/1.1 var(--f-ui)!important;color:#fff!important;text-shadow:var(--nw-sh);letter-spacing:0!important;text-transform:none!important}
+body.enjuego #menu .mi .ico{width:32px!important;height:32px!important;margin:0!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+body.enjuego #menu .mi:hover .ico{transform:translateY(-1px) scale(1.06)}
+
+/* ---- minimapa redondo chico, nombre de la zona arriba ---- */
+body.enjuego #mapbox{right:calc(10px + var(--sr,0px))!important;top:calc(6px + var(--st,0px))!important;width:130px!important;height:auto!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;display:flex!important;flex-direction:column;align-items:center}
+body.enjuego #mapbox .mmring{width:122px!important;height:122px!important;border-radius:50%!important;padding:3px!important;background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(170,200,230,.85))!important;box-shadow:0 3px 10px rgba(0,0,0,.45)!important;order:2;margin:0!important}
+body.enjuego #mapbox .mmring::before,body.enjuego #mapbox .mmring::after{display:none!important}
+body.enjuego #mapbox #mm{width:100%!important;height:100%!important;border-radius:50%!important}
+body.enjuego #mapbox .mmring .n{font:800 9px/1 var(--f-ui)!important;width:14px!important;height:14px!important;line-height:14px!important}
+body.enjuego #mapname{order:1;margin:0 0 3px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;font:800 11px/1.1 var(--f-ui)!important;color:#fff!important;text-shadow:var(--nw-sh);letter-spacing:.2px!important;text-transform:none!important;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.enjuego #coords{order:3;margin:2px 0 0!important;font:700 10px var(--f-ui)!important;color:#fff!important;text-shadow:var(--nw-sh);background:none!important;padding:0!important}
+body.enjuego #clock{order:4;font:600 9.5px var(--f-ui)!important;color:var(--nw-mu)!important;text-shadow:var(--nw-sh);background:none!important;padding:0!important;margin:0!important}
+
+/* ---- objetivo: barra larga arriba al centro (como «Lv.40 Drake») ---- */
+body.enjuego #tgt{left:50%!important;top:calc(84px + var(--st,0px))!important;right:auto!important;transform:translateX(-50%);width:min(380px,44vw)!important;height:auto!important;padding:0!important;
+  background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;display:block!important}
+body.enjuego #tgt[hidden]{display:none!important}
+body.enjuego #tgt::before,body.enjuego #tgt::after,body.enjuego #tgt .info::before{display:none!important}
+body.enjuego #tgt .port,body.enjuego #tgt .more,body.enjuego #tgt .tags{display:none!important}
+body.enjuego #tgt .info{width:100%!important;padding:0!important;margin:0!important;background:none!important}
+body.enjuego #tgt .nm{justify-content:flex-start!important;gap:6px;font:800 14px/1 var(--f-ui)!important;color:#fff!important;text-shadow:var(--nw-sh);margin:0 0 3px 4px!important}
+body.enjuego #tgt .nm small{order:-1;font:800 12px/1 var(--f-ui)!important;color:#fff!important;background:none!important;border:0!important;padding:0!important}
+body.enjuego #tgt .bar{height:8px!important;border-radius:4px!important;background:rgba(10,10,16,.6)!important;border:1px solid rgba(255,255,255,.3)!important;box-shadow:none!important;overflow:hidden;margin:0!important}
+body.enjuego #tgt .bar i{background:linear-gradient(180deg,#ff8a8a,#e02a3a)!important}
+body.enjuego #tgt .bar span{font:800 8px/8px var(--f-ui)!important}
+
+/* ---- barra de habilidades delgada abajo al centro ---- */
+body.enjuego.barra #act{bottom:calc(10px + var(--sb,0px))!important;padding:4px 6px!important;gap:4px!important;border-radius:10px!important;
+  background:linear-gradient(180deg,rgba(14,18,30,.28),rgba(14,18,30,.5))!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:none!important;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+body.enjuego.barra #act::before,body.enjuego.barra #act::after{display:none!important}
+body.enjuego.barra #act .sk[data-i]{width:44px!important;height:44px!important;padding:1.5px!important;border-radius:9px!important;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(190,210,235,.7))!important;box-shadow:0 1px 3px rgba(0,0,0,.4)!important}
+body.enjuego.barra #act .sk[data-i] .face{border-radius:7.5px!important;padding:2px!important;display:grid!important;place-items:center}
+body.enjuego.barra #act .sk[data-i] .face>svg,body.enjuego.barra #act .sk[data-i] .face>img{width:100%!important;height:100%!important}
+body.enjuego.barra #act .sk.vacio .face{background:rgba(20,26,40,.55)!important;border:1px solid rgba(255,255,255,.18)!important;color:rgba(255,255,255,.4)!important;font-size:16px!important}
+body.enjuego.barra #act .sk .k{left:2px!important;top:1px!important;right:auto!important;bottom:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;width:auto!important;height:auto!important;background:none!important;border:0!important;font:800 9px/1 var(--f-ui)!important;color:#fff!important;text-shadow:0 0 2px #000,0 0 2px #000}
+body.enjuego.barra #act .sk .spc{display:none!important}
+body.enjuego.barra #act .sk[data-i]::after{display:none!important}
+body.enjuego.barra #act .sk[data-i]::before{border-radius:9px!important;opacity:.5}
+body.enjuego.barra #potB{width:40px!important;height:40px!important}
+body.enjuego.barra #atk{width:52px!important;height:52px!important}
+body.enjuego.barra #auto{width:44px!important;height:44px!important}
+body.enjuego.barra #auto .lbl{font:800 8.5px var(--f-ui)!important}
+
+/* ---- chat chico, sin marco ---- */
+body.enjuego #chat{left:calc(10px + var(--sl,0px))!important;bottom:calc(10px + var(--sb,0px))!important;width:min(300px,30vw)!important;height:112px!important;padding:4px 6px!important;border-radius:6px!important;
+  background:linear-gradient(0deg,rgba(8,12,22,.45),rgba(8,12,22,.05))!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.enjuego #chat::before,body.enjuego #chat::after{display:none!important}
+body.enjuego #chat nav{gap:2px!important;margin:0 0 2px!important}
+body.enjuego #chat nav button{padding:1px 6px!important;font:700 9.5px var(--f-ui)!important;border-radius:8px!important;background:none!important;border:0!important;color:var(--nw-mu)!important;box-shadow:none!important}
+body.enjuego #chat nav button.on{color:#fff!important;background:rgba(255,255,255,.16)!important}
+body.enjuego #log{font:600 11px/1.35 var(--f-ui)!important;text-shadow:var(--nw-sh)}
+
+/* ---- experiencia: línea fina abajo de todo ---- */
+body.enjuego #xpbar{left:0!important;right:0!important;bottom:0!important;width:auto!important;height:3px!important;border-radius:0!important;border:0!important;background:rgba(0,0,0,.4)!important;transform:none!important}
+body.enjuego #xpbar i{background:linear-gradient(90deg,#ffe58a,#ffc23a)!important}
+body.enjuego #xpbar span{display:none!important}
+
+/* ---- textos del mundo (nombres) más chicos y limpios ---- */
+body.enjuego #ov .tag{font-size:11px!important}
+
+@media (max-width:900px),(max-height:520px){
+  body.enjuego #me .port{width:44px!important;height:44px!important}
+  body.enjuego #me .info{width:140px!important}
+  body.enjuego #quest{top:calc(64px + var(--st,0px))!important;width:170px!important}
+  body.enjuego #menu{right:calc(108px + var(--sr,0px))!important;max-width:300px}
+  body.enjuego #menu .mi{width:38px!important;font-size:8px!important}
+  body.enjuego #menu .mi .ico{width:26px!important;height:26px!important}
+  body.enjuego #mapbox{width:96px!important}
+  body.enjuego #mapbox .mmring{width:88px!important;height:88px!important}
+  body.enjuego #chat{height:84px!important}
+}
