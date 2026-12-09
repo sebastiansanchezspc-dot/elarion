@@ -554,7 +554,8 @@ function changeMap(id, x, z) {
   skyTex = canvasTex(4, 256, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, mp.cielo[0]); r.addColorStop(.75, mp.cielo[1]); r.addColorStop(1, mp.niebla[0]); g.fillStyle = r; g.fillRect(0, 0, w, h) }); skyTex.encoding = T.sRGBEncoding;
   scene.background = skyTex; const abierto = mp.tipo !== 'mazmorra', nf = abierto ? 1.6 : 1; cieloDomo(mp, abierto); ambiente(mp, id);
   scene.fog = new T.Fog(new T.Color(mp.niebla[0]).convertSRGBToLinear(), mp.niebla[1] * nf + (abierto ? 8 : 16), mp.niebla[2] * nf + (abierto ? 20 : 30));   // la cámara ahora va más lejos: la niebla empieza después del héroe
-  hemi.color = new T.Color(mp.cielo[1]).convertSRGBToLinear(); hemi.groundColor = new T.Color(mp.suelo[0]).convertSRGBToLinear().multiplyScalar(.6); hemi.intensity = .3 + .22 * mp.sol; sun.intensity = 2.4 * mp.sol; if (!abierto) { hemi.intensity = Math.max(hemi.intensity, .72); sun.intensity = Math.max(sun.intensity, 1.5) }   // mazmorras legibles, como en el video sun.color.set('#ffe3bd').convertSRGBToLinear(); R.toneMappingExposure = 1.0; scene.environment = envMap();
+  hemi.color = new T.Color(mp.cielo[1]).convertSRGBToLinear(); hemi.groundColor = new T.Color(mp.suelo[0]).convertSRGBToLinear().multiplyScalar(.6); hemi.intensity = .3 + .22 * mp.sol; sun.intensity = 2.4 * mp.sol; if (!abierto) { hemi.intensity = Math.max(hemi.intensity, .72); sun.intensity = Math.max(sun.intensity, 1.5) }   /* mazmorras legibles, como en el video */
+  sun.color.set('#ffe3bd').convertSRGBToLinear(); R.toneMappingExposure = 1.0; scene.environment = envMap();   // (estaba dentro del comentario: el sol no era cálido y no había luz de cielo)
   G.me.x = x; G.me.z = z; G.me.face = Math.atan2(-x, -z); placeEnt(G.me); G.me.o.parent || root.add(G.me.o);
   for (const [k, n, fix] of mp.mobs || []) for (let i = 0; i < n; i++) makeMob(k, fix ? Object.assign({ fix: 1 }, fix) : freeSpot());
   spawnCity(id);
@@ -917,7 +918,7 @@ function loop(now) {
   if (typeof JUGO !== 'undefined') { JUGO.tick(dt, rdt); JUGO.camara(me, rdt) } else {
   const tgY = me.o.position.y + 1.35, D = 20 * G.zoom, pitch = Math.max(.3, Math.min(1.0, .66 + (G.zoom - 1) * .42));
   cam.position.set(me.x + Math.sin(G.yaw) * Math.cos(pitch) * D, tgY + Math.sin(pitch) * D, me.z + Math.cos(G.yaw) * Math.cos(pitch) * D); cam.lookAt(me.x, tgY + 1.6, me.z) }
-  avisosTick(dt); AMB_U.uT.value += dt; AMB_U.uP.value.set(me.x, me.o.position.y, me.z); cieloM && (cieloM.position.copy(cam.position), cieloM.rotation.y += dt * .0025); sun.position.set(me.x + 34, me.o.position.y + 40, me.z + 16); PASTO_U.uP.value.set(me.x, me.o.position.y, me.z); sun.target.position.set(me.x, me.o.position.y, me.z);
+  avisosTick(dt); AMB_U.uT.value += dt; AMB_U.uP.value.set(me.x, me.o.position.y, me.z); cieloM && (cieloM.position.copy(cam.position), cieloM.rotation.y += dt * .0025); sun.position.set(me.x + 38, me.o.position.y + 31, me.z + 22); /* sol más bajo (≈35°): sombras largas */ PASTO_U.uP.value.set(me.x, me.o.position.y, me.z); sun.target.position.set(me.x, me.o.position.y, me.z);
   ringTick(dt); eventTick(dt);
   if (typeof HEROE !== 'undefined' && HEROE.abierto) HEROE.render(rdt, t); else { POST.render(); updTags() } updHud();
   if (G.portWait != null && --G.portWait <= 0) { G.portWait = null; const p = snapPortrait(me, 'me', { H: 1.8, ty: .82, fr: .72, ang: 0.35 }); if (p) $i('pimg').src = p; else G.portWait = 40 }
