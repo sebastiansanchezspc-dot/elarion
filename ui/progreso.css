@@ -121,3 +121,53 @@
 }
 .dmg.alerta{font:900 34px/1 var(--f-ui)!important;color:#ffd34a;-webkit-text-fill-color:#ffd34a;background:none!important;filter:drop-shadow(0 0 2px #3a2200) drop-shadow(0 2px 0 #3a2200)}
 @media (max-width:600px){ .pg-hm{grid-template-columns:1fr}.pg-det{max-height:none}.pg-tree{overflow:visible}.pg-hab{height:auto} }
+
+/* ---- Celular en horizontal (2026-12-09): respeta la isla y el indicador de inicio, y todo cabe sin desplazar ---- */
+#prog{padding:calc(8px + var(--st,0px)) calc(10px + var(--sr,0px)) calc(8px + var(--sb,0px)) calc(10px + var(--sl,0px))}
+@media (max-height:520px) and (orientation:landscape){
+  #prog{padding:max(6px,var(--st,0px)) max(8px,var(--sr,0px)) max(4px,calc(var(--sb,0px) - 8px)) max(8px,var(--sl,0px))}
+  .pg-box{border-radius:12px;height:100%}
+  .pg-top{padding:4px 6px 3px;gap:6px}
+  .pg-tabs button{padding:6px 10px;font-size:12.5px}
+  .pg-x{width:28px;height:28px;border-radius:8px;font-size:12px}
+  .pg-body{padding:6px 8px;overflow:hidden}
+  /* Atributos: dos columnas; filas bajas; la ayuda larga se esconde */
+  .pg-attr{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:8px;height:100%}
+  .pg-col{padding:6px 8px;border-radius:10px;min-height:0;overflow:auto;scrollbar-width:none}
+  .pg-pts{padding:4px 8px;margin-bottom:2px;grid-template-columns:1fr auto}
+  .pg-pts span{font-size:11px}.pg-pts b{font-size:20px}.pg-pts small{display:none}
+  .pg-at{grid-template-columns:34px minmax(0,1fr) 64px 30px 30px 32px;gap:5px;padding:3px 2px}
+  .pg-ab{width:34px;height:26px;border-radius:7px;font-size:11.5px}
+  .pg-an span{font-size:12.5px}.pg-an small{display:none}
+  .pg-av{height:24px;padding:0 6px}.pg-av em{font-size:14px}.pg-av small{font-size:9px}
+  .pg-ac{font-size:10px}
+  .pg-mas{height:26px;border-radius:7px;font-size:15px;padding:0}.pg-mas.x5{font-size:11px}
+  .pg-btns{margin-top:5px;gap:6px}
+  #prog .pg-btns button{padding:6px 10px;font-size:11.5px}
+  .pg-der h3{font-size:13px;margin:0 0 4px}
+  .pg-der{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-content:start}
+  .pg-der h3,.pg-der .pg-nota{grid-column:1/-1}
+  .pg-dr{padding:4px 1px;font-size:11.5px}.pg-dr b{font-size:12px}
+  .pg-nota{font-size:10.5px;margin-top:6px;line-height:1.3}
+  /* Habilidades: árbol + detalle lado a lado; barra de asignar fina abajo */
+  .pg-hab{gap:5px;height:100%}
+  .pg-jt{gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pg-jt button{padding:4px 8px;font-size:11.5px;white-space:nowrap;flex:none}
+  .pg-hp{font-size:10.5px;white-space:nowrap}.pg-hp b{font-size:16px}
+  .pg-hm{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:6px}
+  .pg-tree{padding:6px}.pg-jd{display:none}
+  .pg-cams{gap:4px}.pg-cam h4{font-size:9.5px;margin-bottom:4px}
+  .pg-n{margin-bottom:8px;padding:2px 1px 4px}.pg-n .pg-ic{width:36px!important;height:36px!important}.pg-n.hp::before{top:-11px;height:12px}
+  .pg-nl{font-size:9.5px;padding:0 5px;margin-top:-7px}.pg-nn{font-size:10px}.pg-n small{font-size:9px}
+  .pg-up{width:16px;height:16px;font-size:12px;right:calc(50% - 28px)}
+  .pg-det{padding:7px}.pg-dh{gap:8px}.pg-dh .pg-ic{width:38px!important;height:38px!important}.pg-dh b{font-size:14px}.pg-dh small{font-size:10.5px}
+  .pg-pips{margin:6px 0 5px}.pg-dd{font-size:11.5px;margin-bottom:6px}.pg-ef{padding:5px 8px;margin-bottom:5px}.pg-ef p{font-size:11.5px}.pg-ef span{font-size:9.5px}
+  .pg-ms span{font-size:10.5px;padding:3px 6px}.pg-db{margin-top:6px}.pg-db button{padding:7px 10px!important;font-size:12px!important}
+  .pg-bar{padding:3px 8px;gap:6px;flex-wrap:nowrap;border-radius:10px}
+  .pg-bar>span{font-size:11px;white-space:nowrap}.pg-bar>span small{display:none}
+  .pg-slot{width:36px;height:36px;border-radius:9px}.pg-slot .pg-ic{width:30px!important;height:30px!important}
+  .pg-slot>b{width:14px;height:14px;font-size:8.5px;line-height:12px}
+  .pg-reset{padding:5px 9px;font-size:11px}
+  /* Mapas */
+  .pg-zh b{font-size:15px}.pg-zh small{font-size:11px}
+  .pg-mundo{flex-direction:row}.pg-mi{width:180px;flex-direction:column;align-items:stretch}.pg-mi>b{font-size:15px}
+}

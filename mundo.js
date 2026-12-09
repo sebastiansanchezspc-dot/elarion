@@ -140,6 +140,14 @@ function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79
 // ARTE.md: el mundo usa sombreado estándar, sin rampas toon (se leían «animadas»).
 const LMC = {};
 function LM(hex, o) { const k = hex + JSON.stringify(o || {}); if (LMC[k]) return LMC[k]; const m = new T.MeshStandardMaterial(Object.assign({ roughness: .84, metalness: 0 }, o || {})); m.color = new T.Color(hex).convertSRGBToLinear(); if (o && o.emissive) m.emissive = new T.Color(o.emissive).convertSRGBToLinear(); m.userData.done = 1; m.userData.lin = 1; return LMC[k] = m }
+// adoquines con relieve real (graficos.js RELIEVE): rep = cuántas veces se repite la textura de 4 m
+function adoquinMt(col, rep) {
+  if (typeof RELIEVE === 'undefined') return LMt(texStone(col, 14));
+  const t = RELIEVE.adoquin(), map = t.map.clone(), nm = t.normalMap.clone(); const r = Array.isArray(rep) ? rep : [rep, rep];
+  map.needsUpdate = nm.needsUpdate = true; map.repeat.set(r[0], r[1]); nm.repeat.set(r[0], r[1]);
+  const m = new T.MeshStandardMaterial({ map, normalMap: nm, normalScale: new T.Vector2(1.1, 1.1), roughness: .82, metalness: 0, envMap: envMap(), envMapIntensity: .3 });
+  m.color.set(col).multiplyScalar(1.15);; /* la textura es neutra: aquí toma el tono de cada calle */ m.userData.done = 1; m.userData.lin = 1; detail(m, .5, .16); return m;
+}
 function LMt(map, o) { map = map.clone(); map.needsUpdate = true; const m = new T.MeshStandardMaterial(Object.assign({ roughness: .9, metalness: 0, map }, o || {})); map.encoding = T.sRGBEncoding; if (!(o && o.color)) m.color.setScalar(.7); m.userData.done = 1; m.userData.lin = 1; detail(m, .5, .22); return m }
 function distSeg(px, pz, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], L = dx * dx + dz * dz; let t = L ? ((px - a[0]) * dx + (pz - a[1]) * dz) / L : 0; t = Math.max(0, Math.min(1, t)); const x = a[0] + dx * t - px, z = a[1] + dz * t - pz; return Math.sqrt(x * x + z * z) }
 function distCaminos(mp, x, z) { let d = 1e9; for (const c of mp.caminos) for (let i = 0; i < c.length - 1; i++) d = Math.min(d, distSeg(x, z, c[i], c[i + 1])); return d }
@@ -242,7 +250,8 @@ const KIT = (() => {
       if (/hoja/.test(m.name)) DETALLE(m, { bump: .45, freq: 4.5, col: .2, rough: .2 });
       else if (/cristal/.test(m.name)) DETALLE(m, { bump: .15, freq: 3, col: .05, rough: .1 });
       else if (/tela/.test(m.name)) DETALLE(m, { bump: .07, freq: 4.5, col: .1, rough: .12, grime: 1 });
-      else DETALLE(m, { bump: .5, freq: 1.8, col: .22, rough: .28, grime: 1 });  // piedra, madera, tejas: grietas, vetas y suciedad (ARTE.md §2)
+      else if (/k_vc/.test(m.name) && typeof PIEDRA === 'function') PIEDRA(m);   // piedra y madera: grano real con relieve (antes manchas de medio metro, «camuflaje»)
+      else DETALLE(m, { bump: .22, freq: 7, col: .14, rough: .28 });  // tejas, metal: grano fino, sin manchones
     }
     // follaje estilizado: la luz atraviesa las hojas (contraluz cálido) y la copa nunca cae a negro
     if (/follaje|hoja/.test(m.name)) { const prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
@@ -415,8 +424,8 @@ function rosetonLumen(g) {
 }
 
 function ciudadLumen(g, obs, R0, mp) {
-  const plaza = new T.Mesh(new T.CircleGeometry(19, 64), LMt(texStone('#8f8572', 16))); plaza.material.map.repeat.set(9, 9); /* adoquín a escala humana (~25 cm), no losas de un metro */ plaza.rotation.x = -Math.PI / 2; plaza.position.y = .03; plaza.receiveShadow = true; g.add(plaza);
-  for (const [w, d] of [[150, 8], [8, 150]]) { const r = new T.Mesh(new T.PlaneGeometry(w, d), LMt(texStone('#847a66', 14))); r.material.map.repeat.set(w / 4, d / 4); r.rotation.x = -Math.PI / 2; r.position.set(0, .02, 0); r.receiveShadow = true; g.add(r) }
+  const plaza = new T.Mesh(new T.CircleGeometry(19, 64), adoquinMt('#a39a88', 38 / 4)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .03; plaza.receiveShadow = true; g.add(plaza);
+  for (const [w, d] of [[150, 8], [8, 150]]) { const r = new T.Mesh(new T.PlaneGeometry(w, d), adoquinMt('#958c7a', [w / 4, d / 4])); r.rotation.x = -Math.PI / 2; r.position.set(0, .02, 0); r.receiveShadow = true; g.add(r) }
   rosetonLumen(g);
   KIT.put(g, 'ciudad', 'fuente', 0, 0, 0, { vc: '#d6cdb8' }); obs.push({ x: 0, z: 0, r: 5.9 }); const fg = grp(g, [0, 0, 0]);
   emitter(fg, { n: 30, color: '#bfe8ff', size: .16, area: 1.2, h: 1.4, sp: 1.6, sway: .02, y0: 5.6 }); emitter(fg, { n: 20, color: '#d8f2ff', size: .12, area: 2.4, h: .9, sp: 1.2, sway: .03, y0: 3.4 });

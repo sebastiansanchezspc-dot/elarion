@@ -196,7 +196,7 @@ function ringTick(dt) {
 const SUELO_TEX = {};
 function sueloTex(kind) {
   if (SUELO_TEX[kind]) return SUELO_TEX[kind];
-  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+  const S = kind === 'pasto' ? 1024 : 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');   // pasto a 1024: hojitas finas, no trazos gordos borrosos
   let sd = 9 + kind.length * 31; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const at = (x, y, r, fn) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { if (x + ox < -r || x + ox > S + r || y + oy < -r || y + oy > S + r) continue; g.save(); g.translate(x + ox, y + oy); fn(); g.restore() } };
   const gray = v => `rgb(${v | 0},${v | 0},${v | 0})`;
@@ -207,9 +207,12 @@ function sueloTex(kind) {
   if (kind === 'pasto') { // pintado a mano: manchas grandes suaves, trazos cortos de bajo contraste, pocas flores
     for (let i = 0; i < 140; i++) { const x = rnd() * S, y = rnd() * S, r = 30 + rnd() * 90, v = rnd() < .5 ? 92 + rnd() * 20 : 140 + rnd() * 25;
       at(x, y, r, () => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${v | 0},${v | 0},${v | 0},.5)`); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2) }) }
-    for (let i = 0; i < 2600; i++) { const x = rnd() * S, y = rnd() * S, a = -1.9 + (rnd() - .5) * 1.2, L = 8 + rnd() * 12, v = 120 + rnd() * 34;
-      at(x, y, L, () => { g.rotate(a); g.strokeStyle = gray(v); g.lineCap = 'round'; g.lineWidth = 2.4 + rnd() * 2.4; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * .5, (rnd() - .5) * 3, L, (rnd() - .5) * 2); g.stroke() }) }
-    g.filter = 'blur(1.2px)'; g.drawImage(c, 0, 0); g.filter = 'none';
+    // tres capas de hojitas: oscuras abajo (sombra entre matas), medias y puntas claras encima; cada una más fina que antes
+    for (const [cnt, v0, dv, w0] of [[9000, 78, 26, 2.2], [14000, 112, 30, 1.7], [7000, 150, 34, 1.3]])
+      for (let i = 0; i < cnt; i++) { const x = rnd() * S, y = rnd() * S, a = -1.9 + (rnd() - .5) * 1.3, L = 10 + rnd() * 18, v = v0 + rnd() * dv;
+        at(x, y, L, () => { g.rotate(a); const gr = g.createLinearGradient(0, 0, L, 0); gr.addColorStop(0, gray(v * .72)); gr.addColorStop(1, gray(v * 1.08)); g.strokeStyle = gr;
+          g.lineCap = 'round'; g.lineWidth = w0 + rnd() * w0 * .7; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * .5, (rnd() - .5) * 4, L, (rnd() - .5) * 3); g.stroke() }) }
+    g.filter = 'blur(.5px)'; g.drawImage(c, 0, 0); g.filter = 'none';
     for (let i = 0; i < 70; i++) { const x = rnd() * S, y = rnd() * S; at(x, y, 6, () => { g.fillStyle = gray(200 + rnd() * 40); for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(Math.cos(k * 1.57) * 1.6, Math.sin(k * 1.57) * 1.6, 1.4, 0, 7); g.fill() } }) }
   } else if (kind === 'arena') {
     for (let y = 0; y < S; y += 2) for (let x = 0; x < S; x += 2) { const w = Math.sin((x * .045 + Math.sin(y * .02) * 2.2) * 6.283 / 2.2 + y * .012); if (w > .55) { g.fillStyle = `rgba(255,255,255,${(w - .55) * .35})`; g.fillRect(x, y, 2, 2) } else if (w < -.6) { g.fillStyle = `rgba(0,0,0,${(-w - .6) * .3})`; g.fillRect(x, y, 2, 2) } }
@@ -355,6 +358,120 @@ void main(){
   gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
 }`
 };
+
+// =====================================================================================================
+// TEXTURAS CON RELIEVE REAL (2026-12-09): el usuario comparó con RO New World y dijo que «sigue pareciendo de hace 20 años».
+// Antes: piedra con manchas de relieve de medio metro (se veía como camuflaje sucio) y adoquines dibujados planos.
+// Ahora se generan una vez, al cargar: alturas → mapa de normales (con mipmaps, no titila), en coordenadas de mundo.
+//  · adoquinTex(col): adoquines de verdad (Voronoi), cada piedra con su domo, tono y desgaste; juntas con tierra y musgo.
+//  · granoPiedra(): grano de piedra tallada (poros, golpes de cincel, vetas) para muros, casas y torres (material k_vc).
+// =====================================================================================================
+const RELIEVE = (() => {
+  const cache = {};
+  // ruido de valor periódico (se repite sin costura cada P celdas)
+  function ruido(P, seed) { const v = new Float32Array(P * P); let sd = seed; for (let i = 0; i < v.length; i++) v[i] = (sd = (sd * 16807) % 2147483647) / 2147483647;
+    return (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      const a = ((xi % P) + P) % P, b = ((yi % P) + P) % P, a1 = (a + 1) % P, b1 = (b + 1) % P;
+      return (v[b * P + a] * (1 - ux) + v[b * P + a1] * ux) * (1 - uy) + (v[b1 * P + a] * (1 - ux) + v[b1 * P + a1] * ux) * uy } }
+  function fbm(S, oct, base, seed) { const ns = []; for (let o = 0; o < oct; o++) ns.push(ruido(base << o, seed + o * 97));
+    return (x, y) => { let s = 0, a = .5, n = 0; for (let o = 0; o < oct; o++) { const f = (base << o) / S; s += a * ns[o](x * f, y * f); n += a; a *= .5 } return s / n } }
+  // alturas → normales (RGB) con alto en A; repetible sin costura
+  function normales(S, H, k) { const d = new Uint8Array(S * S * 4);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const xl = (x + S - 1) % S, xr = (x + 1) % S, yu = (y + S - 1) % S, yd = (y + 1) % S;
+      const dx = (H[y * S + xr] - H[y * S + xl]) * k, dy = (H[yd * S + x] - H[yu * S + x]) * k, il = 1 / Math.sqrt(dx * dx + dy * dy + 1), i = (y * S + x) * 4;
+      d[i] = (-dx * il * .5 + .5) * 255; d[i + 1] = (-dy * il * .5 + .5) * 255; /* fila 0 = v 0 (DataTexture sin volteo) */ d[i + 2] = (il * .5 + .5) * 255; d[i + 3] = Math.max(0, Math.min(255, H[y * S + x] * 255)) }
+    const t = new T.DataTexture(d, S, S, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter;
+    t.anisotropy = 8; t.needsUpdate = true; return t }
+  // una sola textura (gris cálido neutro); el color de cada calle lo pone el material
+  function adoquin() {
+    if (cache.a) return cache.a;
+    const S = 1024, N = 13, cel = S / N;   // 13×13 piedras por textura (4 m → ~31 cm cada una)
+    let sd = 1234; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const NN = N * N, px = new Float32Array(NN), py = new Float32Array(NN), kr = new Float32Array(NN), kg = new Float32Array(NN), kb = new Float32Array(NN);
+    const tonos = [[1.04, 1.0, .95], [.95, .93, .9], [1.0, 1.0, 1.0], [1.06, 1.02, .92], [.9, .9, .9]];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; px[k] = (i + .18 + rnd() * .64) * cel; py[k] = (j + .18 + rnd() * .64) * cel;
+      const t = tonos[(rnd() * 5) | 0], l = .86 + rnd() * .2, mus = rnd() < .1 ? .85 : 1; kr[k] = t[0] * l * mus; kg[k] = t[1] * l; kb[k] = t[2] * l * mus }
+    // ruidos precalculados en rejilla (mucho más rápido que llamar fbm por píxel)
+    const gr = fbm(S, 5, 16, 7), fino = fbm(S, 3, 64, 31), G0 = new Float32Array(S * S), F0 = new Float32Array(S * S);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { G0[y * S + x] = gr(x, y); F0[y * S + x] = fino(x, y) }
+    const H = new Float32Array(S * S), A = new Uint8ClampedArray(S * S * 4);
+    for (let y = 0; y < S; y++) { const cj = (y / cel) | 0;
+      for (let x = 0; x < S; x++) {
+        const ci = (x / cel) | 0; let d1 = 1e9, d2 = 1e9, k1 = 0;
+        for (let oj = -1; oj <= 1; oj++) { const jj = (cj + oj + N) % N, sy = (cj + oj - jj) * cel;
+          for (let oi = -1; oi <= 1; oi++) { const ii = (ci + oi + N) % N, k = jj * N + ii, dx = x - px[k] - (ci + oi - ii) * cel, dy = y - py[k] - sy, dd = dx * dx + dy * dy;
+            if (dd < d1) { d2 = d1; d1 = dd; k1 = k } else if (dd < d2) d2 = dd } }
+        const p = y * S + x, g0 = G0[p], f0 = F0[p]; d1 = Math.sqrt(d1); d2 = Math.sqrt(d2);
+        const e = (d2 - d1) / cel + (g0 - .5) * .09, piedra = Math.min(1, Math.max(0, (e - .05) / .14));
+        const domo = Math.pow(piedra, .55) * (1 - (d1 / cel) * (d1 / cel) * .25);
+        H[p] = domo * (.78 + f0 * .22) + (1 - piedra) * g0 * .12;
+        let v = .88 + (f0 - .5) * .16 + (domo - .5) * .1; if (piedra > .95 && f0 > .66) v *= 1.08;
+        let r = kr[k1] * v * .66, gg = kg[k1] * v * .62, bb = kb[k1] * v * .56;           // piedra arenisca clara
+        const jm = Math.min(.85, (1 - piedra) * 1.1), mg = g0 > .62;                      // juntas: tierra o musgo
+        r += ((mg ? .36 : .36) - r) * jm; gg += ((mg ? .4 : .32) - gg) * jm; bb += ((mg ? .22 : .26) - bb) * jm;
+        const i = p * 4; A[i] = r * 255; A[i + 1] = gg * 255; A[i + 2] = bb * 255; A[i + 3] = 255 } }
+    const cv = document.createElement('canvas'); cv.width = cv.height = S; cv.getContext('2d').putImageData(new ImageData(A, S, S), 0, 0);
+    const map = new T.CanvasTexture(cv); map.wrapS = map.wrapT = T.RepeatWrapping; map.anisotropy = 8; map.encoding = T.sRGBEncoding; map.flipY = false;   // igual que el mapa de normales
+    return cache.a = { map, normalMap: normales(S, H, 9) };
+  }
+  function grano() {
+    if (cache.g) return cache.g;
+    const S = 512, H = new Float32Array(S * S), g1 = fbm(S, 6, 8, 3), g2 = fbm(S, 3, 96, 51);
+    let sd = 77; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) H[y * S + x] = g1(x, y) * .6 + g2(x, y) * .4;
+    // poros y golpes de cincel
+    for (let n = 0; n < 900; n++) { const cx = rnd() * S, cy = rnd() * S, r = 1.5 + rnd() * rnd() * 7, p = .25 + rnd() * .3;
+      for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.sqrt(x * x + y * y) / r; if (d > 1) continue; const ix = ((cx + x | 0) % S + S) % S, iy = ((cy + y | 0) % S + S) % S; H[iy * S + ix] -= p * (1 - d * d) } }
+    for (let n = 0; n < 220; n++) { let x = rnd() * S, y = rnd() * S; const a = (rnd() < .5 ? 0 : Math.PI / 2) + (rnd() - .5) * .5, L = 6 + rnd() * 18;   // trazos de cincel
+      for (let t = 0; t < L; t++) { const ix = ((x + Math.cos(a) * t | 0) % S + S) % S, iy = ((y + Math.sin(a) * t | 0) % S + S) % S; H[iy * S + ix] -= .12; H[iy * S + (ix + 1) % S] -= .06 } }
+    return cache.g = normales(S, H, 5.5);
+  }
+  return { adoquin, grano };
+})();
+
+// Grano de piedra en coordenadas de mundo (triplanar) para las piezas de Blender (k_vc). En la madera (color saturado) se suaviza.
+function PIEDRA(m) {
+  if (!m || m.userData.pd) return m; m.userData.pd = 1;
+  const U = { tGrano: { value: RELIEVE.grano() } };
+  const prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
+  m.onBeforeCompile = (sh, r) => {
+    prev && prev.call(m, sh, r); Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'varying vec3 vPW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+      { vec4 pw = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          pw = instanceMatrix * pw;
+        #endif
+        vPW = (modelMatrix * pw).xyz; }`);
+    let f = sh.fragmentShader; if (!/vViewPosition/.test(f)) return;
+    f = 'varying vec3 vPW; uniform sampler2D tGrano; vec3 pgP; float pgH; float pgK;\n' + f;
+    f = f.replace('#include <color_fragment>', `#include <color_fragment>
+  {
+    #ifdef FLAT_SHADED
+      vec3 nV = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+    #else
+      vec3 nV = normalize(vNormal);
+    #endif
+    vec3 nW = normalize((vec4(nV, 0.) * viewMatrix).xyz); vec3 bw = pow(abs(nW), vec3(5.)); bw /= dot(bw, vec3(1.));
+    vec4 tX = texture2D(tGrano, vPW.zy * .6), tY = texture2D(tGrano, vPW.xz * .6), tZ = texture2D(tGrano, vPW.xy * .6);
+    pgP = (vec3(0., tX.g, tX.r) - vec3(0., .5, .5)) * bw.x + (vec3(tY.r, 0., tY.g) - vec3(.5, 0., .5)) * bw.y + (vec3(tZ.r, tZ.g, 0.) - vec3(.5, .5, 0.)) * bw.z;
+    pgH = tX.a * bw.x + tY.a * bw.y + tZ.a * bw.z;
+    #ifdef USE_COLOR
+      float mx = max(vColor.r, max(vColor.g, vColor.b)); pgK = 1. - smoothstep(.3, .55, (mx - min(vColor.r, min(vColor.g, vColor.b))) / max(mx, 1e-3)) * .6;
+    #else
+      pgK = 1.;
+    #endif
+    diffuseColor.rgb *= mix(1., .72 + .5 * pgH, .55 * pgK); }`);
+    if (/roughnessFactor/.test(f)) f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor * (1.06 - (pgH - .5) * .4), .3, 1.);');
+    f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { vec3 nW = normalize((vec4(normal, 0.) * viewMatrix).xyz); nW = normalize(nW + pgP * 1.6 * pgK * clamp(1.4 - length(vViewPosition) * .012, .35, 1.));
+    normal = normalize((viewMatrix * vec4(nW, 0.)).xyz); }`);
+    sh.fragmentShader = f;
+  };
+  m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|pd';
+  if (m.extensions) m.extensions.derivatives = true;
+  m.needsUpdate = true; return m;
+}
 
 // =====================================================================================================
 // TRAJES SIN PLASTILINA: los conjuntos de Blender llegan con colores lisos. Aquí cada material recibe su superficie:
