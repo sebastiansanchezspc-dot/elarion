@@ -1653,14 +1653,14 @@ const HELM_GLB=k=>k&&k!=='none'&&TRAJES.cabeza.items[k]&&TRAJES.cabeza.items[k].
 function tintSet(meshes,id){const d=DES[id];for(const n of meshes){if(!n.userData.mat0)n.userData.mat0=n.material;n.material=n.userData.mat0}if(!ADV[id])return;
   for(const n of meshes){const arr=Array.isArray(n.material)?n.material:[n.material];
     n.material=arr.map(m=>{let c=null;if(/^metal_(acero|negro|hierro)/.test(m.name)&&d.metal)c=d.metal;else if(/^tela_capa/.test(m.name)&&d.cape)c=d.cape;else if(/^(tela_|cuero_verde)/.test(m.name)&&!/capa|oro|cordon|venda|negro/.test(m.name)&&d.cloth)c=d.cloth;
-      if(!c)return m;const k=m.clone();k.color=new T.Color(c).convertSRGBToLinear();if(m.metalness>.5)k.color.multiplyScalar(1.1);k.userData.done=1;return k});
+      if(!c)return m;const k=m.clone();k.onBeforeCompile=m.onBeforeCompile;k.customProgramCacheKey=m.customProgramCacheKey;k.color=new T.Color(c).convertSRGBToLinear();if(m.metalness>.5)k.color.multiplyScalar(1.1);k.userData.done=1;return k});
     if(n.material.length===1)n.material=n.material[0]}}
 function prepMats(root,env){root.traverse(n=>{if(!n.isMesh)return;n.castShadow=true;n.frustumCulled=false;
   const arr=Array.isArray(n.material)?n.material:[n.material];
   const out=arr.map(m=>{if(m.userData.done)return m;let r;
     if(/SKIN|HAIR|FACE|EYE|CLOTH/.test(m.name)){r=toonOf(m,!!n.isSkinnedMesh,!!n.morphTargetInfluences);if(/CLOTH/.test(m.name))r.userData.cloth=1}
     else{r=m;r.envMap=env;r.envMapIntensity=m.metalness>.5?1.4:.6;if(r.metalness>.5){r.normalMap=brushTex();r.normalScale=new T.Vector2(.35,.35)}
-      if(r.emissive&&r.emissive.getHex()){r.userData.glow=1;r.emissiveIntensity=1.6}r.needsUpdate=true}
+      if(r.emissive&&r.emissive.getHex()){r.userData.glow=1;r.emissiveIntensity=1.6}if(typeof detalleTraje==='function')detalleTraje(r);r.needsUpdate=true}
     r.userData.done=1;return r});
   n.material=Array.isArray(n.material)?out:out[0]})}
 // Lo que se arma en código (accesorios, auras, efectos) usa colores pensados para salida lineal; en modo épico se pasan a sRGB para que no se vean lavados.
@@ -1684,7 +1684,7 @@ function dressSet(E,gl){const out=[];if(!gl.userData.meshes){const ms=[];gl.scen
 function anchor(E,bn){const b=E.bones[bn];if(!b)return null;const a=new T.Object3D();b.add(a);E.extra.push(a);
   const qb=b.getWorldQuaternion(new T.Quaternion()),qs=E.sc.getWorldQuaternion(new T.Quaternion());a.quaternion.copy(qb.invert().multiply(qs));
   const s=b.getWorldScale(new T.Vector3()),s0=E.sc.getWorldScale(new T.Vector3());a.scale.setScalar(s0.x/s.x);return a}
-function attachWeapon(E,ws,kind,P){const env=envMap(),w=ws.scene.clone();w.traverse(n=>{if(n.isMesh){n.castShadow=true;(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(!m.userData.done){m.envMap=env;m.envMapIntensity=1.5;if(m.emissive&&m.emissive.getHex())m.emissiveIntensity=2;m.needsUpdate=true;m.userData.done=1}})}});
+function attachWeapon(E,ws,kind,P){const env=envMap(),w=ws.scene.clone();w.traverse(n=>{if(n.isMesh){n.castShadow=true;(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(!m.userData.done){m.envMap=env;m.envMapIntensity=1.5;if(m.emissive&&m.emissive.getHex())m.emissiveIntensity=2;if(typeof detalleTraje==='function')detalleTraje(m);m.needsUpdate=true;m.userData.done=1}})}});
   const side=kind==='L'||kind==='arco'||kind==='escudo'?'L':'R',bn=kind==='escudo'?'J_Bip_L_LowerArm':'J_Bip_'+side+'_Hand',hb=E.bones[bn];if(!hb)return;
   const hp=hb.getWorldPosition(new T.Vector3()),mid=E.bones['J_Bip_'+side+'_Middle1'],mp=mid?mid.getWorldPosition(new T.Vector3()):hp.clone();
   const sx=side==='L'?-1:1;let p=hp.clone().lerp(mp,.75),dir,up=null;

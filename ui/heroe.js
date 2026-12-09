@@ -317,7 +317,55 @@ const HEROE = (() => {
       g.setLineDash([6, 10]); ring(160, 2); g.setLineDash([]);
     });
   }
-  const CIELO = true;   // pantalla clara con cielo y nubes, como los MMO modernos (ui/heroe_nw.css)
+  // ÉPICO (2026-12-08): el usuario encontró feo el cielo claro y pidió algo épico, como Overgeared.
+  // Atardecer dramático pintado: cielo de noche que arde en oro sobre el horizonte, rayos de luz que nacen detrás del héroe,
+  // bancos de nubes con el borde encendido, una ciudadela lejana en silueta, estrado de piedra con runas y brasas que suben.
+  const EPICO = true, CIELO = !EPICO && true;
+  function epico() {
+    return tex(2048, 1152, (g, w, h) => {
+      let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const fx = w * .4, fy = h * .66;   // el foco de luz queda detrás del personaje
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      [[0, '#05060f'], [.22, '#0c1030'], [.42, '#221a44'], [.55, '#4a2a48'], [.62, '#9a5a3c'], [.665, '#f0b060'], [.69, '#a8603a'], [.75, '#3a2230'], [.88, '#140c16'], [1, '#07050a']].forEach(([k, c]) => gr.addColorStop(k, c));
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      // estrellas arriba
+      for (let i = 0; i < 420; i++) { const y = rn() * h * .5, a = (1 - y / (h * .5)) * (.25 + rn() * .75), r = rn() < .06 ? 1.8 : .9;
+        g.fillStyle = `rgba(${220 + rn() * 35 | 0},${220 + rn() * 35 | 0},255,${a})`; g.beginPath(); g.arc(rn() * w, y, r, 0, 6.283); g.fill() }
+      // resplandor grande detrás del héroe
+      let q = g.createRadialGradient(fx, fy, 0, fx, fy, w * .55); q.addColorStop(0, 'rgba(255,214,140,.85)'); q.addColorStop(.12, 'rgba(255,170,90,.45)'); q.addColorStop(.4, 'rgba(160,80,110,.18)'); q.addColorStop(1, 'rgba(40,20,60,0)');
+      g.globalCompositeOperation = 'lighter'; g.fillStyle = q; g.fillRect(0, 0, w, h);
+      // rayos de luz (dios-rayos) que se abren hacia arriba
+      for (let i = 0; i < 26; i++) { const a = -Math.PI / 2 + (rn() - .5) * 2.6, sp = .012 + rn() * .05, L = h * (.7 + rn() * .6);
+        const rg = g.createRadialGradient(fx, fy, 0, fx, fy, L); rg.addColorStop(0, `rgba(255,220,160,${.1 + rn() * .14})`); rg.addColorStop(1, 'rgba(255,200,140,0)');
+        g.fillStyle = rg; g.beginPath(); g.moveTo(fx, fy); g.arc(fx, fy, L, a - sp, a + sp); g.closePath(); g.fill() }
+      g.globalCompositeOperation = 'source-over';
+      // bancos de nubes: masa oscura violeta con el borde de abajo encendido en oro cerca del horizonte
+      const nube = (x, y, s, osc, luz) => { for (let k = 0; k < 14; k++) { const cx = x + (rn() - .5) * s * 3.2, cy = y + (rn() - .5) * s * .35, r = s * (.35 + rn() * .55);
+        let c = g.createRadialGradient(cx, cy, 0, cx, cy, r); c.addColorStop(0, `rgba(${osc},.7)`); c.addColorStop(.6, `rgba(${osc},.35)`); c.addColorStop(1, `rgba(${osc},0)`);
+        g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy, r * 2.2, r * .42, 0, 0, 6.283); g.fill();
+        if (luz > 0) { g.globalCompositeOperation = 'lighter'; c = g.createRadialGradient(cx, cy + r * .35, 0, cx, cy + r * .35, r * .9); c.addColorStop(0, `rgba(255,170,90,${luz})`); c.addColorStop(1, 'rgba(255,150,80,0)');
+          g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy + r * .3, r * 1.4, r * .35, 0, 0, 6.283); g.fill(); g.globalCompositeOperation = 'source-over' } } };
+      for (let i = 0; i < 7; i++) nube(rn() * w, h * (.12 + rn() * .14), 26 + rn() * 30, '30,26,60', 0);
+      for (let i = 0; i < 12; i++) { const x = rn() * w; nube(x, h * (.36 + rn() * .14), 60 + rn() * 70, '48,30,64', .16 * Math.max(0, 1 - Math.abs(x - fx) / w * 1.6)) }
+      for (let i = 0; i < 16; i++) { const x = rn() * w; nube(x, h * (.56 + rn() * .07), 50 + rn() * 60, '86,44,60', .35 * Math.max(0, 1 - Math.abs(x - fx) / w * 1.4)) }
+      // montañas lejanas y la ciudadela en silueta sobre el horizonte
+      const hz = h * .672;
+      const sierra = (y0, amp, col, n) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, h); let y = y0; for (let x = 0; x <= w; x += w / n) { y = y0 - amp * (.3 + rn() * .7) * (1 - .55 * Math.exp(-Math.pow((x - fx) / (w * .12), 2))); g.lineTo(x, y) } g.lineTo(w, h); g.closePath(); g.fill() };
+      sierra(hz + 6, 46, '#3a2236', 34); sierra(hz + 18, 30, '#22142a', 52);
+      const torre = (x, bw, th, col) => { g.fillStyle = col; g.fillRect(x - bw / 2, hz - th, bw, th + 40); g.beginPath(); g.moveTo(x - bw * .65, hz - th); g.lineTo(x, hz - th - bw * 2.2); g.lineTo(x + bw * .65, hz - th); g.fill();
+        g.fillStyle = 'rgba(255,190,100,.85)'; for (let k = 0; k < 3; k++) if (rn() < .7) g.fillRect(x - 1.5, hz - th * (.3 + k * .22), 3, 5) };
+      [[.08, 18, 120], [.12, 26, 190], [.15, 16, 140], [.185, 30, 240], [.22, 20, 150], [.26, 14, 100]].forEach(([u, bw, th]) => torre(w * u, bw, th, '#1a0f1e'));
+      [[.7, 16, 110], [.74, 28, 200], [.78, 18, 150], [.83, 24, 170], [.87, 14, 95]].forEach(([u, bw, th]) => torre(w * u, bw, th, '#1a0f1e'));
+      g.fillStyle = '#1a0f1e'; g.fillRect(w * .06, hz - 60, w * .22, 70); g.fillRect(w * .69, hz - 55, w * .2, 65);
+      // bruma dorada sobre el horizonte
+      q = g.createLinearGradient(0, hz - 40, 0, hz + 60); q.addColorStop(0, 'rgba(255,180,110,0)'); q.addColorStop(.5, 'rgba(255,180,110,.28)'); q.addColorStop(1, 'rgba(255,180,110,0)'); g.fillStyle = q; g.fillRect(0, hz - 40, w, 100);
+      // suelo: abismo oscuro con reflejo cálido bajo el foco
+      q = g.createLinearGradient(0, hz + 30, 0, h); q.addColorStop(0, 'rgba(10,6,14,.6)'); q.addColorStop(1, 'rgba(4,3,6,1)'); g.fillStyle = q; g.fillRect(0, hz + 30, w, h);
+      q = g.createRadialGradient(fx, hz + 40, 0, fx, hz + 40, w * .3); q.addColorStop(0, 'rgba(255,170,90,.22)'); q.addColorStop(1, 'rgba(255,170,90,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = q; g.fillRect(0, hz, w, h - hz); g.globalCompositeOperation = 'source-over';
+      // viñeta
+      q = g.createRadialGradient(fx, h * .55, h * .35, fx, h * .55, w * .75); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.75)'); g.fillStyle = q; g.fillRect(0, 0, w, h);
+    });
+  }
   function cielo() {
     return tex(1024, 1024, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5f9fe3'); gr.addColorStop(.45, '#9cc8f2'); gr.addColorStop(.7, '#d6e9fb'); gr.addColorStop(1, '#eef6ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -333,13 +381,14 @@ const HEROE = (() => {
     if (E3) return E3;
     const sc = new T.Scene(), add = (m, ...p) => { m.position.set(...p); sc.add(m); return m };
     // fondo oscuro del salón (el usuario lo prefiere al cielo claro); cielo() queda por si se quiere probar de nuevo
-    sc.background = CIELO ? cielo() : tex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b0a14'); gr.addColorStop(.38, '#1c1a2a'); gr.addColorStop(.62, '#2b2430'); gr.addColorStop(.78, '#17131a'); gr.addColorStop(1, '#060508'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
+    sc.background = EPICO ? epico() : CIELO ? cielo() : tex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b0a14'); gr.addColorStop(.38, '#1c1a2a'); gr.addColorStop(.62, '#2b2430'); gr.addColorStop(.78, '#17131a'); gr.addColorStop(1, '#060508'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
     try { sc.environment = envMap() } catch (e) {}
-    sc.add(CIELO ? new T.HemisphereLight(0xeaf4ff, 0xb9c9dc, .95) : new T.HemisphereLight(0xfff1dc, 0x2a2026, .55));
+    sc.add(EPICO ? new T.HemisphereLight(0x8c90c8, 0x2a1820, .6) : CIELO ? new T.HemisphereLight(0xeaf4ff, 0xb9c9dc, .95) : new T.HemisphereLight(0xfff1dc, 0x2a2026, .55));
     const key = new T.DirectionalLight(0xfff0dc, 1.5); key.position.set(2.6, 4.2, 3.6); sc.add(key);
     const rim = new T.DirectionalLight(0xa9b8ff, 1.5); rim.position.set(-3, 2.6, -3.2); sc.add(rim);
     const rim2 = new T.DirectionalLight(0xffc89a, 1); rim2.position.set(3.4, 1.6, -2.6); sc.add(rim2);
     const fill = new T.DirectionalLight(0xc8d8ff, .4); fill.position.set(-3, 1.2, 2.5); sc.add(fill);
+    if (EPICO) { rim2.intensity = 2.4; rim2.color.set(0xffb070); rim2.position.set(1.2, 2.2, -3.6); rim.intensity = 1.2; key.intensity = 1.35; key.color.set(0xffe6c8) }   // contraluz del atardecer
     const add2 = o => Object.assign({ transparent: true, depthWrite: false, blending: T.AdditiveBlending }, o);
     const plano = (w, mat, y, rotX = true) => { const m = add(new T.Mesh(new T.PlaneGeometry(w, w), mat), 0, y, 0); if (rotX) m.rotation.x = -Math.PI / 2; return m };
     const cyan = new T.Color(CY);
@@ -394,6 +443,10 @@ const HEROE = (() => {
     // nada de interfaz futurista: sin rejilla, sin órbitas ni columnas de luz; el escaneo es sólo un resplandor
     for (const o of [rejilla, orb, orbP, scan, ...arcos, ...cols]) o.visible = false;
     if (CIELO) { for (const o of [piso, hudS, hudB, runa, luzP, canal, borde, ocho, haz, ...ped]) o.visible = false; sombra.material.opacity = .35 }
+    if (EPICO) { for (const o of [hudS, ocho, haz]) o.visible = false; hudB.position.set(0, 1.55, -2.6); hudB.scale.setScalar(1.25);
+      // estrado de piedra oscura (no blanca): poco reflejo del entorno, sólo los filetes de oro brillan
+      const tonos = ['#2a2630', '#34303c', '#3c3746']; ped.forEach((m, i) => { const mt = m.material; if (mt.metalness < .5) m.material = new T.MeshLambertMaterial({ color: new T.Color(tonos[Math.min(2, i)]).convertSRGBToLinear() }); else mt.envMapIntensity = .9 });   // piedra mate: el contraluz no la vuelve blanca
+      const rad = m => { const tp = m.geometry.type; if (/Torus|Plane/.test(tp)) { m.scale.x *= .82; m.scale.y *= .82 } else { m.scale.x *= .82; m.scale.z *= .82 } }; for (const m of [...ped, canal, borde, runa]) rad(m) }
     E3 = { sc, cam: cam3, piso, hold, canal, borde, ocho, runa, luzP, haz, halo, motas, arcos, orb, orbP, hudS, hudB, rejilla, cols, scan, scanD, sombra,
       col: new T.Color('#7fb6ff'), flash: 0, fcol: new T.Color('#ffffff'), box: { h: 1.9 }, intro: 1, sc0: -1, scol: new T.Color(CY), carga: 0, ccol: new T.Color('#ffd34a') };
     return E3;
@@ -413,7 +466,7 @@ const HEROE = (() => {
     if (tk !== mTok || !E3) return;
     if (M) E3.hold.remove(M.g);
     r.g.traverse(n => { if (n.isMesh) { n.castShadow = false; n.frustumCulled = false } });
-    M = { g: r.g, ent: { P: r.P, ticks: r.ticks, x: 0, z: 0, mv: 0, walkPh: 0, blink: 2, face: 0 } }; E3.hold.add(r.g);
+    M = { g: r.g, ent: { P: r.P, ticks: r.ticks, x: 0, z: 0, mv: 0, walkPh: 0, blink: 2, face: 0, show: true } }; E3.hold.add(r.g);
     r.g.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(r.g); if (isFinite(bb.max.y)) { E3.box.h = Math.min(3.2, Math.max(1.4, bb.max.y - Math.max(0, bb.min.y))) }
     M.pop = 0;
   }
@@ -444,7 +497,7 @@ const HEROE = (() => {
     E.orb.rotation.z += dt * (.5 + cg * 4); const oa = E.orb.rotation.z; // punto que viaja por la órbita
     E.orbP.position.set(Math.cos(-oa) * 1.05, 1.1 + Math.sin(-oa) * 1.05 * Math.sin(.32), Math.sin(-oa) * 1.05 * Math.cos(.32)); E.orb.material.opacity = (.35 + fl * .3) * IN; E.orbP.material.opacity = .9 * IN;
     E.runa.material.opacity = .13 + Math.sin(t3 * 1.6) * .04 + fl * .5 + cg * .4; E.haz.material.opacity = (.05 + Math.sin(t3 * .9) * .015 + fl * .3 + cg * .25) * IN;
-    E.canal.material.opacity = 1; E.luzP.material.opacity = .14 + fl * .5 + cg * .4; E.halo.material.opacity = .18 + fl * .3; E.halo.scale.setScalar(6 + fl * 2.5);
+    E.canal.material.opacity = 1; E.luzP.material.opacity = (EPICO ? .04 : .14) + fl * .5 + cg * .4; E.halo.material.opacity = .18 + fl * .3; E.halo.scale.setScalar(6 + fl * 2.5);
     E.rejilla.material.opacity = .12 * IN + fl * .08;
     for (const m of E.cols) m.material.opacity = (.18 + .17 * Math.sin(t3 * .7 + m.userData.ph)) * IN;
     // escaneo
@@ -488,5 +541,5 @@ const HEROE = (() => {
   vestir = () => abrir('ap');
   vestidor = () => { try { closeDlg() } catch (e) {} abrir('ap') };
 
-  return { abrir, cerrar, render, get abierto() { return st.on }, st };
+  return { abrir, cerrar, render, get abierto() { return st.on }, st, get E3() { return E3 }, fijar(y, z) { yaw = y; vYaw = 0; idle = -1e9; if (z) zf = z } };
 })();

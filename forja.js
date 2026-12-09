@@ -45,7 +45,7 @@ const FORJA = (() => {
 
   // ---------------- utilidades ----------------
   // los íconos de equipo se rehacen a veces: la versión obliga al navegador a bajar los nuevos
-  const EQV = '20261213a';
+  const EQV = '20261214a';
   const U = f => new URL('ui/ico/' + f, document.baseURI).href;
   const V = f => f.startsWith('eq/') ? '?v=' + EQV : '';
   function ico(f, c, glow) { const L = window.ICO3 || {}; return `<span class="i3" style="--c:${c}"><i class="i3e"></i><img class="i3b" src="${U(f)}.png${V(f)}" alt="" draggable="false">${glow && L[f] ? `<i class="i3f" style="--m:url(${U(f)}_fx.png${V(f)})"></i>` : ''}</span>` }

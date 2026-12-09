@@ -75,13 +75,44 @@ function play(e, seq, color, onHit) {
   const st0 = STANCE[e.P.style] || {}; const ks = seq.map(([d, p, ez, f]) => ({ d, p: addPose(st0, p || {}), e: EZ[ez] || EZ.o, fx: f }));
   ks.push({ d: .3, p: st0, e: EZ.io }); e.act = { ks, i: 0, t: 0, from: e.cur || st0, color, onHit, hit: false };
 }
+// Reposo vivo: respira con el pecho y los hombros, carga el peso en una pierna (la otra suelta, cadera ladeada),
+// mira alrededor con pausas y, en la pantalla del héroe, cambia de gesto cada tanto. Cada personaje con su propio ritmo.
+const _ns = (t, f) => Math.sin(t * f) * .6 + Math.sin(t * f * 2.31 + 1.7) * .28 + Math.sin(t * f * 4.07 + .4) * .12;
+// postura de vitrina (pantalla del héroe): erguido, relajado, peso en la pierna derecha y el arma baja
+const SHOW = { h: [0, .1, -.06], s: [-.03, -.05, .04], c: [-.04, -.03, .02], u: [-.02, 0, 0], hd: [.03, .08, -.04], shL: [0, 0, -.04], shR: [0, 0, .04],
+  uaL: [.06, 0, .2], laL: [-.32, 0, 0], hL: [.1, 0, .1], uaR: [.02, 0, -.17], laR: [-.38, 0, 0], hR: [.15, 0, 0],
+  ulL: [-.14, -.08, .1], llL: [.3, 0, 0], fL: [-.14, 0, 0], ulR: [.04, 0, .04], llR: [.03, 0, 0], root: [-.02, -.022, 0] };
+const SHOW_ST = { baculo: { uaR: [-.2, 0, -.14], laR: [-.6, 0, 0], hR: [0, 0, 0] }, arco: { uaL: [-.15, 0, .16], laL: [-.3, 0, 0] },
+  pesada: { uaR: [-.25, .1, -.25], laR: [-.9, .2, 0] }, punos: { laL: [-.55, 0, 0], laR: [-.6, 0, 0] } };
+const GESTOS = [
+  { d: 2.2, p: { hd: [.28, -.4, .05], n: [.1, -.15, 0], uaR: [-.35, .25, 0], laR: [-.55, 0, 0], hR: [-.2, 0, 0], c: [.04, -.12, 0] } },   // mira su arma
+  { d: 1.8, p: { shL: [0, 0, .1], shR: [0, 0, -.1], u: [-.05, 0, 0], hd: [-.12, 0, 0], c: [-.05, 0, 0] } },                                 // respira hondo y estira
+  { d: 2.4, p: { hd: [-.05, .55, .06], n: [0, .2, 0], c: [0, .15, 0], s: [0, .06, 0] } },                                                  // mira a lo lejos
+  { d: 1.6, p: { h: [0, 0, .12], root: [.05, 0, 0], ulL: [.12, .08, -.1], llL: [-.25, 0, 0], ulR: [-.12, 0, -.06], llR: [.28, 0, 0], fL: [.14, 0, 0], s: [0, 0, -.08] } } // cambia de pierna
+];
 function charTick(e, t, dt) {
   const P = e.P; if (!P) return; for (const f of e.ticks) f(t);
-  const st0 = STANCE[P.style] || {}, br = Math.sin(t * 2.1 + e.x), sw = Math.sin(t * .8 + e.z);
-  const mira = Math.sin(t * .37 + e.z) * .5 + Math.sin(t * .13 + e.x) * .5, peso = Math.sin(t * .42 + e.x * .3);
-  const idle = { s: [br * .016, Math.sin(t * .55) * .04, peso * .02], c: [br * .022, mira * .05, 0], hd: [Math.sin(t * .9) * .03, mira * .22, Math.sin(t * .6) * .02], h: [0, mira * .04, sw * .02 + peso * .025],
-    uaL: [Math.sin(t * 1.7) * .035, 0, br * .015], uaR: [Math.sin(t * 1.7 + 1) * .035, 0, -br * .015], ulL: [0, 0, peso * .03], ulR: [0, 0, peso * .03], llL: [Math.max(0, peso) * .08, 0, 0], llR: [Math.max(0, -peso) * .08, 0, 0],
-    root: [sw * .01 + peso * .012, br * .005, 0] };
+  const ph = e.ph ?? (e.ph = (e.x || 0) * .37 + (e.z || 0) * .21 + Math.random() * 6);
+  const st0 = e.show && !e.act ? addPose(SHOW, SHOW_ST[P.style] || {}) : (STANCE[P.style] || {});
+  const tb = t + ph, br = Math.sin(tb * 1.65), ins = br * .5 + .5;   // respiración (~3,8 s)
+  const pw = _ns(tb, .23), peso = Math.sign(pw) * Math.pow(Math.min(1, Math.abs(pw) * 1.3), .55);   // se queda en un pie y pasa al otro
+  const mira = _ns(tb + 9, .19), miraV = _ns(tb + 3, .13);
+  const ba = _ns(tb + 5, .9) * .5 + br * .5;   // los brazos siguen el balanceo del tronco con retraso
+  const idle = { h: [0, mira * .05, peso * .05], root: [peso * .022, -.006 - Math.abs(peso) * .008 + ins * .003, 0],
+    s: [br * .012, mira * .035, -peso * .032], c: [br * .026, mira * .05, -peso * .014], u: [br * .02, 0, 0],
+    shL: [0, 0, ins * .03], shR: [0, 0, -ins * .03], n: [miraV * .04, mira * .08, 0],
+    hd: [miraV * .07 - br * .012, mira * .24, peso * .035 + _ns(tb + 7, .31) * .03],
+    uaL: [ba * .035, 0, ins * .02 - peso * .02], uaR: [-ba * .035, 0, -ins * .02 - peso * .02], laL: [-ins * .03, 0, 0], laR: [-ins * .03, 0, 0],
+    hL: [_ns(tb + 2, .5) * .06, 0, 0], hR: [_ns(tb + 4, .5) * .06, 0, 0],
+    ulL: [-Math.max(0, -peso) * .06, 0, -peso * .02], ulR: [-Math.max(0, peso) * .06, 0, -peso * .02],
+    llL: [Math.max(0, -peso) * .15, 0, 0], llR: [Math.max(0, peso) * .15, 0, 0] };
+  // gesto ocasional en la vitrina del héroe
+  if (e.show && !e.act && !e.mv) {
+    if (e.gT == null) e.gT = t + 4 + Math.random() * 3;
+    if (!e.gest && t > e.gT) e.gest = { g: GESTOS[(e.gi = ((e.gi ?? -1) + 1 + (Math.random() < .3 ? 1 : 0)) % GESTOS.length)], t0: t };
+    if (e.gest) { const G0 = e.gest, k = (t - G0.t0) / G0.g.d; if (k >= 1) { e.gest = null; e.gT = t + 5 + Math.random() * 5 }
+      else { const w = Math.sin(Math.min(1, k * 1.6) * Math.PI / 2) * (k > .62 ? .5 + .5 * Math.cos((k - .62) / .38 * Math.PI) : 1); for (const q in G0.g.p) { const v = G0.g.p[q], o = idle[q] || [0, 0, 0]; idle[q] = [o[0] + v[0] * w, o[1] + v[1] * w, o[2] + v[2] * w] } } }
+  }
   // se inclina hacia el giro (como al correr de verdad) y retrocede un instante cuando lo golpean
   const giro = e._pf == null ? 0 : Math.atan2(Math.sin(e.face - e._pf), Math.cos(e.face - e._pf)) / Math.max(dt, 1e-3); e._pf = e.face;
   e._lean = (e._lean || 0) + (Math.max(-.22, Math.min(.22, -giro * .045 * (e.mv || 0))) - (e._lean || 0)) * Math.min(1, dt * 8);
@@ -96,6 +127,7 @@ function charTick(e, t, dt) {
   else if (e.sit) pose = addPose(SIT, { hd: idle.hd, c: idle.c });
   else { pose = addPose(st0, idle); if (e.mv > .01) pose = mixPose(pose, walkPose(e.walkPh, P.style, e.run !== false), Math.min(1, e.mv)); if (golpe) pose = addPose(pose, golpe) }
   if (Math.abs(e._lean) > .002 && !e.dead) pose = addPose(pose, { h: [0, 0, e._lean * .6], s: [0, 0, e._lean * .5], hd: [0, 0, -e._lean * .4] });
+  if (e.show && e.cur) pose = mixPose(e.cur, pose, Math.min(1, dt * 9));   // en la vitrina nada salta de golpe
   e.cur = pose; applyPose(P, pose); clothTick(P, t, dt);
   if (P.face && P.face.morphTargetDictionary) { e.blink -= dt; const i = P.face.morphTargetDictionary.Fcl_EYE_Close ?? P.face.morphTargetDictionary.Blink; if (i !== undefined) P.face.morphTargetInfluences[i] = e.blink < .12 && e.blink > 0 || e.dead ? 1 : 0; if (e.blink < 0) e.blink = rnd(2, 5) }
 }

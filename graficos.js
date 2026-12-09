@@ -357,6 +357,87 @@ void main(){
 };
 
 // =====================================================================================================
+// TRAJES SIN PLASTILINA: los conjuntos de Blender llegan con colores lisos. Aquí cada material recibe su superficie:
+// metal martillado con rayas finas y brillo que varía, cota de malla con anillos, tela con trama y pelusa al contraluz,
+// cuero con poro y arrugas. Se calcula sobre la posición del modelo en reposo (no se «desliza» al animarse) y los
+// detalles finos se apagan solos a lo lejos para no titilar.
+// =====================================================================================================
+const TJ_GLSL = `
+varying vec3 vOP; varying vec3 vON;
+float tjH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float tjN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(tjH(i), tjH(i + vec3(1., 0., 0.)), f.x), mix(tjH(i + vec3(0., 1., 0.)), tjH(i + vec3(1., 1., 0.)), f.x), f.y),
+             mix(mix(tjH(i + vec3(0., 0., 1.)), tjH(i + vec3(1., 0., 1.)), f.x), mix(tjH(i + vec3(0., 1., 1.)), tjH(i + vec3(1., 1., 1.)), f.x), f.y), f.z); }
+float tjPx;
+float tjO(vec3 p, float f){ return mix(.5, tjN(p * f), clamp(1.6 - tjPx * f * 1.2, 0., 1.)); }
+vec2 tjPl(vec3 p, vec3 n){ vec3 a = abs(n); return a.x > a.y && a.x > a.z ? p.zy : a.z > a.y ? p.xy : p.xz; }
+float tjAlt(vec3 p, vec3 n, out float tjC){
+  float h = .5; tjC = .5;
+#if TJ == 1
+  float tjMh = tjO(p, 26.) * .65 + tjO(p, 70.) * .35;
+  float tjRa = mix(.5, tjN(vec3(p.x * 380., p.y * 9., p.z * 380.)), clamp(1.6 - tjPx * 380., 0., 1.));
+  h = tjMh * .8 + pow(tjRa, 8.) * .45; tjC = tjMh;
+#elif TJ == 2
+  vec2 q = tjPl(p, n) * 150.; q.x += .5 * mod(floor(q.y), 2.); float d = length(fract(q) - .5);
+  float ring = smoothstep(.16, .26, d) * (1. - smoothstep(.36, .48, d));
+  float a = clamp(1.6 - tjPx * 150., 0., 1.); h = mix(.5, ring, a); tjC = mix(.6, ring, a);
+#elif TJ == 3
+  vec2 q = tjPl(p, n) * 620.; float a = clamp(1.6 - tjPx * 620., 0., 1.);
+  float w = mix(.5, .5 + .5 * sin(q.x) * sin(q.y), a); float fz = tjO(p, 55.);
+  h = w * .5 + fz * .5; tjC = fz * .7 + w * .3;
+#elif TJ == 4
+  float g = tjO(p, 170.) * .55 + tjO(p, 420.) * .25 + pow(tjO(p, 22.), 2.) * .4;
+  h = g; tjC = g;
+#endif
+  return h; }
+`;
+const TJ_BUMP = { 1: .0035, 2: .0022, 3: .0009, 4: .0012 };
+function detalleTraje(m) {
+  if (!m || !m.isMeshStandardMaterial || m.userData.tj) return;
+  const n = (m.name || '').toLowerCase();
+  const tipo = /malla|cota/.test(n) ? 2 : /tela|capa|seda|lana|tabardo|faja/.test(n) ? 3 : /cuero|piel|correa/.test(n) ? 4 :
+    (/metal|oro|plata|acero|hierro|bronce|hoja|filo|mithril/.test(n) || m.metalness > .5) ? 1 : 0;
+  if (!tipo) return; m.userData.tj = tipo;
+  const prev = m.onBeforeCompile, B = TJ_BUMP[tipo].toFixed(5);
+  m.onBeforeCompile = (sh, r) => {
+    prev && prev.call(m, sh, r);
+    if (/float tjAlt/.test(sh.fragmentShader)) return;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP; varying vec3 vON;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vOP = position; vON = normal;');
+    sh.fragmentShader = ('#define TJ ' + tipo + '\n') + sh.fragmentShader.replace('#include <common>', '#include <common>\n' + TJ_GLSL)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  tjPx = length(fwidth(vOP)); float tjC; float tjh = tjAlt(vOP, vON, tjC);
+#if TJ == 1
+  diffuseColor.rgb *= mix(.8, 1.08, tjC);
+#elif TJ == 2
+  diffuseColor.rgb *= mix(.3, 1.15, tjC);
+#elif TJ == 3
+  diffuseColor.rgb *= mix(.8, 1.07, tjC);
+#else
+  diffuseColor.rgb *= mix(.74, 1.1, tjC);
+#endif`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+#if TJ == 1
+  roughnessFactor = clamp(roughnessFactor * mix(.7, 1.45, tjN(vOP * 9.)) + (1. - tjC) * .12, .04, 1.);
+#elif TJ == 4
+  roughnessFactor = clamp(roughnessFactor * mix(1.15, .8, tjC), .04, 1.);
+#endif`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { vec3 tjSx = dFdx(-vViewPosition), tjSy = dFdy(-vViewPosition); vec2 tjDh = vec2(dFdx(tjh), dFdy(tjh)) * ${B};
+    vec3 tjR1 = cross(tjSy, normal), tjR2 = cross(normal, tjSx); float tjFd = dot(tjSx, tjR1) * faceDirection;
+    normal = normalize(abs(tjFd) * normal - sign(tjFd) * (tjDh.x * tjR1 + tjDh.y * tjR2)); }`)
+      .replace('#include <tonemapping_fragment>', `
+#if TJ == 3
+  gl_FragColor.rgb += diffuseColor.rgb * pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.6) * .55;
+#endif
+#include <tonemapping_fragment>`);
+  };
+  const pk = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => '';
+  m.customProgramCacheKey = () => pk() + '|tj' + tipo;
+  m.needsUpdate = true;
+}
+
+// =====================================================================================================
 // RENDIMIENTO de personajes: el cuerpo + el conjunto llegan como ~75 mallas con su propio esqueleto cada una
 // (75 cálculos de huesos y 75 dibujos por personaje). Aquí se funden las que comparten huesos, material y padre
 // en una sola malla: el mismo personaje en ~20 dibujos. Las de gestos (morph) y las ocultas quedan aparte.

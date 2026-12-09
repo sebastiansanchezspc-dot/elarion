@@ -1,0 +1,131 @@
+/* =========================================================================================
+   Pantalla del Héroe ÉPICA (2026-12-08): va después de heroe_nw.css y conserva su distribución
+   (ranuras a los lados, tarjeta a la derecha, pestañas verticales), pero la viste de fantasía:
+   cristal azul noche, filetes de oro con volutas en las esquinas y títulos dorados, sobre el
+   atardecer pintado de ui/heroe.js. Nada de neón ni líneas de ciencia ficción.
+   ========================================================================================= */
+#heroe{--nv:#efe6d2;--nv2:#b9ad95;--ln:rgba(214,178,110,.22);--pl:rgba(255,236,200,.05);--ac:#d9b066;--oro:#e6c27a;--oro2:#a77b35;--fondo:rgba(12,13,26,.84);color:var(--nv)}
+
+/* barra superior */
+#heroe .hx-brand{text-shadow:0 2px 8px rgba(0,0,0,.8)!important}
+#heroe .hx-brand b{color:#f6e7c4;letter-spacing:1.5px;font-weight:800}
+#heroe .hx-brand small{color:rgba(230,194,122,.8)!important}
+#heroe .hx-logo{background:radial-gradient(circle at 50% 35%,#2a2440,#0e0c18)!important;box-shadow:0 0 0 1.5px var(--oro2),0 0 0 3px rgba(0,0,0,.6),0 4px 14px rgba(0,0,0,.6)!important}
+#heroe .hx-logo::before{background:none!important}
+#heroe .hx-logo .i3{filter:none}
+#heroe .hx-modos{background:rgba(10,10,22,.72)!important;box-shadow:inset 0 0 0 1px rgba(214,178,110,.35),0 4px 14px rgba(0,0,0,.5)}
+#heroe .hx-modos button{color:#cbbd9f!important}
+#heroe .hx-modos button.on{color:#2a1a06!important;background:linear-gradient(180deg,#f6dc9a,#d6a24a 55%,#b07a2c)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 8px rgba(214,160,70,.45)!important}
+#heroe .hx-cur>span{background:rgba(10,10,22,.72)!important;box-shadow:inset 0 0 0 1px rgba(214,178,110,.35)!important;color:#f3e6c8}
+#heroe .hx-x{background:rgba(10,10,22,.8)!important;box-shadow:0 0 0 1.5px var(--oro2),0 4px 12px rgba(0,0,0,.5)!important}
+#heroe .hx-x::before{background:none!important}
+#heroe .hx-x i{color:var(--oro)!important}
+#heroe .hx-x:hover::before{background:rgba(230,194,122,.12)!important}
+
+/* nombre, nivel y poder */
+#heroe .hx-lv{background:#0e0c18!important;box-shadow:0 0 0 1.5px var(--oro)!important}
+#heroe .hx-lv::before{background:radial-gradient(circle at 50% 30%,#3a2e58,#151025)!important}
+#heroe .hx-id>div b{color:#f6e7c4;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+#heroe .hx-pow b{background:linear-gradient(180deg,#fff4d6,#f0c46a 55%,#b9822e)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;filter:drop-shadow(0 2px 6px rgba(0,0,0,.8))}
+#heroe .hx-pow small{color:var(--oro)!important}
+#heroe .hx-pow small::after{background:linear-gradient(90deg,var(--oro),transparent)!important}
+#heroe .hx-hint{color:rgba(230,194,122,.55)!important;letter-spacing:3px}
+
+/* ranuras laterales: medallones de cristal oscuro con aro de oro */
+#heroe .hx-slot,#heroe .hx-slot.der{background:linear-gradient(180deg,rgba(28,26,48,.82),rgba(10,10,20,.88))!important;
+  box-shadow:0 0 0 1.5px rgba(214,178,110,.55),0 0 0 3px rgba(0,0,0,.55),0 6px 16px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,240,210,.12)!important}
+#heroe .hx-slot:hover{box-shadow:0 0 0 1.5px var(--oro),0 0 14px rgba(230,194,122,.35),0 6px 16px rgba(0,0,0,.55)!important}
+#heroe .hx-slot.on,#heroe .hx-slot.der.on{background:linear-gradient(180deg,rgba(60,48,30,.9),rgba(20,16,10,.92))!important;box-shadow:0 0 0 2px #ffd77a,0 0 22px rgba(255,200,90,.55),0 6px 16px rgba(0,0,0,.6)!important}
+#heroe .hx-slot.vac .hx-ic .hx-hx{background:rgba(214,178,110,.25)!important}
+#heroe .hx-slot.vac .hx-ic .hx-hx::before{background:linear-gradient(180deg,#1c1a2c,#121020)!important}
+#heroe .hx-slot.vac .hx-ic .i3{opacity:.5;filter:sepia(1) saturate(1.6) brightness(.9)}
+
+/* pestañas verticales */
+#heroe .hx-tabs button{color:#d8c9a8!important;text-shadow:0 2px 6px rgba(0,0,0,.9)}
+#heroe .hx-tabs button:hover{background:rgba(230,194,122,.1)!important}
+#heroe .hx-tabs button.on{color:#2a1a06!important;background:linear-gradient(180deg,#f6dc9a,#d6a24a 60%,#b07a2c)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 12px rgba(0,0,0,.5)}
+#heroe .hx-tabs button small{background:#7a1f1a!important;color:#ffe9c4!important}
+
+/* tarjeta: cristal azul noche con doble filete de oro y volutas en las cuatro esquinas */
+#heroe .hx-body{position:relative;background:linear-gradient(180deg,rgba(22,22,42,.9),rgba(10,10,22,.9) 40%,rgba(14,11,22,.92))!important;color:var(--nv);border-radius:6px;
+  box-shadow:0 0 0 1px rgba(0,0,0,.7),0 0 0 2px rgba(214,178,110,.75),0 0 0 5px rgba(10,10,20,.85),0 0 0 6px rgba(214,178,110,.35),0 18px 50px rgba(0,0,0,.65),inset 0 0 60px rgba(120,90,200,.08)!important;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#heroe .hx-side{position:relative}
+#heroe .hx-side::before{display:block!important;content:'';position:absolute;inset:-9px 78px -9px -9px;pointer-events:none;z-index:3;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%23e6c27a' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 40V12q0-8 8-8h28'/%3E%3Cpath d='M9 30c0-12 9-21 21-21' stroke-width='1'/%3E%3Cpath d='M12 4c0 7 4 10 10 10 4 0 6-3 4-6s-6-1-5 2'/%3E%3Cpath d='M4 12c7 0 10 4 10 10 0 4-3 6-6 4s-1-6 2-5'/%3E%3C/g%3E%3Cpath d='M4 4l6 0 0 6z' fill='%23e6c27a'/%3E%3Ccircle cx='4' cy='4' r='3' fill='%23f6dc9a'/%3E%3C/svg%3E") left top/56px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='matrix(-1 0 0 1 60 0)' fill='none' stroke='%23e6c27a' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 40V12q0-8 8-8h28'/%3E%3Cpath d='M9 30c0-12 9-21 21-21' stroke-width='1'/%3E%3Cpath d='M12 4c0 7 4 10 10 10 4 0 6-3 4-6s-6-1-5 2'/%3E%3Cpath d='M4 12c7 0 10 4 10 10 0 4-3 6-6 4s-1-6 2-5'/%3E%3C/g%3E%3Ccircle cx='56' cy='4' r='3' fill='%23f6dc9a'/%3E%3C/svg%3E") right top/56px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='matrix(1 0 0 -1 0 60)' fill='none' stroke='%23e6c27a' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 40V12q0-8 8-8h28'/%3E%3Cpath d='M9 30c0-12 9-21 21-21' stroke-width='1'/%3E%3Cpath d='M12 4c0 7 4 10 10 10 4 0 6-3 4-6s-6-1-5 2'/%3E%3Cpath d='M4 12c7 0 10 4 10 10 0 4-3 6-6 4s-1-6 2-5'/%3E%3C/g%3E%3Ccircle cx='4' cy='56' r='3' fill='%23f6dc9a'/%3E%3C/svg%3E") left bottom/56px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='matrix(-1 0 0 -1 60 60)' fill='none' stroke='%23e6c27a' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 40V12q0-8 8-8h28'/%3E%3Cpath d='M9 30c0-12 9-21 21-21' stroke-width='1'/%3E%3Cpath d='M12 4c0 7 4 10 10 10 4 0 6-3 4-6s-6-1-5 2'/%3E%3Cpath d='M4 12c7 0 10 4 10 10 0 4-3 6-6 4s-1-6 2-5'/%3E%3C/g%3E%3Ccircle cx='56' cy='56' r='3' fill='%23f6dc9a'/%3E%3C/svg%3E") right bottom/56px no-repeat;
+  filter:drop-shadow(0 0 3px rgba(255,200,110,.35))}
+#heroe .hx-body::-webkit-scrollbar-thumb{background:rgba(214,178,110,.45)}
+
+/* títulos de sección: versalitas doradas con un rombo y filete que se desvanece */
+#heroe .hx-body .hx-h{color:var(--oro)!important;letter-spacing:2.5px;text-shadow:0 1px 0 rgba(0,0,0,.8)!important}
+#heroe .hx-body .hx-h::before{background:var(--oro)!important;box-shadow:0 0 6px rgba(230,194,122,.7)!important}
+#heroe .hx-body .hx-h::after{background:linear-gradient(90deg,rgba(214,178,110,.6),transparent)!important}
+#heroe .hx-body .hx-h small,#heroe .hx-body .hx-p,#heroe .hx-body small{color:var(--nv2)!important}
+#heroe .hx-body b{color:var(--nv)}
+
+/* bloques: placas oscuras con filete fino de oro */
+#heroe .hx-body .hx-stats div,#heroe .hx-body .hx-set,#heroe .hx-body .hx-li,#heroe .hx-body .hx-mats>div,#heroe .hx-body .hx-res div,#heroe .hx-body .hx-enc,#heroe .hx-body .hx-vs>div,
+#heroe .hx-body .hx-ap,#heroe .hx-body .hx-op,#heroe .hx-body .hx-elige,#heroe .hx-body .hx-apd,#heroe .hx-body .hx-sock span,#heroe .hx-body .hx-req,#heroe .hx-body .hx-af span{
+  background:linear-gradient(180deg,rgba(255,236,200,.055),rgba(255,236,200,.02))!important;box-shadow:inset 0 0 0 1px var(--ln)!important;color:var(--nv)!important}
+#heroe .hx-body .hx-stats div.big{background:linear-gradient(180deg,rgba(230,194,122,.14),rgba(230,194,122,.03))!important;box-shadow:inset 0 0 0 1px rgba(214,178,110,.45),inset 0 1px 0 rgba(255,240,210,.15)!important}
+#heroe .hx-body .hx-stats b{color:#fbefd3!important}
+#heroe .hx-body .hx-stats div.big b{background:linear-gradient(180deg,#fff6dd,#eec36a)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important}
+#heroe .hx-body .hx-si{filter:sepia(.6) saturate(1.8) brightness(1.15) hue-rotate(-8deg)}
+#heroe .hx-body .hx-chips span{background:rgba(230,194,122,.1)!important;color:var(--nv)!important;box-shadow:inset 0 0 0 1px var(--ln)!important}
+#heroe .hx-body .hx-chips b{color:#8fe0a0!important}
+#heroe .hx-body .hx-res i{background:rgba(255,236,200,.08)!important;color:var(--oro)!important}
+#heroe .hx-body .hx-res .ok{background:linear-gradient(90deg,rgba(90,190,120,.16),rgba(90,190,120,.04))!important}
+#heroe .hx-body .hx-res .ok i{background:#3f9a5c!important;color:#fff!important}
+#heroe .hx-body .hx-res .sig{background:linear-gradient(90deg,rgba(230,194,122,.2),rgba(230,194,122,.04))!important}
+#heroe .hx-body .hx-prog{background:rgba(0,0,0,.45)!important;box-shadow:inset 0 0 0 1px var(--ln)}
+#heroe .hx-body .hx-prog i{background:linear-gradient(90deg,#8a5a1c,#e6c27a,#fff0c0)!important;box-shadow:0 0 10px rgba(230,194,122,.5)}
+#heroe .hx-body .hx-prog span{color:#fff6e0!important;text-shadow:0 1px 2px #000!important}
+#heroe .hx-body .hx-set b{color:var(--nv)!important}
+#heroe .hx-body .hx-set i{background:rgba(255,236,200,.08)!important;color:var(--nv2)!important}
+#heroe .hx-body .hx-set i.ok{background:var(--tc,#b07a2c)!important;color:#fff!important}
+
+/* bolsa: casillas como nichos de piedra oscura */
+#heroe .hx-body .hx-sub button{background:rgba(255,236,200,.05)!important;color:var(--nv2)!important;box-shadow:inset 0 0 0 1px var(--ln)!important}
+#heroe .hx-body .hx-sub button.on{background:linear-gradient(180deg,#f6dc9a,#c89440)!important;color:#2a1a06!important}
+#heroe .hx-body .hx-tile.vac{background:radial-gradient(circle at 50% 40%,rgba(40,36,60,.7),rgba(8,8,16,.85))!important;box-shadow:inset 0 0 0 1px rgba(214,178,110,.18),inset 0 3px 8px rgba(0,0,0,.6)!important}
+#heroe .hx-body .hx-tile.vac::before{background:none!important}
+#heroe .hx-body .hx-tile{box-shadow:0 0 0 1px rgba(0,0,0,.6),0 3px 8px rgba(0,0,0,.5)}
+#heroe .hx-body .hx-mini,#heroe .hx-body .hx-flt,#heroe .hx-body .hx-back{background:rgba(255,236,200,.05)!important;color:var(--nv)!important;box-shadow:inset 0 0 0 1px var(--ln)!important}
+
+/* botones: oro forjado (principal) y bronce oscuro (secundario) */
+#heroe .hx-body .hx-btn{border-radius:4px!important;color:#2a1a06!important;background:linear-gradient(180deg,#f8e2a6,#dcaa52 50%,#a8762a)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 1px #5a3a10,0 4px 12px rgba(0,0,0,.5)!important;font-weight:800;letter-spacing:1px}
+#heroe .hx-body .hx-btn.sec{color:var(--oro)!important;background:linear-gradient(180deg,rgba(40,34,52,.9),rgba(16,14,24,.95))!important;box-shadow:inset 0 0 0 1px rgba(214,178,110,.5),0 3px 8px rgba(0,0,0,.4)!important}
+#heroe .hx-body .hx-btn.big{background:linear-gradient(180deg,#fff0b8,#f0b84a 45%,#b8761c)!important;color:#2a1604!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 1px #6a420e,0 0 18px rgba(255,190,70,.45)!important}
+
+/* ficha de pieza: cabecera con el color de su rareza sobre fondo oscuro */
+#heroe .hx-body .hx-fi{background:rgba(8,8,16,.6)!important;box-shadow:inset 0 0 0 1px rgba(214,178,110,.35)!important}
+#heroe .hx-body .hx-fhd{background:linear-gradient(135deg,color-mix(in srgb,var(--rc,#b07a2c) 38%,#120e1a),rgba(18,14,26,.6) 70%)!important;border-bottom:1px solid rgba(214,178,110,.35)}
+#heroe .hx-body .hx-fn{color:#fbefd3!important;text-shadow:0 2px 6px rgba(0,0,0,.8)!important}
+#heroe .hx-body .hx-tags span{background:rgba(0,0,0,.35)!important;color:#e9dcc0!important}
+#heroe .hx-body .hx-tags .r{color:#fff3da!important;background:color-mix(in srgb,var(--rc) 55%,#1a1420)!important}
+#heroe .hx-body .hx-fst,#heroe .hx-body .hx-fst *{color:var(--nv)!important}
+#heroe .hx-body .hx-pista i{background:rgba(255,236,200,.1)}#heroe .hx-body .hx-pista i.ok{background:#e6a83a}
+#heroe .hx-body .hx-pp b{color:#f2c25a!important}
+
+@media (max-height:520px),(max-width:900px){
+  #heroe .hx-side::before{inset:-7px 66px -7px -7px;background-size:38px,38px,38px,38px}
+}
+
+/* casillas de objeto: nicho oscuro, el color de la rareza sólo como resplandor desde abajo y filete metálico
+   (antes eran placas planas de color caramelo, que hacían ver los objetos como juguetes) */
+#heroe .hx-hx,#heroe .hx-tile{background:linear-gradient(160deg,color-mix(in srgb,var(--rt,#8a8f98) 55%,#fff6dc),color-mix(in srgb,var(--rt,#8a8f98) 80%,#000) 45%,color-mix(in srgb,var(--rt,#8a8f98) 40%,#1a1208) 75%,color-mix(in srgb,var(--rt,#8a8f98) 70%,#fff0c8))!important;
+  box-shadow:0 0 0 1px rgba(0,0,0,.75),0 3px 8px rgba(0,0,0,.55)!important}
+#heroe .hx-hx::before,#heroe .hx-tile::before{inset:1.5px!important;
+  background:radial-gradient(85% 60% at 50% 112%,color-mix(in srgb,var(--rt,#8a8f98) 75%,transparent),transparent 72%),
+    radial-gradient(70% 55% at 50% 40%,rgba(255,240,210,.07),transparent 70%),
+    linear-gradient(180deg,#1d1b2a,#0c0b14 60%,color-mix(in srgb,var(--rt,#8a8f98) 22%,#0c0b14))!important;
+  box-shadow:inset 0 0 0 1px rgba(255,240,210,.08),inset 0 -10px 16px -8px color-mix(in srgb,var(--rt,#8a8f98) 60%,transparent)!important}
+#heroe .q3 .hx-hx::before,#heroe .hx-tile.q3::before{background:radial-gradient(90% 65% at 50% 112%,rgba(255,160,50,.85),transparent 72%),radial-gradient(60% 50% at 50% 38%,rgba(255,220,150,.12),transparent 70%),
+    linear-gradient(180deg,#24180f,#100b08 60%,#3a200c)!important}
+#heroe .hx-tile.on{background:linear-gradient(160deg,#fff7d6,#ffd25a 40%,#b07a2c 75%,#fff0c0)!important;box-shadow:0 0 0 1px #000,0 0 14px rgba(255,200,80,.6)!important}
+#heroe .hx-ic.vac .hx-hx,#heroe .hx-tile.vac{background:rgba(214,178,110,.22)!important}
+#heroe .hx-ic.vac .hx-hx::before,#heroe .hx-tile.vac::before{background:radial-gradient(circle at 50% 40%,#1c1a2a,#0a0912 75%)!important}
