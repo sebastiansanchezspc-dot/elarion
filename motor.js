@@ -1495,7 +1495,8 @@ function buildTrajes2(g,o,HK){const t=k=>o['t_'+k]||'none';const ol2=.005;
 }
 function buildTrajes(g,o){const t=k=>o['t_'+k]||'none';const ol2=.006;
   // Cabeza: medidas del modelo base; el grupo se escala con el tamaño real de la cabeza.
-  const HK=(pos,rot)=>{const h=OB('head',pos.map(v=>v*VHK),rot);h.scale.setScalar(VHK);return h};
+  // en los héroes de una pieza los ojos van más arriba y la cara menos salida que en el cuerpo base
+  const HK=(pos,rot)=>{const q=pos.map(v=>v*VHK);if(VB&&VB.__heroe&&pos[1]<.12){q[1]+=.022;if(pos[2]>.07)q[2]-=.02}const h=OB('head',q,rot);h.scale.setScalar(VHK);return h};
   const tc=t('cabeza'),tf=t('cara'),tb=t('boca'),te=t('espalda'),tl=t('cola'),tm=t('mascota');
   if(tc==='brotin'){const h=HK([0,.235,-.01],[-.12,0,0]);const fm=matT(texFelt('#6cc24a'));
     add(h,sph(.13,32,20),fm,[0,0,0],[0,0,0],[1.15,.75,1.1],ol2);add(h,sph(.092,24,14),matT(texFelt('#b6e88a')),[0,-.012,.088],[0,0,0],[1,.62,.5],0);
@@ -1615,7 +1616,17 @@ function setPBR(on){const enc=on?T.sRGBEncoding:T.LinearEncoding,tm=on?T.ACESFil
   R.outputEncoding=enc;R.toneMapping=tm;R.toneMappingExposure=on?1.05:1;scene.traverse(n=>{if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>m.needsUpdate=true)})}
 /* HERO_VER: súbelo al reconstruir cuerpo.glb o los conjuntos (cuerpo SD desde 2026-12-15) */
 const HERO_VER=2;
-function loadGLB(url){return EFILE[url]||(EFILE[url]=new Promise((res,rej)=>new T.GLTFLoader().load(/^modelos\/(cuerpo|sets\/)/.test(url)?url+'?v='+HERO_VER:url,res,undefined,rej)).catch(e=>{delete EFILE[url];throw e}))}
+/* Héroes de una pieza (modelados en Meshy, CC BY 4.0, montados con ia3d/monta_heroe.py): reemplazan cuerpo y conjunto, salvo con un traje completo. HEROE_VER: súbelo al rehacerlos. */
+const HEROES={luchador:'dragon',dragon:'dragon'},HEROE_VER=1;
+function heroeOf(id,o){const k=HEROES[id];return k&&!SET_FULL.includes(o.traje)?'modelos/heroes/'+k+'.glb':null}
+// tono de los héroes de una pieza: blancos sin quemar y colores algo apagados, como la pintura a mano de los RO
+function heroeTono(m){m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.8);diffuseColor.rgb*=mix(1.,.40,smoothstep(.1,.62,l));}')}}
+const heroeHL={value:.0042};// grosor del contorno (unidades del modelo)
+let HEROE_OUT=null;
+function heroeContorno(b){if(!HEROE_OUT){HEROE_OUT=new T.MeshBasicMaterial({color:0x1d1418,side:T.BackSide,skinning:true});HEROE_OUT.userData.done=1;HEROE_OUT.onBeforeCompile=s=>{s.uniforms.uHL=heroeHL;
+    s.vertexShader='uniform float uHL;\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normalize(normal)*uHL;')}}
+  const m=new T.SkinnedMesh(b.geometry,HEROE_OUT);m.name='Contorno_heroe';m.frustumCulled=false;m.castShadow=false;m.userData.contorno=1;m.bind(b.skeleton,b.bindMatrix);m.position.copy(b.position);m.quaternion.copy(b.quaternion);m.scale.copy(b.scale);b.parent.add(m);return m}
+function loadGLB(url){return EFILE[url]||(EFILE[url]=new Promise((res,rej)=>new T.GLTFLoader().load(/^modelos\/heroes\//.test(url)?url+'?v='+HEROE_VER:/^modelos\/(cuerpo|sets\/)/.test(url)?url+'?v='+HERO_VER:url,res,undefined,rej)).catch(e=>{delete EFILE[url];throw e}))}
 let ENV=null;
 function envMap(){if(ENV)return ENV;const es=new T.Scene();
   // cielo degradado y tres paneles de luz: dan el brillo y los reflejos al acero y al oro
@@ -1660,7 +1671,7 @@ function tintSet(meshes,id){const d=DES[id];for(const n of meshes){if(!n.userDat
 function prepMats(root,env){root.traverse(n=>{if(!n.isMesh)return;n.castShadow=true;n.frustumCulled=false;
   const arr=Array.isArray(n.material)?n.material:[n.material];
   const out=arr.map(m=>{if(m.userData.done)return m;let r;
-    if(/SKIN|HAIR|FACE|EYE|CLOTH/.test(m.name)){r=toonOf(m,!!n.isSkinnedMesh,!!n.morphTargetInfluences);if(/CLOTH/.test(m.name))r.userData.cloth=1}
+    if(/SKIN|HAIR|FACE|EYE|CLOTH/.test(m.name)){r=toonOf(m,!!n.isSkinnedMesh,!!n.morphTargetInfluences);if(/CLOTH/.test(m.name))r.userData.cloth=1;if(/^HEROE/.test(m.name))heroeTono(r)}
     else{r=m;r.envMap=env;r.envMapIntensity=m.metalness>.5?1.4:.6;if(r.metalness>.5){r.normalMap=brushTex();r.normalScale=new T.Vector2(.35,.35)}
       if(r.emissive&&r.emissive.getHex()){r.userData.glow=1;r.emissiveIntensity=1.6}if(typeof detalleTraje==='function')detalleTraje(r);r.needsUpdate=true}
     r.userData.done=1;return r});
@@ -1674,13 +1685,13 @@ function linearize(root){root.traverse(n=>{if(!n.material||n.isSkinnedMesh&&n.ma
 function epicBody(gl){if(EBODY&&EBODY.gl===gl)return EBODY;const sc=gl.scene,bones={};let body=null;
   sc.traverse(n=>{if(n.isBone)bones[n.name]=n;if(n.isSkinnedMesh&&/^Body/.test(n.name)&&!body)body=n});
   sc.traverse(n=>{if(n.isBone)n.userData.q0=n.quaternion.clone()});
-  prepMats(sc,envMap());return EBODY={gl,sc,bones,body,extra:[]}}
+  prepMats(sc,envMap());const heroe=!!body&&/heroe/.test(body.name);if(heroe)heroeContorno(body);return EBODY={gl,sc,bones,body,heroe,extra:[]}}
 // Pasa las mallas del conjunto al esqueleto del cuerpo (mismos nombres de hueso, misma pose de reposo).
-function dressSet(E,gl){const out=[];if(!gl.userData.meshes){const ms=[];gl.scene.traverse(n=>{if(n.isSkinnedMesh)ms.push(n)});gl.userData.meshes=ms;prepMats(gl.scene,envMap())}
+function dressSet(E,gl,esc){const out=[];if(!gl.userData.meshes){const ms=[];gl.scene.traverse(n=>{if(n.isSkinnedMesh)ms.push(n)});gl.userData.meshes=ms;prepMats(gl.scene,envMap())}
   for(const m of gl.userData.meshes)for(const b of m.skeleton.bones){if(!/^Tela_/.test(b.name)||E.bones[b.name]===b)continue;
     if(!b.userData.q0){b.userData.q0=b.quaternion.clone();b.userData.pn=b.parent&&b.parent.name}
     if(!/^Tela_/.test(b.userData.pn||'')){const pb=E.bones[b.userData.pn];if(pb){pb.add(b);E.extra.push(b)}}E.bones[b.name]=b}
-  for(const m of gl.userData.meshes){const bs=m.skeleton.bones.map(b=>E.bones[b.name]||b);m.bind(new T.Skeleton(bs,m.skeleton.boneInverses),m.bindMatrix);
+  for(const m of gl.userData.meshes){const bs=m.skeleton.bones.map(b=>E.bones[b.name]||b);m.bind(new T.Skeleton(bs,esc?m.skeleton.boneInverses.map(q=>new T.Matrix4().makeScale(esc,esc,esc).setPosition(0,-.035,-.04).multiply(q)):m.skeleton.boneInverses),m.bindMatrix);
     m.position.set(0,0,0);m.quaternion.identity();m.scale.set(1,1,1);(E.body?E.body.parent:E.sc).add(m);out.push(m)}return out}
 // Ancla sobre un hueso con los ejes del personaje (los huesos de Blender vienen girados): así los accesorios se escriben igual que en VRM.
 function anchor(E,bn){const b=E.bones[bn];if(!b)return null;const a=new T.Object3D();b.add(a);E.extra.push(a);
@@ -1703,7 +1714,7 @@ function attachWeapon(E,ws,kind,P){const env=envMap(),w=ws.scene.clone();w.trave
   w.position.copy(hb.worldToLocal(p));w.scale.setScalar(E.sc.getWorldScale(new T.Vector3()).x/hb.getWorldScale(new T.Vector3()).x);hb.add(w);E.extra.push(w);
   if(kind==='R'||kind==='baculo')P.weapon=P.weapon||w}
 function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(),P={epic:true},sc=E.sc,d=DES[id]||{};
-  for(const x of E.extra)x.parent&&x.parent.remove(x);E.extra=[];for(const k in E.bones)if(k.startsWith('Tela_'))delete E.bones[k];
+  for(const x of E.extra)x.parent&&x.parent.remove(x);E.extra=[];if(!E.heroe)for(const k in E.bones)if(k.startsWith('Tela_'))delete E.bones[k];
   sc.rotation.set(0,0,0);sc.position.set(0,0,0);sc.scale.set(1,1,1);if(sc.parent)sc.parent.remove(sc);
   for(const b of Object.values(E.bones))b.quaternion.copy(b.userData.q0);sc.updateMatrixWorld(true);
   // 2026-12-15: proporciones SD como RO New World (el usuario lo eligió): cabeza grande, piernas y brazos más cortos.
@@ -1714,9 +1725,9 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
   const sid=setOf(id,o);
   // tela base del cuerpo con el color del conjunto
   E.sc.traverse(n=>{if(!n.isMesh||!/^Body/.test(n.name))return;(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m.userData.cloth){if(!m.userData.map0)m.userData.map0=m.map||1;m.map=null;m.color=new T.Color(SET_COL[sid]||'#222').convertSRGBToLinear();m.needsUpdate=true}})});
-  const ms=dressSet(E,setGl);for(const m of ms){m.userData.set=1;E.extra.push(m);m.visible=!(o.t_cabeza&&o.t_cabeza!=='none'&&/^(Sombrero|Capucha|Casco|Ala|Cuerno|Mitra|Corona|Diadema|Cinta)/.test(m.name))}
+  const ms=setGl?dressSet(E,setGl):[];for(const m of ms){m.userData.set=1;E.extra.push(m);m.visible=!(o.t_cabeza&&o.t_cabeza!=='none'&&/^(Sombrero|Capucha|Casco|Ala|Cuerno|Mitra|Corona|Diadema|Cinta)/.test(m.name))}
   tintSet(ms,SET_FULL.includes(sid)||sid===id?'':id);
-  if(helmGl)for(const m of dressSet(E,helmGl)){m.userData.set=1;E.extra.push(m)}
+  if(helmGl)for(const m of dressSet(E,helmGl,E.heroe?.74:0)){m.userData.set=1;E.extra.push(m)}
   sc.updateMatrixWorld(true);
   (wgl||[]).forEach(([ws,kind])=>ws&&attachWeapon(E,ws,kind,P));
   P.ua={L:E.bones.J_Bip_L_UpperArm,R:E.bones.J_Bip_R_UpperArm};P.la={L:E.bones.J_Bip_L_LowerArm,R:E.bones.J_Bip_R_LowerArm};
@@ -1726,8 +1737,8 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
   // accesorios de la tienda y de los trajes: mismas anclas que en VRM
   VB={head:anchor(E,'J_Bip_C_Head'),neck:anchor(E,'J_Bip_C_Neck'),upperChest:anchor(E,'J_Bip_C_UpperChest'),chest:anchor(E,'J_Bip_C_Chest'),hips:anchor(E,'J_Bip_C_Hips'),
     leftLowerArm:anchor(E,'J_Bip_L_LowerArm'),rightLowerArm:anchor(E,'J_Bip_R_LowerArm'),leftUpperArm:anchor(E,'J_Bip_L_UpperArm'),rightUpperArm:anchor(E,'J_Bip_R_UpperArm'),
-    leftHand:anchor(E,'J_Bip_L_Hand'),rightHand:anchor(E,'J_Bip_R_Hand')};VB.__epic=1;
-  {let top=-1e9;const hy=E.bones.J_Bip_C_Head.getWorldPosition(new T.Vector3()).y;sc.traverse(n=>{if(n.isMesh&&/Hair/i.test(n.name)){const bb=new T.Box3().setFromObject(n);top=Math.max(top,bb.max.y)}});
+    leftHand:anchor(E,'J_Bip_L_Hand'),rightHand:anchor(E,'J_Bip_R_Hand')};VB.__epic=1;VB.__heroe=E.heroe;
+  {let top=-1e9;const hy=E.bones.J_Bip_C_Head.getWorldPosition(new T.Vector3()).y;sc.traverse(n=>{if(n.isMesh&&(E.heroe?n===E.body:/Hair/i.test(n.name))){const bb=new T.Box3().setFromObject(n);top=Math.max(top,bb.max.y)}});
     VHK=top>hy?Math.max(.7,Math.min(1.4,(top-hy)/HERO_S/.36)):1}
   // efectos de la rama (orbes, runas, reloj, humo) como en los otros modos
   const fx=grp(g);fx.scale.setScalar(1/1.15*.85*SD_H);
@@ -1820,8 +1831,9 @@ const SKPOSE={
 // Huesos de tela: resorte por cadena (inercia de la cadera, giro y viento).
 function clothInit(P){const E=P.E;P.chains=[];const by={};
   for(const n in E.bones){const m=/^Tela_(.+)_(\d+)$/.exec(n);if(!m)continue;(by[m[1]]=by[m[1]]||[])[+m[2]]=E.bones[n]}
-  for(const k in by)P.chains.push({b:by[k].filter(Boolean),fa:0,fv:0,ta:0,tv:0,ph:Math.random()*6,dir:null})}
+  for(const k in by)P.chains.push({n:k,b:by[k].filter(Boolean),fa:0,fv:0,ta:0,tv:0,ph:Math.random()*6,dir:null})}
 const _v1=new T.Vector3(),_v2=new T.Vector3(),_q1=new T.Quaternion(),_ax=new T.Vector3();
+const E_=(P,n)=>P.E.bones[n];
 function clothTick(P,t,dt){if(!P.chains||!P.chains.length||dt<=0)return;const gq=P.g.getWorldQuaternion(new T.Quaternion()),gi=gq.clone().invert();
   const hp=P.hips.getWorldPosition(new T.Vector3()).applyQuaternion(gi),hq=P.hips.getWorldQuaternion(new T.Quaternion()).premultiply(gi);
   const yaw=new T.Euler().setFromQuaternion(hq,'YXZ').y;
@@ -1829,16 +1841,19 @@ function clothTick(P,t,dt){if(!P.chains||!P.chains.length||dt<=0)return;const gq
   let dy=yaw-P.cl.y;if(dy>Math.PI)dy-=2*Math.PI;if(dy<-Math.PI)dy+=2*Math.PI;const w=dy/dt;
   const vel=hp.clone().sub(P.cl.p).divideScalar(dt);P.cl.v.lerp(vel,.35);P.cl.p.copy(hp);P.cl.y=yaw;const V=P.cl.v;
   for(const ch of P.chains){for(const b of ch.b)b.quaternion.copy(b.userData.q0)}
+  // héroes de una pieza: el muslo empuja el faldón y el abrigo para que la tela no lo atraviese
+  let musL=0,musR=0;if(P.E.heroe){const m=s=>{P.ul[s].getWorldPosition(_v1);E_(P,'J_Bip_'+s+'_LowerLeg').getWorldPosition(_v2);_v2.sub(_v1).applyQuaternion(gi).applyAxisAngle(_ax.set(0,1,0),-yaw);return Math.atan2(-_v2.z,Math.max(.02,-_v2.y))};musL=m('L');musR=m('R')}
   for(const ch of P.chains){const b0=ch.b[0];if(!b0)continue;
     if(!ch.dir){const p0=b0.getWorldPosition(new T.Vector3()).applyQuaternion(gi),pc=(b0.parent.name===BK.h?P.hips:b0.parent).getWorldPosition(new T.Vector3()).applyQuaternion(gi);
       const d=p0.sub(pc);d.y=0;if(d.lengthSq()<1e-6){const tip=ch.b[ch.b.length-1].getWorldPosition(new T.Vector3()).applyQuaternion(gi);d.copy(tip).sub(pc);d.y=0}
       ch.dir=d.lengthSq()>1e-8?d.normalize():new T.Vector3(0,0,-1);ch.dir.applyEuler(new T.Euler(0,-yaw,0))}
+    let emp=0;if(P.E.heroe){ch.dir.set(0,0,ch.n==='Frente'?-1:1);emp=ch.n==='Frente'?Math.max(0,Math.max(musL,musR)*.95-.06):Math.max(0,-Math.min(0,ch.n==='AtrasL'?musL+.35*Math.min(0,musR):musR+.35*Math.min(0,musL))*.95-.08)}
     const dir=ch.dir.clone().applyEuler(new T.Euler(0,yaw,0));
     const wind=.06*Math.sin(t*1.6+ch.ph)+.035*Math.sin(t*3.3+ch.ph*2);
     const tf=Math.max(-.3,Math.min(.95,-V.dot(dir)*.8+Math.abs(w)*.12-V.y*.4+wind+.02)),tt=Math.max(-.6,Math.min(.6,-w*.12+wind*.6));
     ch.fv+=(70*(tf-ch.fa)-9*ch.fv)*dt;ch.fa+=ch.fv*dt;ch.tv+=(50*(tt-ch.ta)-7*ch.tv)*dt;ch.ta+=ch.tv*dt;
     const flAx=dir.clone().cross(new T.Vector3(0,1,0)).normalize().applyQuaternion(gq),tgAx=dir.clone().applyQuaternion(gq);
-    ch.b.forEach((b,i)=>{const n=ch.b.length,f=(i+1)/n,q=new T.Quaternion().setFromAxisAngle(flAx,ch.fa*(.5+.5*f)*1.4/n).multiply(_q1.setFromAxisAngle(tgAx,ch.ta*(.5+.5*f)*1.2/n));
+    ch.b.forEach((b,i)=>{const n=ch.b.length,f=(i+1)/n,q=new T.Quaternion().setFromAxisAngle(flAx,ch.fa*(.5+.5*f)*(P.E.heroe?.7:1.4)/n+(i?i===2?-emp*.4:0:emp)).multiply(_q1.setFromAxisAngle(tgAx,ch.ta*(.5+.5*f)*1.2/n));
       b.parent.getWorldQuaternion(_pq);b.quaternion.premultiply(_pq.clone().invert().multiply(q).multiply(_pq))})}}
 
 // ---------- efectos (golpes, ondas, proyectiles, pilares) ----------

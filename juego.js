@@ -35,14 +35,15 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const cloneGl = x => x ? { scene: T.SkeletonUtils.clone(x.scene), userData: {} } : null;
 async function buildChar(cls, o) {
   const sid = setOf(cls, o), ar = earms(cls), hu = HELM_GLB(o.t_cabeza);
-  const urls = [EPIC.cuerpo, EPIC.sets + sid + '.glb'].concat(ar.map(a => 'modelos/' + a[0] + '.glb'), hu ? [hu] : []);
+  const he = heroeOf(cls, o), urls = (he ? [he] : [EPIC.cuerpo, EPIC.sets + sid + '.glb']).concat(ar.map(a => 'modelos/' + a[0] + '.glb'), hu ? [hu] : []);
   const res = await Promise.all(urls.map(u => loadGLB(u).catch(() => null)));
+  if (he) res.splice(1, 0, null);   // héroe de una pieza: no lleva conjunto aparte
   const [gl, sg, ...ws] = res; const hg = hu ? ws.pop() : null;
   const keep = ticks; ticks = []; let r;
   try { r = buildEpic(cls, o, cloneGl(gl), cloneGl(sg), ws.map((w, i) => w && [w, ar[i][1]]).filter(Boolean), cloneGl(hg)) }
   finally { r && (r.ticks = ticks); ticks = keep }
   try { fundirPiel(r.g) } catch (e) { console.warn('fundirPiel', e) }
-  r.g.traverse(n => { if (n.isMesh) n.castShadow = true });
+  r.g.traverse(n => { if (n.isMesh) n.castShadow = !n.userData.contorno });
   return r;
 }
 function newEnt(kind, name, x, z) {
@@ -56,8 +57,8 @@ async function dressEnt(e, cls, o) {
 const OV = $i('ov');
 
 // Poses propias del juego: caminar/correr, sentarse a vender, caer.
-const SIT = { s: [.15, 0, 0], hd: [.15, 0, 0], ulL: [-1.5, -.5, .5], llL: [2.3, 0, 0], ulR: [-1.5, .5, -.5], llR: [2.3, 0, 0], uaL: [-.4, 0, .12], laL: [-1, 0, 0], uaR: [-.4, 0, -.12], laR: [-1, 0, 0], root: [0, -.72, 0] };
-const DEAD = { s: [.6, 0, 0], c: [.3, 0, 0], hd: [.5, 0, 0], ulL: [-1.6, 0, .2], llL: [2.4, 0, 0], ulR: [-1.6, 0, -.2], llR: [2.4, 0, 0], uaL: [-.1, 0, .25], uaR: [-.1, 0, -.25], root: [0, -.72, .05] };
+const SIT = { s: [.15, 0, 0], hd: [.15, 0, 0], ulL: [-1.5, -.5, .5], llL: [2.3, 0, 0], ulR: [-1.5, .5, -.5], llR: [2.3, 0, 0], uaL: [-.4, 0, .12], laL: [-1, 0, 0], uaR: [-.4, 0, -.12], laR: [-1, 0, 0], root: [0, -.36, 0] };
+const DEAD = { s: [.6, 0, 0], c: [.3, 0, 0], hd: [.5, 0, 0], ulL: [-1.6, 0, .2], llL: [2.4, 0, 0], ulR: [-1.6, 0, -.2], llR: [2.4, 0, 0], uaL: [-.1, 0, .25], uaR: [-.1, 0, -.25], root: [0, -.36, .05] };
 function walkPose(ph, style, run) {
   const s = Math.sin(ph), c = Math.cos(ph), st0 = STANCE[style] || {}, a = run ? 1 : .6, w = {};
   for (const k of ['uaR', 'laR', 'hR', 'uaL', 'laL', 'hL']) if (st0[k]) w[k] = st0[k].slice();
@@ -945,7 +946,7 @@ async function begin(data) {
   const vis0 = data.vis; S = data; S.own = S.own || {}; S.seen = S.seen || { lumen: 1 }; S.kills = S.kills || {}; $i('start').hidden = true;
   const mp0 = MAPAS[S.map] || MAPAS.lumen; showLoad(mp0.n, mp0.lv ? 'Nivel ' + mp0.lv : 'Ciudad · zona segura'); const step = loadStep;
   step(.1, 'Cargando el cuerpo y los conjuntos…');
-  const pre = [EPIC.cuerpo, EPIC.sets + setOf(S.cls, S.o) + '.glb', 'modelos/sets/paladin.glb', 'modelos/sets/berserker.glb', 'modelos/sets/clerigo.glb', 'modelos/sets/servicio.glb', 'modelos/sets/monje.glb', 'modelos/sets/kimono.glb', 'modelos/sets/guardian.glb'];
+  const pre = [EPIC.cuerpo, heroeOf(S.cls, S.o) || EPIC.sets + setOf(S.cls, S.o) + '.glb', 'modelos/sets/paladin.glb', 'modelos/sets/berserker.glb', 'modelos/sets/clerigo.glb', 'modelos/sets/servicio.glb', 'modelos/sets/monje.glb', 'modelos/sets/kimono.glb', 'modelos/sets/guardian.glb'];
   let n = 0; await Promise.all(pre.map(u => loadGLB(u).catch(() => null).then(() => step(.1 + .7 * (++n / pre.length), 'Cargando modelos… ' + n + '/' + pre.length))));
   step(.85, 'Creando tu personaje…'); MOBGLB.env = envMap();
   const me = newEnt('pc', S.name, 0, 0); me.tag.className = 'tag pl'; me.buf = {}; G.me = me; G.ents = [me];

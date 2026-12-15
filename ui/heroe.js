@@ -465,7 +465,7 @@ const HEROE = (() => {
     let r; try { r = await buildChar(S.cls, o) } catch (e) { console.warn('heroe', e); return }
     if (tk !== mTok || !E3) return;
     if (M) E3.hold.remove(M.g);
-    r.g.traverse(n => { if (n.isMesh) { n.castShadow = false; n.frustumCulled = false } });
+    r.g.traverse(n => { if (n.isMesh) { n.castShadow = false; n.frustumCulled = false; if (/^HEROE/.test(n.material.name || '')) n.material.color.setScalar(.5) } });   // las luces del escenario queman a los héroes de una pieza
     M = { g: r.g, ent: { P: r.P, ticks: r.ticks, x: 0, z: 0, mv: 0, walkPh: 0, blink: 2, face: 0, show: true } }; E3.hold.add(r.g);
     r.g.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(r.g); if (isFinite(bb.max.y)) { E3.box.h = Math.min(3.2, Math.max(1.4, bb.max.y - Math.max(0, bb.min.y))) }
     M.pop = 0;
