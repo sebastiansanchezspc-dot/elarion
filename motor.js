@@ -1704,6 +1704,11 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
   for(const x of E.extra)x.parent&&x.parent.remove(x);E.extra=[];for(const k in E.bones)if(k.startsWith('Tela_'))delete E.bones[k];
   sc.rotation.set(0,0,0);sc.position.set(0,0,0);sc.scale.set(1,1,1);if(sc.parent)sc.parent.remove(sc);
   for(const b of Object.values(E.bones))b.quaternion.copy(b.userData.q0);sc.updateMatrixWorld(true);
+  // 2026-12-15: proporciones SD como RO New World (el usuario lo eligió): cabeza grande, piernas y brazos más cortos.
+  // Se escalan los huesos (el conjunto y las armas van en el mismo esqueleto) y se baja la raíz para que los pies sigan en el suelo.
+  {const fb=E.bones.J_Bip_L_Foot||E.bones.J_Bip_L_LowerLeg,y0=fb?fb.getWorldPosition(new T.Vector3()).y:0;
+    for(const[k,v]of Object.entries(SD_K)){const b=E.bones[k];if(b)b.scale.setScalar(v)}sc.updateMatrixWorld(true);
+    E.sdY=fb?y0-fb.getWorldPosition(new T.Vector3()).y:0}
   const sid=setOf(id,o);
   // tela base del cuerpo con el color del conjunto
   E.sc.traverse(n=>{if(!n.isMesh||!/^Body/.test(n.name))return;(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m.userData.cloth){if(!m.userData.map0)m.userData.map0=m.map||1;m.map=null;m.color=new T.Color(SET_COL[sid]||'#222').convertSRGBToLinear();m.needsUpdate=true}})});
@@ -1740,6 +1745,8 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
 // Reposo vivo: respiración, peso de un pie al otro, cabeza que mira; el ataque usa el brazo del arma.
 // ================= Animación épica: poses en el marco del personaje (+x izquierda, +y arriba, +z frente) =================
 // Cada pose guarda giros [x,y,z] por hueso. Los hijos giran en el marco ya girado de sus padres, así un codo dobla igual con el brazo arriba o abajo.
+// Escala SD por hueso (cabeza 1,5×, piernas y brazos más cortos, torso algo más bajo).
+const SD_K={J_Bip_C_Head:1.68,J_Bip_L_UpperLeg:.76,J_Bip_R_UpperLeg:.76,J_Bip_L_UpperArm:.86,J_Bip_R_UpperArm:.86,J_Bip_C_Spine:.92};
 const BK={h:'J_Bip_C_Hips',s:'J_Bip_C_Spine',c:'J_Bip_C_Chest',u:'J_Bip_C_UpperChest',n:'J_Bip_C_Neck',hd:'J_Bip_C_Head',
   shL:'J_Bip_L_Shoulder',shR:'J_Bip_R_Shoulder',uaL:'J_Bip_L_UpperArm',uaR:'J_Bip_R_UpperArm',laL:'J_Bip_L_LowerArm',laR:'J_Bip_R_LowerArm',hL:'J_Bip_L_Hand',hR:'J_Bip_R_Hand',
   ulL:'J_Bip_L_UpperLeg',ulR:'J_Bip_R_UpperLeg',llL:'J_Bip_L_LowerLeg',llR:'J_Bip_R_LowerLeg',fL:'J_Bip_L_Foot',fR:'J_Bip_R_Foot'};
@@ -1752,7 +1759,7 @@ function applyPose(P,pose){const E=P.E;P.g.getWorldQuaternion(_C);const acc={};
       const F=A?_C.clone().multiply(A):_C.clone(),Mw=F.clone().multiply(qc).multiply(F.invert());
       b.parent.getWorldQuaternion(_pq);b.quaternion.premultiply(_pq.clone().invert().multiply(Mw).multiply(_pq));acc[k]=A?A.clone().multiply(qc):qc}
     else acc[k]=A}
-  const r=pose.root||[0,0,0],L=P.lift?P.lift+Math.sin(performance.now()/650)*.035:0;P.sc.position.set(r[0],r[1]+L,r[2])}
+  const r=pose.root||[0,0,0],L=P.lift?P.lift+Math.sin(performance.now()/650)*.035:0;P.sc.position.set(r[0],r[1]+L+(E.sdY||0),r[2])}
 const Z3=[0,0,0];
 function mixPose(a,b,k){const o={};for(const key of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[key]||Z3,y=b[key]||Z3;o[key]=[x[0]+(y[0]-x[0])*k,x[1]+(y[1]-x[1])*k,x[2]+(y[2]-x[2])*k]}return o}
 function addPose(a,b){const o=Object.assign({},a);for(const k in b){const x=o[k]||Z3,y=b[k];o[k]=[x[0]+y[0],x[1]+y[1],x[2]+y[2]]}return o}

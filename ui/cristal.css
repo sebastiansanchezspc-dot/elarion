@@ -198,3 +198,10 @@ body{font-family:var(--f-ui)}
 .tag .lvc{border-radius:99px!important;padding:0 6px!important;background:rgba(20,30,52,.55)!important;border:1px solid rgba(255,255,255,.55)!important;color:#fff!important;font:800 9.5px/13px var(--f-num)!important}
 .tag .hb{width:70px!important;height:7px!important;border-radius:99px!important;border:0!important;background:rgba(10,16,30,.55)!important;box-shadow:0 0 0 1.2px rgba(255,255,255,.8),0 2px 4px rgba(0,0,0,.35)!important}
 .tag .hb i{border-radius:99px;background:linear-gradient(180deg,#ffb0a8,#ff5a5a 45%,#d92a3a)!important}
+
+/* 2026-12-14: crítico con estallido detrás, como en RO New World / RO3 (rojo-naranja, gira y se encoge) */
+.dmgstar{position:absolute;width:74px;height:74px;pointer-events:none;margin-top:6px;
+  clip-path:polygon(50.0% 0.0%, 58.0% 20.1%, 75.0% 6.7%, 75.5% 24.5%, 93.3% 25.0%, 79.9% 42.0%, 100.0% 50.0%, 84.8% 59.3%, 93.3% 75.0%, 71.9% 71.9%, 75.0% 93.3%, 59.3% 84.8%, 50.0% 100.0%, 42.0% 79.9%, 25.0% 93.3%, 24.5% 75.5%, 6.7% 75.0%, 20.1% 58.0%, 0.0% 50.0%, 15.2% 40.7%, 6.7% 25.0%, 28.1% 28.1%, 25.0% 6.7%, 40.7% 15.2%);background:radial-gradient(circle,#ffe36a 0,#ff9a1a 36%,#e2321a 70%,#9a1210 100%);
+  animation:dmgstar .5s cubic-bezier(.2,1.6,.35,1) both}
+@keyframes dmgstar{0%{scale:.2;rotate:-50deg}100%{scale:1;rotate:0deg}}
+.dmg.crit{background:linear-gradient(180deg,#fff 0,#fff8d8 55%,#ffe27a 100%)!important;-webkit-background-clip:text!important;background-clip:text!important}

@@ -13,7 +13,7 @@ const MAPAS = {
     spawn: [0, 6] },
   pradera: { n: 'Praderas de Lumen', tipo: 'campo', w: 240, h: 240, seed: 11, amp: 2.4, lv: '1–6',
     cielo: ['#4d9ce8', '#acd6f6'], niebla: ['#c6dfee', 60, 170], sol: 1.0,
-    suelo: ['#55703a', '#76814a'], camino: '#988462',
+    suelo: ['#4e7834', '#7c9a46'], camino: '#a08a64',
     caminos: [[[-120, 0], [-40, 6], [0, -10], [10, -60], [0, -120]], [[0, -10], [60, 20], [120, 30]]],
     lago: { x: 48, z: 52, r: 16 },
     portales: [{ x: -116, z: 0, a: 'lumen', tx: 64, tz: 0, n: 'Ciudad de Lumen' }, { x: 0, z: -116, a: 'bosque', tx: 0, tz: 110, n: 'Bosque Umbrío' },

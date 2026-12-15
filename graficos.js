@@ -74,7 +74,7 @@ const POST = (() => {
     comp.addPass(new T.RenderPass(scene, cam));
     bloom = new T.UnrealBloomPass(new T.Vector2(w, h), .42, .45, .93); comp.addPass(bloom);
     comp.addPass(new T.ShaderPass(T.GammaCorrectionShader));
-    grade = new T.ShaderPass(GRADE_SHADER); grade.uniforms.uRes.value.set(w * pr, h * pr); grade.uniforms.uSh.value = pr > 1.2 ? .5 : .32; comp.addPass(grade);
+    grade = new T.ShaderPass(GRADE_SHADER); grade.uniforms.uRes.value.set(w * pr, h * pr); grade.uniforms.uSh.value = pr > 1.2 ? .22 : .12; comp.addPass(grade);
     addEventListener('resize', () => { comp.setPixelRatio(R.getPixelRatio()); comp.setSize(innerWidth, innerHeight); bloom.setSize(innerWidth, innerHeight); grade.uniforms.uRes.value.set(innerWidth * R.getPixelRatio(), innerHeight * R.getPixelRatio()) });
   }
   return {
@@ -207,12 +207,13 @@ function sueloTex(kind) {
   if (kind === 'pasto') { // pintado a mano: manchas grandes suaves, trazos cortos de bajo contraste, pocas flores
     for (let i = 0; i < 140; i++) { const x = rnd() * S, y = rnd() * S, r = 30 + rnd() * 90, v = rnd() < .5 ? 92 + rnd() * 20 : 140 + rnd() * 25;
       at(x, y, r, () => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${v | 0},${v | 0},${v | 0},.5)`); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2) }) }
-    // tres capas de hojitas: oscuras abajo (sombra entre matas), medias y puntas claras encima; cada una más fina que antes
-    for (const [cnt, v0, dv, w0] of [[9000, 92, 26, 2.2], [14000, 124, 30, 1.7], [7000, 160, 34, 1.3]])
-      for (let i = 0; i < cnt; i++) { const x = rnd() * S, y = rnd() * S, a = -1.9 + (rnd() - .5) * 1.3, L = 10 + rnd() * 18, v = v0 + rnd() * dv;
-        at(x, y, L, () => { g.rotate(a); const gr = g.createLinearGradient(0, 0, L, 0); gr.addColorStop(0, gray(v * .72)); gr.addColorStop(1, gray(v * 1.08)); g.strokeStyle = gr;
-          g.lineCap = 'round'; g.lineWidth = w0 + rnd() * w0 * .7; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * .5, (rnd() - .5) * 4, L, (rnd() - .5) * 3); g.stroke() }) }
-    g.filter = 'blur(.5px)'; g.drawImage(c, 0, 0); g.filter = 'none';
+    // 2026-12-14: comparado con RO New World / RO3 el suelo se pinta con pinceladas anchas y suaves, sin grano.
+    // Capas: sombras entre matas, cuerpo medio y toques de luz; todo de bajo contraste y desenfocado.
+    for (const [cnt, v0, dv, w0, al] of [[1400, 96, 18, 7, .32], [2200, 126, 20, 6, .34], [1100, 156, 22, 5, .3]])
+      for (let i = 0; i < cnt; i++) { const x = rnd() * S, y = rnd() * S, a = -1.75 + (rnd() - .5) * .9, L = 18 + rnd() * 26, v = v0 + rnd() * dv;
+        at(x, y, L, () => { g.rotate(a); g.strokeStyle = `rgba(${v | 0},${v | 0},${v | 0},${al})`;
+          g.lineCap = 'round'; g.lineWidth = w0 + rnd() * w0 * .6; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * .5, (rnd() - .5) * 6, L, (rnd() - .5) * 4); g.stroke() }) }
+    g.filter = 'blur(2.2px)'; g.drawImage(c, 0, 0); g.filter = 'none';
     for (let i = 0; i < 70; i++) { const x = rnd() * S, y = rnd() * S; at(x, y, 6, () => { g.fillStyle = gray(200 + rnd() * 40); for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(Math.cos(k * 1.57) * 1.6, Math.sin(k * 1.57) * 1.6, 1.4, 0, 7); g.fill() } }) }
   } else if (kind === 'arena') {
     for (let y = 0; y < S; y += 2) for (let x = 0; x < S; x += 2) { const w = Math.sin((x * .045 + Math.sin(y * .02) * 2.2) * 6.283 / 2.2 + y * .012); if (w > .55) { g.fillStyle = `rgba(255,255,255,${(w - .55) * .35})`; g.fillRect(x, y, 2, 2) } else if (w < -.6) { g.fillStyle = `rgba(0,0,0,${(-w - .6) * .3})`; g.fillRect(x, y, 2, 2) } }
@@ -250,7 +251,7 @@ function sueloTipo(mp, id) {
 }
 function TERRENO(mp, kind) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, map: sueloTex(kind) });
-  if (kind === 'pasto') m.color.setRGB(.64, .66, .46);   // ARTE.md §5: oliva, nunca lima
+  if (kind === 'pasto') m.color.setRGB(.66, .8, .46);   // verde de pradera de RO NW (no lima, no oliva sucio)   // ARTE.md §5: oliva, nunca lima
   const sc = { pasto: .2, arena: .3, nieve: .22, tierra: .36 }[kind] || .36, bump = { pasto: .6, arena: .4, nieve: .35, tierra: .75 }[kind] || .6;   // relieve suave: desde la cámara alta el suelo debe verse pintado, no granulado
   m.onBeforeCompile = s => {
     s.uniforms.tCam = { value: sueloTex('camino') };
@@ -265,9 +266,9 @@ float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   vec3 tx = mix(a, b, .3 + .4 * tM1); tH = dot(tx, vec3(.333));
   diffuseColor.rgb *= tx * ${({ pasto: '1.3', nieve: '1.5', arena: '1.8' })[kind] || '2.05'} * (.86 + .28 * tM1);${kind === 'pasto' ? `
   { float tV = tn1(q * .05 + 7.3) * .65 + tn1(q * .16 + 3.1) * .35;   // pasto de varios tonos: seco, verde y musgo
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, 1.06, .62), smoothstep(.58, .84, tV) * .5);   /* menos «heno» */
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.62, .78, .7), smoothstep(.44, .18, tV) * .75);
-    float tL = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb = mix(vec3(tL), diffuseColor.rgb, .68) * vec3(1.04, .97, .9); }` : ''}
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, 1.16, .66), smoothstep(.55, .82, tV) * .6);   /* manchas de sol */
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.66, .84, .74), smoothstep(.44, .18, tV) * .6);
+    float tL = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb = mix(vec3(tL), diffuseColor.rgb, .95) * vec3(.98, 1.02, .9); }` : ''}
   if (vCam > .001) { // camino: su propia textura, borde irregular y suave
     vec3 tc = texture2D(tCam, q * .16).rgb; float tw = smoothstep(.38, .7, vCam + (tn1(q * .35) - .5) * .45 + (tn1(q * 1.3) - .5) * .12);
     diffuseColor.rgb = mix(diffuseColor.rgb, tc * vec3(1.22, 1.1, .95), tw); tH = mix(tH, .5 + (dot(tc, vec3(.333)) - .5) * .3, tw); }   // relieve muy suave en el camino: sin puntitos negros
@@ -319,7 +320,7 @@ function pastoGeo() {
     for (let k = 0; k <= segs; k++) { const t = k / segs, y = h * t, off = lean * t * t * h, ww = w * (1 - t * .92);
       const cx = x0 + dx * off, cz = z0 + dz * off;
       P.push(cx - px * ww, y, cz - pz * ww, cx + px * ww, y, cz + pz * ww);
-      const v = .32 + .76 * Math.pow(t, 1.2), y2 = v; /* base oscura: la mata nace del suelo */ C.push(v * (1 + t * .12), y2, v * (1 - t * .28), v * (1 + t * .12), y2, v * (1 - t * .28)); N.push(0, 1, 0, 0, 1, 0) }
+      const v = .34 + .5 * Math.pow(t, 1.1), y2 = v; /* base oscura: la mata nace del suelo */ C.push(v * (1 - t * .04), y2 * (1 + t * .04), v * (1 - t * .3), v * (1 - t * .04), y2 * (1 + t * .04), v * (1 - t * .3));   /* punta verde clara, no paja */ N.push(0, 1, 0, 0, 1, 0) }
     for (let k = 0; k < segs; k++) { const i = base + k * 2; I.push(i, i + 1, i + 2, i + 1, i + 3, i + 2) }
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I);
@@ -327,7 +328,7 @@ function pastoGeo() {
 }
 function PASTO(grp, id, mp, H, libre) {
   const cf = PASTO_CFG[id]; if (!cf || !GFX.alta) return;
-  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: T.DoubleSide, color: new T.Color(.8, .76, .56) }); // ARTE.md §5: briznas oliva, sin puntas crema
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: T.DoubleSide, color: new T.Color(.55, .78, .5) }); // briznas del mismo verde que el suelo: se funden como en RO NW
   mat.onBeforeCompile = s => { s.uniforms.uWind = KIT.WIND; s.uniforms.uP = PASTO_U.uP; s.uniforms.uR = PASTO_U.uR;
     s.vertexShader = 'uniform float uWind; uniform vec3 uP; uniform float uR;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 { vec3 o = instanceMatrix[3].xyz; float d = distance(o.xz, uP.xz); float k = 1. - smoothstep(uR * .62, uR, d);

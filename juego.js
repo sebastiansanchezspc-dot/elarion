@@ -554,8 +554,8 @@ function changeMap(id, x, z) {
   skyTex = canvasTex(4, 256, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, mp.cielo[0]); r.addColorStop(.75, mp.cielo[1]); r.addColorStop(1, mp.niebla[0]); g.fillStyle = r; g.fillRect(0, 0, w, h) }); skyTex.encoding = T.sRGBEncoding;
   scene.background = skyTex; const abierto = mp.tipo !== 'mazmorra', nf = abierto ? 1.6 : 1; cieloDomo(mp, abierto); ambiente(mp, id);
   scene.fog = new T.Fog(new T.Color(mp.niebla[0]).convertSRGBToLinear(), mp.niebla[1] * nf + (abierto ? 8 : 16), mp.niebla[2] * nf + (abierto ? 20 : 30));   // la cámara ahora va más lejos: la niebla empieza después del héroe
-  hemi.color = new T.Color(mp.cielo[1]).convertSRGBToLinear(); hemi.groundColor = new T.Color(mp.suelo[0]).convertSRGBToLinear().multiplyScalar(.6); hemi.intensity = .3 + .22 * mp.sol; sun.intensity = 2.4 * mp.sol; if (!abierto) { hemi.intensity = Math.max(hemi.intensity, .72); sun.intensity = Math.max(sun.intensity, 1.5) }   /* mazmorras legibles, como en el video */
-  sun.color.set('#ffe3bd').convertSRGBToLinear(); R.toneMappingExposure = 1.0; scene.environment = envMap();   // (estaba dentro del comentario: el sol no era cálido y no había luz de cielo)
+  hemi.color = new T.Color(mp.cielo[1]).convertSRGBToLinear(); hemi.groundColor = new T.Color(mp.suelo[0]).convertSRGBToLinear().multiplyScalar(.6).lerp(new T.Color('#6a7fae').convertSRGBToLinear(), .35); hemi.intensity = .5 + .4 * mp.sol; sun.intensity = 1.9 * mp.sol;   /* luz alta y sombras claras, como RO NW / RO3 */ if (!abierto) { hemi.intensity = Math.max(hemi.intensity, .72); sun.intensity = Math.max(sun.intensity, 1.5) }   /* mazmorras legibles, como en el video */
+  sun.color.set('#fff0d8').convertSRGBToLinear(); R.toneMappingExposure = 1.0; scene.environment = envMap();   // (estaba dentro del comentario: el sol no era cálido y no había luz de cielo)
   G.me.x = x; G.me.z = z; G.me.face = Math.atan2(-x, -z); placeEnt(G.me); G.me.o.parent || root.add(G.me.o);
   for (const [k, n, fix] of mp.mobs || []) for (let i = 0; i < n; i++) makeMob(k, fix ? Object.assign({ fix: 1 }, fix) : freeSpot());
   spawnCity(id);
@@ -705,7 +705,9 @@ function vestir() { G.map === 'lumen' ? talk('lia') : log('El vestidor está en 
 
 // ---------------- HUD ----------------
 function log(t, c) { const d = document.createElement('div'); d.className = c || ''; d.textContent = t; const ch = $i('log'); ch.appendChild(d); while (ch.children.length > 40) ch.firstChild.remove() }
-function floatTxt(x, y, z, t, c) { const el = document.createElement('div'); el.className = 'dmg ' + (c || ''); el.textContent = t; OV.appendChild(el); G.dmg.push({ el, p: new T.Vector3(x, G.W.H(x, z) + y, z), t: 0, dx: rnd(-14, 14) }) }
+function floatTxt(x, y, z, t, c) { const p = new T.Vector3(x, G.W.H(x, z) + y, z), dx = rnd(-14, 14);
+  if (c === 'crit') { const st = document.createElement('div'); st.className = 'dmgstar'; OV.appendChild(st); G.dmg.push({ el: st, p, t: 0, dx }) }   // estallido detrás del crítico (RO NW / RO3)
+  const el = document.createElement('div'); el.className = 'dmg ' + (c || ''); el.textContent = t; OV.appendChild(el); G.dmg.push({ el, p, t: 0, dx }) }
 let hudT = 0;
 function updHud(force) {
   if (!force && (hudT += 1) % 6) return; const m = stats(), me = G.me;
