@@ -132,9 +132,19 @@ function collide(x, z, r) {
 }
 function blocked(x, z, r) { const [a, b] = collide(x, z, r); return Math.hypot(a - x, b - z) > .05 }
 // Da un paso hacia (tx,tz). Si algo lo frena, rodea el obstáculo por un lado.
+// Si el lago queda entre medio, el destino inmediato es un punto de la orilla: lo rodea por el lado más corto.
+function porLaOrilla(e, tx, tz) {
+  const L = G.W.mp.lago; if (!L) return null; const R = L.r + 1.5; let ax = tx - L.x, az = tz - L.z, D1 = Math.hypot(ax, az);
+  if (D1 < R) { if (D1 < .01) { ax = e.x - L.x || 1; az = e.z - L.z; D1 = Math.hypot(ax, az) } ax *= R / D1; az *= R / D1; tx = L.x + ax; tz = L.z + az }   // tocaste el agua: va a la orilla
+  const ex = e.x - L.x, ez = e.z - L.z, D0 = Math.hypot(ex, ez), dx = tx - e.x, dz = tz - e.z, l2 = dx * dx + dz * dz; if (l2 < .05 || D0 < .01) return [tx, tz, 0];
+  const k = Math.max(0, Math.min(1, -(ex * dx + ez * dz) / l2)); if (Math.hypot(ex + dx * k, ez + dz * k) > R - .15) return [tx, tz, 0];
+  const a0 = Math.atan2(ez, ex); let da = Math.atan2(az, ax) - a0; da = Math.atan2(Math.sin(da), Math.cos(da));
+  const a = a0 + Math.sign(da || 1) * Math.min(Math.abs(da), Math.acos(Math.min(1, R / D0)) + .22), q = R + .35; return [L.x + Math.cos(a) * q, L.z + Math.sin(a) * q, 1];
+}
 function stepTo(e, tx, tz, dt, spd) {
   if (e.detour) { e.detour.t -= dt; if (e.detour.t <= 0) e.detour = null; else { tx = e.detour.x; tz = e.detour.z } }
-  const dx = tx - e.x, dz = tz - e.z, d = Math.hypot(dx, dz); if (d < .2) { e.detour = null; return true }
+  const or = porLaOrilla(e, tx, tz); if (or) { tx = or[0]; tz = or[1] }
+  const dx = tx - e.x, dz = tz - e.z, d = Math.hypot(dx, dz); if (d < .2) { e.detour = null; return !(or && or[2]) }
   const s = Math.min(d, spd * dt); const [nx, nz] = collide(e.x + dx / d * s, e.z + dz / d * s, .45);
   const moved = Math.hypot(nx - e.x, nz - e.z); e.x = nx; e.z = nz; e.face = lerpA(e.face, Math.atan2(dx, dz), Math.min(1, dt * 12));
   e.mvNow = true; e.walkPh += moved * TAU / zancada(e.P, e.run !== false);
@@ -663,6 +673,15 @@ function win(title, html, onclick) { const w = $i('win'); w.hidden = false; $i('
 $i('wx').onclick = () => $i('win').hidden = true;
 // Las alas de la forja (capa de etapa 6 y 7) se ven en el personaje si no llevas otra prenda de espalda.
 function conAlas(o) { const c = S.eq && S.eq.espalda; if (c && c.t >= 6 && (!o.t_espalda || o.t_espalda === 'none')) o.t_espalda = c.t === 6 ? 'alas_soberano' : 'alas_estelar'; return o }
+// El retrato se encuadra por el hueso de la cabeza (cada cuerpo tiene su alto) y sin alas detrás.
+function retratoMio() {
+  const me = G.me, hb = me.P && me.P.head && me.P.head.isObject3D ? me.P.head : me.o.getObjectByName('J_Bip_C_Head'); if (!hb) return snapPortrait(me, 'me', { H: 1.8, ty: .82, fr: .72, ang: .35 });
+  me.o.updateMatrixWorld(true); const c0 = hb.getWorldPosition(new T.Vector3()), h = c0.y - me.o.position.y; let deUna = false; me.o.traverse(n => { if (n.isMesh && /^HEROE/.test((n.material || {}).name || '')) deUna = true });
+  const fwd = ((c0.x - me.x) * Math.sin(me.face) + (c0.z - me.z) * Math.cos(me.face));   // el cuello se adelanta en la pose de calma
+  const ocultas = []; const lomo = n => { for (const c of n.children) if (!c.isBone && c.visible) { const b = new T.Box3().setFromObject(c), s = b.getSize(new T.Vector3()); if (Math.max(s.x, s.y, s.z) > 1.1) { c.visible = false; ocultas.push(c) } } };
+  me.o.traverse(n => { if (n.isBone && /Chest|Spine/.test(n.name)) lomo(n) });
+  const p = snapPortrait(me, 'me', { H: 1, ty: h + (deUna ? .1 : .13), fr: h * (deUna ? .5 : .8), ang: .35, fwd }); ocultas.forEach(c => c.visible = true); return p;
+}
 function dressMe() { return dressEnt(G.me, S.cls, conAlas(Object.assign({}, S.o))).then(() => { $i('pcls').textContent = (ADV[S.cls] || CL[S.cls]).n; G.portWait = 20 }) }
 
 function bolsa() {
@@ -922,7 +941,7 @@ function loop(now) {
   avisosTick(dt); AMB_U.uT.value += dt; AMB_U.uP.value.set(me.x, me.o.position.y, me.z); cieloM && (cieloM.position.copy(cam.position), cieloM.rotation.y += dt * .0025); sun.position.set(me.x + 38, me.o.position.y + 31, me.z + 22); /* sol más bajo (≈35°): sombras largas */ PASTO_U.uP.value.set(me.x, me.o.position.y, me.z); sun.target.position.set(me.x, me.o.position.y, me.z);
   ringTick(dt); eventTick(dt);
   if (typeof HEROE !== 'undefined' && HEROE.abierto) HEROE.render(rdt, t); else { POST.render(); updTags() } updHud();
-  if (G.portWait != null && --G.portWait <= 0) { G.portWait = null; const p = snapPortrait(me, 'me', { H: 1.8, ty: .82, fr: .72, ang: 0.35 }); if (p) $i('pimg').src = p; else G.portWait = 40 }
+  if (G.portWait != null && --G.portWait <= 0) { G.portWait = null; const p = retratoMio(); if (p) $i('pimg').src = p; else G.portWait = 40 }
   G.mmT -= dt; if (G.mmT <= 0) { G.mmT = .15; drawMini(); occlude(); cullDeco() } autoCalidad(rdt);
   G.saveT -= dt; if (G.saveT <= 0) { G.saveT = 10; save() }
 }

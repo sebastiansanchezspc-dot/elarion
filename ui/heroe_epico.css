@@ -135,3 +135,18 @@
 /* nombre y poder legibles aunque pasen unas alas blancas por detrás */
 #heroe .hx-id,#heroe .hx-pow{z-index:3;isolation:isolate}
 #heroe .hx-id::after,#heroe .hx-pow::after{content:"";position:absolute;inset:-8px -26px -8px -14px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(10,8,22,.78),rgba(10,8,22,.5) 60%,transparent)}
+
+/* celular de pie: barra en dos filas, héroe arriba con sus ranuras y la tarjeta abajo a todo el ancho */
+@media (max-aspect-ratio:4/5) and (max-width:900px){
+  #heroe .hx-top{height:auto;flex-wrap:wrap;gap:8px 10px}
+  #heroe .hx-brand{flex:1 1 calc(100% - 60px);min-width:0}#heroe .hx-brand b{font-size:19px}#heroe .hx-brand small{display:none}
+  #heroe .hx-x{order:2;flex:none}#heroe .hx-modos{order:3;margin:0}#heroe .hx-cur{order:4;margin-left:auto}
+  #heroe .hx-modos button{padding:8px 12px;font-size:13px}#heroe .hx-cur>span{padding:0 8px 0 5px;font-size:13px}
+  #heroe .hx-main{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(250px,1fr) 46%;min-width:0}
+  #heroe .hx-side{grid-column:1/-1;grid-template-columns:minmax(0,1fr) 72px;min-width:0}
+  #heroe .hx-id{left:4px;right:4px;top:4px}#heroe .hx-id>div{min-width:0}#heroe .hx-id>div b{font-size:17px}
+  #heroe .hx-id>div small{font-size:10px;letter-spacing:.5px;line-height:1.15;display:block}
+  #heroe .hx-pow{top:62px;left:4px}#heroe .hx-pow b{font-size:26px}#heroe .hx-pow small{font-size:9px;letter-spacing:1px}#heroe .hx-pow small::after,#heroe .hx-hint{display:none}
+}
+/* la tarjeta sólo se desplaza hacia abajo */
+#heroe .hx-body{overflow-x:hidden!important}
