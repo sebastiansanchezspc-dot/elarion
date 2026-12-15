@@ -206,7 +206,7 @@ function hojasTex() {
 }
 
 // ---------- piezas de Blender ----------
-const KIT_VER = 11;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
+const KIT_VER = 15;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
 const KIT = (() => {
   const kits = {}, parts = {}, boxes = {}, tints = {}, WIND = { value: 0 };
   const loader = new T.GLTFLoader(), draco = new T.DRACOLoader(); draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.1/'); loader.setDRACOLoader(draco);
@@ -236,7 +236,7 @@ const KIT = (() => {
     if (/cristal/.test(m.name)) { // cada cristal brilla con su propio color (emisión × color de vértice/instancia)
       m.emissive = new T.Color(1, 1, 1); m.emissiveIntensity = .75; m.envMapIntensity = 1.4; m.roughness = .15;
       m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vColor.rgb;') }; m.customProgramCacheKey = () => 'cristalvc' }
-    if (/hoja/.test(m.name)) windify(m, .02, 1.2);
+    if (/hoja|copa/.test(m.name)) windify(m, .02, 1.2);
     if (/follaje/.test(m.name)) { m.map = hojasTex(); m.alphaTest = .42; m.alphaToCoverage = true; m.side = T.DoubleSide; m.transparent = false; m.roughness = .78; m.envMapIntensity = .25;
       m.userData.depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: m.map, alphaTest: .42 }); windify(m, .035, .9) }
     if (/tela/.test(m.name)) windify(m, .045, .05);
@@ -245,7 +245,7 @@ const KIT = (() => {
         sh.fragmentShader = 'uniform float uSnow; uniform vec3 uSnowC;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + (capVC ? '\n{ float lw = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb *= min(1., .4 / max(lw, 1e-3)); }' : '')).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { float sk = uSnow * smoothstep(.22, .62, dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz))); diffuseColor.rgb = mix(diffuseColor.rgb, uSnowC, sk); }`) };
       m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|nieve' + (capVC ? 'c' : '') }
-    if (typeof DETALLE === 'function' && !/luz|agua/.test(m.name)) {
+    if (typeof DETALLE === 'function' && !/luz|agua|copa/.test(m.name)) {
       // follaje sin microrrelieve: tarjetas con transparencia, lo que más píxeles pinta (el color ya varía por vértice e instancia)
       if (/hoja/.test(m.name)) DETALLE(m, { bump: .45, freq: 4.5, col: .2, rough: .2 });
       else if (/cristal/.test(m.name)) DETALLE(m, { bump: .15, freq: 3, col: .05, rough: .1 });
@@ -424,8 +424,8 @@ function rosetonLumen(g) {
 }
 
 function ciudadLumen(g, obs, R0, mp) {
-  const plaza = new T.Mesh(new T.CircleGeometry(19, 64), adoquinMt('#a39a88', 38 / 4)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .03; plaza.receiveShadow = true; g.add(plaza);
-  for (const [w, d] of [[150, 8], [8, 150]]) { const r = new T.Mesh(new T.PlaneGeometry(w, d), adoquinMt('#958c7a', [w / 4, d / 4])); r.rotation.x = -Math.PI / 2; r.position.set(0, .02, 0); r.receiveShadow = true; g.add(r) }
+  const plaza = new T.Mesh(new T.CircleGeometry(19, 64), adoquinMt('#e6dcc6', 38 / 4)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .03; plaza.receiveShadow = true; g.add(plaza);
+  for (const [w, d] of [[150, 8], [8, 150]]) { const r = new T.Mesh(new T.PlaneGeometry(w, d), adoquinMt('#d8ccb2', [w / 4, d / 4])); r.rotation.x = -Math.PI / 2; r.position.set(0, .02, 0); r.receiveShadow = true; g.add(r) }
   rosetonLumen(g);
   KIT.put(g, 'ciudad', 'fuente', 0, 0, 0, { vc: '#d6cdb8' }); obs.push({ x: 0, z: 0, r: 5.9 }); const fg = grp(g, [0, 0, 0]);
   emitter(fg, { n: 30, color: '#bfe8ff', size: .16, area: 1.2, h: 1.4, sp: 1.6, sway: .02, y0: 5.6 }); emitter(fg, { n: 20, color: '#d8f2ff', size: .12, area: 2.4, h: .9, sp: 1.2, sway: .03, y0: 3.4 });
@@ -433,7 +433,7 @@ function ciudadLumen(g, obs, R0, mp) {
   KIT.put(g, 'ciudad', 'iglesia', -2, -50); obs.push({ x: -2, z: -50, hw: 7.6, hd: 10.6 }, { x: -2, z: -39.5, hw: 3.3, hd: 3.4 });
   KIT.put(g, 'ciudad', 'forja', 26, 24); obs.push({ x: 26, z: 25, hw: 3.8, hd: 2.7 }); const fx = grp(g, [26, 0, 24]);
   luzAt(fx, 0, 1.4, 2.6, '#ff8a2a', 3.4, .5, 7); emitter(fx, { n: 14, color: '#ffb05a', size: .12, area: .6, h: 2.5, sp: 1.5, sway: .05, y0: 1.3 }); emitter(fx, { n: 10, color: '#6a6a74', size: .7, area: .5, h: 6, sp: .8, sway: .2, y0: 10 });
-  const TE = (mp && mp.techos) || ['#b4472f', '#3d5c9a', '#4a7a3a', '#8a3a5a', '#b06a2a', '#6a4a8a', '#a8402a'], CASAS = ['casa1', 'casa2', 'casa3', 'casa4', 'casa5'];
+  const TE = (mp && mp.techos) || ['#3f5f9a', '#4a6aa8', '#355284', '#5a7ab4', '#2f4f8a', '#3f6f8a'], CASAS   /* tejados de pizarra azul como Prontera en RO New World */ = ['casa1', 'casa2', 'casa3', 'casa4', 'casa5'];
   for (const qx of [-1, 1]) for (const qz of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
     const x = qx * (24 + i * 15), z = qz * (24 + j * 15); if (Math.hypot(x + 2, z + 50) < 18 || Math.hypot(x - 26, z - 24) < 10) continue;
     const name = CASAS[Math.floor(R0() * CASAS.length)], ry = caraAvenida(x, z);
@@ -453,6 +453,13 @@ function ciudadLumen(g, obs, R0, mp) {
     if (i % 2) { KIT.put(g, 'ciudad', 'jardinera', x, z, a, { s: .8 }); for (let k = 0; k < 5; k++) KIT.put(g, 'natura', 'flor' + (1 + (k + i) % 4), x + (R0() - .5) * 1.4, z + (R0() - .5) * 1.4, R0() * 6, { y: .55, s: 1.3, sombra: false }); obs.push({ x, z, r: 1.2 }) }
     else { KIT.put(g, 'ciudad', 'farol', x, z); luzAt(g, x, 3.7, z, '#ffcf7a', 2, .5); obs.push({ x, z, r: .4 }) } }
   for (const z of [-30, -42, 30, 42]) for (const s of [-1, 1]) KIT.put(g, 'ciudad', 'estandarte', s * 5.2, z, s > 0 ? 0 : Math.PI, { tela: s > 0 ? '#2f4f9a' : '#9a2f3a' });
+  // canteros a lo largo de las avenidas: arbustos redondos y flores, como Prontera en RO New World (2026-12-15)
+  for (const [ax, az] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) for (const sd of [-1, 1]) for (let t = 23; t <= 66; t += 2.2) {
+    const x = ax ? ax * t : sd * 6.4, z = az ? az * t : sd * 6.4; if (Math.abs(t - 30) < 1.6 || Math.abs(t - 42) < 1.6 || Math.abs(t - 50) < 1.6) continue;
+    if (Math.hypot(x + 2, z + 50) < 14 || (az === -1 && t > 36)) continue;
+    const k = Math.round(t / 2.2) % 2;
+    if (k === 0) { KIT.put(g, 'natura', R0() < .5 ? 'arbusto1' : 'arbusto2', x, z, R0() * 6, { s: .8 }); obs.push({ x, z, r: .7 }) }
+    else for (let q = 0; q < 9; q++) KIT.put(g, 'natura', 'flor' + (1 + ((q + (t | 0)) % 4)), x + (R0() - .5) * 1.8, z + (R0() - .5) * 1.8, R0() * 6, { s: 1.9, sombra: false }) }
   KIT.put(g, 'ciudad', 'pozo', -42, 42); obs.push({ x: -42, z: 42, r: 1.4 });
   KIT.put(g, 'ciudad', 'carreta', 56, 10, .3); obs.push({ x: 56, z: 10, r: 1.6 });
   for (const [x, z] of [[21, 28.5], [22, 30], [31, 28.6], [30.5, 30], [-8.5, 22.2], [9, -22]]) KIT.put(g, 'ciudad', R0() < .5 ? 'barril' : 'caja', x, z, R0() * 6);

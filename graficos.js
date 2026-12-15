@@ -414,12 +414,12 @@ const RELIEVE = (() => {
   // una sola textura (gris cálido neutro); el color de cada calle lo pone el material
   function adoquin() {
     if (cache.a) return cache.a;
-    const S = 1024, N = 13, cel = S / N;   // 13×13 piedras por textura (4 m → ~31 cm cada una)
+    const S = 1024, N = 9, cel = S / N;   // 9×9 losas por textura (4 m → ~45 cm): suelo limpio estilo RO New World (2026-12-15)
     let sd = 1234; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const NN = N * N, px = new Float32Array(NN), py = new Float32Array(NN), kr = new Float32Array(NN), kg = new Float32Array(NN), kb = new Float32Array(NN);
     const tonos = [[1.04, 1.0, .95], [.95, .93, .9], [1.0, 1.0, 1.0], [1.06, 1.02, .92], [.9, .9, .9]];
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; px[k] = (i + .18 + rnd() * .64) * cel; py[k] = (j + .18 + rnd() * .64) * cel;
-      const t = tonos[(rnd() * 5) | 0], l = .86 + rnd() * .2, mus = rnd() < .1 ? .85 : 1; kr[k] = t[0] * l * mus; kg[k] = t[1] * l; kb[k] = t[2] * l * mus }
+      const t = tonos[(rnd() * 5) | 0], l = .95 + rnd() * .08, mus = 1; kr[k] = t[0] * l * mus; kg[k] = t[1] * l; kb[k] = t[2] * l * mus }
     // ruidos precalculados en rejilla (mucho más rápido que llamar fbm por píxel)
     const gr = fbm(S, 5, 16, 7), fino = fbm(S, 3, 64, 31), G0 = new Float32Array(S * S), F0 = new Float32Array(S * S);
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { G0[y * S + x] = gr(x, y); F0[y * S + x] = fino(x, y) }
@@ -434,10 +434,10 @@ const RELIEVE = (() => {
         const e = (d2 - d1) / cel + (g0 - .5) * .09, piedra = Math.min(1, Math.max(0, (e - .05) / .14));
         const domo = Math.pow(piedra, .55) * (1 - (d1 / cel) * (d1 / cel) * .25);
         H[p] = domo * (.78 + f0 * .22) + (1 - piedra) * g0 * .12;
-        let v = .88 + (f0 - .5) * .16 + (domo - .5) * .1; if (piedra > .95 && f0 > .66) v *= 1.08;
+        let v = .92 + (f0 - .5) * .06 + (domo - .5) * .06; if (piedra > .95 && f0 > .66) v *= 1.08;
         let r = kr[k1] * v * .66, gg = kg[k1] * v * .62, bb = kb[k1] * v * .56;           // piedra arenisca clara
-        const jm = Math.min(.85, (1 - piedra) * 1.1), mg = g0 > .62;                      // juntas: tierra o musgo
-        r += ((mg ? .36 : .36) - r) * jm; gg += ((mg ? .4 : .32) - gg) * jm; bb += ((mg ? .22 : .26) - bb) * jm;
+        const jm = Math.min(.5, (1 - piedra) * .9);                                        // juntas claras y suaves (sin tierra oscura)
+        r += (.5 - r) * jm; gg += (.47 - gg) * jm; bb += (.42 - bb) * jm;
         const i = p * 4; A[i] = r * 255; A[i + 1] = gg * 255; A[i + 2] = bb * 255; A[i + 3] = 255 } }
     const cv = document.createElement('canvas'); cv.width = cv.height = S; cv.getContext('2d').putImageData(new ImageData(A, S, S), 0, 0);
     const map = new T.CanvasTexture(cv); map.wrapS = map.wrapT = T.RepeatWrapping; map.anisotropy = 8; map.encoding = T.sRGBEncoding; map.flipY = false;   // igual que el mapa de normales

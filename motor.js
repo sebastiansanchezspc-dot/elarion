@@ -1613,7 +1613,9 @@ const EFILE={};
 // Color de salida: el modo épico usa sRGB y tono fílmico (como los juegos 3D actuales); los demás modos quedan como estaban.
 function setPBR(on){const enc=on?T.sRGBEncoding:T.LinearEncoding,tm=on?T.ACESFilmicToneMapping:T.NoToneMapping;if(R.outputEncoding===enc&&R.toneMapping===tm)return;
   R.outputEncoding=enc;R.toneMapping=tm;R.toneMappingExposure=on?1.05:1;scene.traverse(n=>{if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>m.needsUpdate=true)})}
-function loadGLB(url){return EFILE[url]||(EFILE[url]=new Promise((res,rej)=>new T.GLTFLoader().load(url,res,undefined,rej)).catch(e=>{delete EFILE[url];throw e}))}
+/* HERO_VER: súbelo al reconstruir cuerpo.glb o los conjuntos (cuerpo SD desde 2026-12-15) */
+const HERO_VER=2;
+function loadGLB(url){return EFILE[url]||(EFILE[url]=new Promise((res,rej)=>new T.GLTFLoader().load(/^modelos\/(cuerpo|sets\/)/.test(url)?url+'?v='+HERO_VER:url,res,undefined,rej)).catch(e=>{delete EFILE[url];throw e}))}
 let ENV=null;
 function envMap(){if(ENV)return ENV;const es=new T.Scene();
   // cielo degradado y tres paneles de luz: dan el brillo y los reflejos al acero y al oro
@@ -1728,7 +1730,7 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
   {let top=-1e9;const hy=E.bones.J_Bip_C_Head.getWorldPosition(new T.Vector3()).y;sc.traverse(n=>{if(n.isMesh&&/Hair/i.test(n.name)){const bb=new T.Box3().setFromObject(n);top=Math.max(top,bb.max.y)}});
     VHK=top>hy?Math.max(.7,Math.min(1.4,(top-hy)/1.15/.36)):1}
   // efectos de la rama (orbes, runas, reloj, humo) como en los otros modos
-  const fx=grp(g);fx.scale.setScalar(1/1.15*.85);
+  const fx=grp(g);fx.scale.setScalar(1/1.15*.85*SD_H);
   if(d.orbit)d.orbit.forEach((c,i)=>{const sp=add(fx,sph(.05,12,10),B(c),[0,0,0],[0,0,0],[1,1,1],0);const gw=glow(fx,c,.4);ticks.push(t=>{const a=t*1.3+i*2.09;const x=Math.cos(a)*.65,z=Math.sin(a)*.65,y=1.15+Math.sin(t*2+i)*.12;sp.position.set(x,y,z);gw.position.set(x,y,z)})});
   if(d.clock)for(let i=0;i<2;i++){const r=add(fx,tor(.62+i*.14,.01,Math.PI*2,6,64),B(d.clock,.85),[0,1.05,0],[0,0,0],[1,1,1],0);
     for(let q=0;q<12;q++){const a=q/12*Math.PI*2;add(r,box(.018,.07,.01),B(d.clock),[Math.cos(a)*(.62+i*.14),Math.sin(a)*(.62+i*.14),0],[0,0,a],[1,1,1],0)}ticks.push(t=>{r.rotation.x=Math.PI/2+Math.sin(t*.5+i)*.5;r.rotation.y=t*(i?-.6:.4)})}
@@ -1739,14 +1741,14 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
   if(d.pet){const w=buildWolf({c:d.pet,eye:'#ffffff',ghost:true,s:.5});w.position.set(.9,0,.35);w.rotation.y=-.5;fx.add(w);glow(w,d.pet,1.5,[0,.5,0],.35)}
   if(P.weapon&&o.ref>=7){const c=o.ref>=10?'#ff6a2a':o.ref>=9?'#ffd34a':'#bfe4ff';const tip=new T.Object3D();tip.position.set(0,.6,0);P.weapon.add(tip);const gw=glow(tip,c,o.ref>=10?.9:.6,[0,0,0],.8);
     ticks.push(t=>{gw.material.opacity=.55+Math.sin(t*5)*.25});if(o.ref>=9)emitter(tip,{n:o.ref>=10?18:8,color:c,size:o.ref>=10?.2:.1,area:.12,h:o.ref>=10?.7:.4,sp:1,sway:.04,y0:-.3})}
-  if(o.aura!=='none'){const a=grp(g);a.scale.setScalar(1/1.15*.85);buildAura(a,o.aura)}
+  if(o.aura!=='none'){const a=grp(g);a.scale.setScalar(1/1.15*.85*SD_H);buildAura(a,o.aura)}
   buildTrajes(g,o);linearize(g);window.EDBG={E,VB,VHK,g};
   return{g,P}}
 // Reposo vivo: respiración, peso de un pie al otro, cabeza que mira; el ataque usa el brazo del arma.
 // ================= Animación épica: poses en el marco del personaje (+x izquierda, +y arriba, +z frente) =================
 // Cada pose guarda giros [x,y,z] por hueso. Los hijos giran en el marco ya girado de sus padres, así un codo dobla igual con el brazo arriba o abajo.
 // Escala SD por hueso (cabeza 1,5×, piernas y brazos más cortos, torso algo más bajo).
-const SD_K={J_Bip_C_Head:1.68,J_Bip_L_UpperLeg:.76,J_Bip_R_UpperLeg:.76,J_Bip_L_UpperArm:.86,J_Bip_R_UpperArm:.86,J_Bip_C_Spine:.92};
+const SD_K={},SD_H=.68;/* SD_H: alto del cuerpo SD respecto al adulto (para efectos y auras) *//* 2026-12-15: el cuerpo y los conjuntos ya vienen SD desde build_sets.py, no se escalan huesos aquí */
 const BK={h:'J_Bip_C_Hips',s:'J_Bip_C_Spine',c:'J_Bip_C_Chest',u:'J_Bip_C_UpperChest',n:'J_Bip_C_Neck',hd:'J_Bip_C_Head',
   shL:'J_Bip_L_Shoulder',shR:'J_Bip_R_Shoulder',uaL:'J_Bip_L_UpperArm',uaR:'J_Bip_R_UpperArm',laL:'J_Bip_L_LowerArm',laR:'J_Bip_R_LowerArm',hL:'J_Bip_L_Hand',hR:'J_Bip_R_Hand',
   ulL:'J_Bip_L_UpperLeg',ulR:'J_Bip_R_UpperLeg',llL:'J_Bip_L_LowerLeg',llR:'J_Bip_R_LowerLeg',fL:'J_Bip_L_Foot',fR:'J_Bip_R_Foot'};
