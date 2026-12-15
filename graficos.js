@@ -252,7 +252,7 @@ function sueloTipo(mp, id) {
 function TERRENO(mp, kind) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, map: sueloTex(kind) });
   if (kind === 'pasto') m.color.setRGB(.66, .8, .46);   // verde de pradera de RO NW (no lima, no oliva sucio)   // ARTE.md §5: oliva, nunca lima
-  const sc = { pasto: .2, arena: .3, nieve: .22, tierra: .36 }[kind] || .36, bump = { pasto: .6, arena: .4, nieve: .35, tierra: .75 }[kind] || .6;   // relieve suave: desde la cámara alta el suelo debe verse pintado, no granulado
+  const sc = { pasto: .11, arena: .3, nieve: .22, tierra: .36 }[kind] || .36, bump = { pasto: .1, arena: .4, nieve: .35, tierra: .75 }[kind] || .6;   // relieve suave: desde la cámara alta el suelo debe verse pintado, no granulado
   m.onBeforeCompile = s => {
     s.uniforms.tCam = { value: sueloTex('camino') };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTW; attribute float aCam; varying float vCam;').replace('#include <project_vertex>', '#include <project_vertex>\nvTW = (modelMatrix * vec4(transformed, 1.0)).xyz; vCam = aCam;');
@@ -288,7 +288,7 @@ float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 // se mecen con el viento, se apartan al paso del jugador y se encogen suave a lo lejos.
 // =====================================================================================================
 const PASTO_U = { uP: { value: new T.Vector3() }, uR: { value: 46 } };
-const PASTO_CFG = { pradera: { d: 5, h: [.45, .8] }, lumen: { d: 4.6, h: [.42, .74] }, bosque: { d: 3.8, h: [.45, .78] }, pantano: { d: 2.8, h: [.55, .95] }, dunas: { d: .22, h: [.35, .6], c: ['#a08850', '#d4b674'] }, ceniza: { d: .35, h: [.3, .55], c: ['#4a443e', '#6e6458'] } };
+const PASTO_CFG = { pradera: { d: 9, h: [.3, .42] }, lumen: { d: 9, h: [.24, .34] }, bosque: { d: 7, h: [.3, .46] }, pantano: { d: 2.8, h: [.55, .95] }, dunas: { d: .22, h: [.35, .6], c: ['#a08850', '#d4b674'] }, ceniza: { d: .35, h: [.3, .55], c: ['#4a443e', '#6e6458'] } };
 let PASTO_GEO = null, FLORES_GEO = null, FLORES_MAT = null;
 const FLORES = { pradera: .05, lumen: .035, bosque: .02 };   // probabilidad de flor por mata
 // flor: tallo fino y corola de 5 pétalos (abierta hacia arriba, un poco inclinada); el color sale de la instancia
@@ -313,14 +313,14 @@ function floresMat(pm) {
 }
 function pastoGeo() {
   if (PASTO_GEO) return PASTO_GEO;
-  const P = [], C = [], N = [], I = [], B = 6; let sd = 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const P = [], C = [], N = [], I = [], B = 7; let sd = 3;   /* 2026-12-16: alfombra pareja de briznas cortas del color del suelo, sin mechones */ const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let b = 0; b < B; b++) {
-    const a = rnd() * 6.283, r = rnd() * .2, x0 = Math.cos(a) * r, z0 = Math.sin(a) * r, h = .6 + rnd() * .55, w = .1 + rnd() * .06, fa = rnd() * 6.283, lean = .15 + rnd() * .35;
-    const dx = Math.cos(fa), dz = Math.sin(fa), px = -dz, pz = dx, base = P.length / 3, segs = 3;
+    const a = rnd() * 6.283, r = .12 + rnd() * .75, x0 = Math.cos(a) * r, z0 = Math.sin(a) * r, h = .6 + rnd() * .55, w = .085 + rnd() * .05, fa = rnd() * 6.283, lean = .15 + rnd() * .35;
+    const dx = Math.cos(fa), dz = Math.sin(fa), px = -dz, pz = dx, base = P.length / 3, segs = 2;
     for (let k = 0; k <= segs; k++) { const t = k / segs, y = h * t, off = lean * t * t * h, ww = w * (1 - t * .92);
       const cx = x0 + dx * off, cz = z0 + dz * off;
       P.push(cx - px * ww, y, cz - pz * ww, cx + px * ww, y, cz + pz * ww);
-      const v = .34 + .5 * Math.pow(t, 1.1), y2 = v; /* base oscura: la mata nace del suelo */ C.push(v * (1 - t * .04), y2 * (1 + t * .04), v * (1 - t * .3), v * (1 - t * .04), y2 * (1 + t * .04), v * (1 - t * .3));   /* punta verde clara, no paja */ N.push(0, 1, 0, 0, 1, 0) }
+      const v = .8 + .26 * t, y2 = v; /* base oscura: la mata nace del suelo */ C.push(v * (1 - t * .04), y2 * (1 + t * .04), v * (1 - t * .3), v * (1 - t * .04), y2 * (1 + t * .04), v * (1 - t * .3));   /* punta verde clara, no paja */ N.push(0, 1, 0, 0, 1, 0) }
     for (let k = 0; k < segs; k++) { const i = base + k * 2; I.push(i, i + 1, i + 2, i + 1, i + 3, i + 2) }
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I);
@@ -328,7 +328,7 @@ function pastoGeo() {
 }
 function PASTO(grp, id, mp, H, libre) {
   const cf = PASTO_CFG[id]; if (!cf || !GFX.alta) return;
-  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: T.DoubleSide, color: new T.Color(.55, .78, .5) }); // briznas del mismo verde que el suelo: se funden como en RO NW
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: T.DoubleSide, color: new T.Color(.42, .52, .27) }); // briznas del mismo verde que el suelo: se funden como en RO NW
   mat.onBeforeCompile = s => { s.uniforms.uWind = KIT.WIND; s.uniforms.uP = PASTO_U.uP; s.uniforms.uR = PASTO_U.uR;
     s.vertexShader = 'uniform float uWind; uniform vec3 uP; uniform float uR;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 { vec3 o = instanceMatrix[3].xyz; float d = distance(o.xz, uP.xz); float k = 1. - smoothstep(uR * .62, uR, d);
@@ -336,19 +336,30 @@ function PASTO(grp, id, mp, H, libre) {
   float ph = uWind * 1.9 + o.x * .23 + o.z * .19; float sw = (sin(ph) * .6 + sin(ph * 2.3 + o.x) * .25) * .16 * hy * hy;
   vec2 aw = o.xz - uP.xz; float ad = length(aw); vec2 push = ad < 1.6 ? normalize(aw + 1e-4) * (1.6 - ad) * .55 * hy : vec2(0.);
   transformed.xz += (vec2(sw, sw * .6) + push) * k; transformed.y -= length(push) * .35 * k; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);');
+    s.vertexShader = 'varying vec2 vGO;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vGO = (instanceMatrix * vec4(position, 1.)).xz;\n#include <begin_vertex>');
+    /* mismos tonos de suelo que TERRENO (sol, musgo) para que las briznas se fundan con él */
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vGO;
+float th1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(th1(i), th1(i + vec2(1, 0)), f.x), mix(th1(i + vec2(0, 1)), th1(i + vec2(1, 1)), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{ vec2 q = vGO; float tM1 = tn1(q * .045) * .6 + tn1(q * .17) * .4; diffuseColor.rgb *= .86 + .28 * tM1;
+  float tV = tn1(q * .05 + 7.3) * .65 + tn1(q * .16 + 3.1) * .35;
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, 1.16, .66), smoothstep(.55, .82, tV) * .6);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.66, .84, .74), smoothstep(.44, .18, tV) * .6); }`)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);');
   };
-  mat.customProgramCacheKey = () => 'pasto'; mat.userData.done = 1;
+  mat.customProgramCacheKey = () => 'pasto2'; mat.userData.done = 1;
   const c0 = new T.Color(cf.c ? cf.c[0] : mp.suelo[0]).convertSRGBToLinear(), c1 = new T.Color(cf.c ? cf.c[1] : mp.suelo[1]).convertSRGBToLinear().multiplyScalar(1.05), tc = new T.Color(), M4 = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), SC = new T.Vector3();
   let sd = (mp.seed || 1) * 977; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const CH = 16, geo0 = pastoGeo(), W = mp.w, Hh = mp.h, dens = cf.d * (GFX.movil ? .7 : 1.3);   /* celular: igual que antes; PC: el doble */   // PC: pasto más tupido
   const nz = (x, z) => Math.sin(x * .09 + mp.seed) * Math.cos(z * .083 - mp.seed) * .5 + Math.sin(x * .021 - z * .027) * .5;
   for (let cz = -Hh / 2; cz < Hh / 2; cz += CH) for (let cx = -W / 2; cx < W / 2; cx += CH) {
     const list = [], flo = []; const n = Math.round(CH * CH * dens);
-    for (let i = 0; i < n; i++) { const x = cx + rnd() * CH, z = cz + rnd() * CH, p = Math.min(1, Math.max(.3, .62 + nz(x, z) * .8));   /* menos calvas */ if (rnd() > p || !libre(x, z)) continue;
+    for (let i = 0; i < n; i++) { const x = cx + rnd() * CH, z = cz + rnd() * CH, p = .94;   /* menos calvas */ if (rnd() > p || !libre(x, z)) continue;
       const s = cf.h[0] + rnd() * (cf.h[1] - cf.h[0]); const y = H(x, z) - .02;
       Q.setFromEuler(E.set((rnd() - .5) * .25, rnd() * 6.283, (rnd() - .5) * .25)); M4.compose(V.set(x, y, z), Q, SC.set(s * (.8 + rnd() * .5), s, s * (.8 + rnd() * .5)));
-      tc.copy(c0).lerp(c1, rnd()).multiplyScalar(.9 + rnd() * .3); list.push([M4.clone(), tc.clone(), y]);
+      tc.copy(c0).lerp(c1, .5).multiplyScalar(.97 + rnd() * .06); list.push([M4.clone(), tc.clone(), y]);
       if (FLORES[id] && rnd() < FLORES[id] && nz(x * 3.1, z * 3.1) > .1) flo.push([x + rnd() * .3, y, z + rnd() * .3, rnd()]) }
     if (!list.length) continue;
     const geo = new T.BufferGeometry(); for (const k in geo0.attributes) geo.setAttribute(k, geo0.attributes[k]); geo.setIndex(geo0.index);

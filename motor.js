@@ -1722,13 +1722,13 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
   P.ua={L:E.bones.J_Bip_L_UpperArm,R:E.bones.J_Bip_R_UpperArm};P.la={L:E.bones.J_Bip_L_LowerArm,R:E.bones.J_Bip_R_LowerArm};
   P.chest=E.bones.J_Bip_C_Chest;P.spine=E.bones.J_Bip_C_Spine;P.neck=E.bones.J_Bip_C_Neck;P.head=E.bones.J_Bip_C_Head;P.hips=E.bones.J_Bip_C_Hips;P.ul={L:E.bones.J_Bip_L_UpperLeg,R:E.bones.J_Bip_R_UpperLeg};
   P.body=E.body;P.sc=sc;P.E=E;P.g=g;P.style=styleOf(id);P.lift=AURA_LIFT[o.aura]||0;{const k=(JOBS[id]||{sk:[]}).sk.find(s=>s.e&&s.e!=='neutro');P.wcol=k&&ELEM_C[k.e]||'#cfe4ff'}clothInit(P);P.face=null;sc.traverse(n=>{if(n.isMesh&&n.morphTargetDictionary&&/Face/i.test(n.name))P.face=n});
-  sc.rotation.y=Math.PI;g.add(sc);g.scale.setScalar(1.15);g.userData.keep=1;g.updateMatrixWorld(true);
+  sc.rotation.y=Math.PI;g.add(sc);g.scale.setScalar(HERO_S);g.userData.keep=1;g.updateMatrixWorld(true);
   // accesorios de la tienda y de los trajes: mismas anclas que en VRM
   VB={head:anchor(E,'J_Bip_C_Head'),neck:anchor(E,'J_Bip_C_Neck'),upperChest:anchor(E,'J_Bip_C_UpperChest'),chest:anchor(E,'J_Bip_C_Chest'),hips:anchor(E,'J_Bip_C_Hips'),
     leftLowerArm:anchor(E,'J_Bip_L_LowerArm'),rightLowerArm:anchor(E,'J_Bip_R_LowerArm'),leftUpperArm:anchor(E,'J_Bip_L_UpperArm'),rightUpperArm:anchor(E,'J_Bip_R_UpperArm'),
     leftHand:anchor(E,'J_Bip_L_Hand'),rightHand:anchor(E,'J_Bip_R_Hand')};VB.__epic=1;
   {let top=-1e9;const hy=E.bones.J_Bip_C_Head.getWorldPosition(new T.Vector3()).y;sc.traverse(n=>{if(n.isMesh&&/Hair/i.test(n.name)){const bb=new T.Box3().setFromObject(n);top=Math.max(top,bb.max.y)}});
-    VHK=top>hy?Math.max(.7,Math.min(1.4,(top-hy)/1.15/.36)):1}
+    VHK=top>hy?Math.max(.7,Math.min(1.4,(top-hy)/HERO_S/.36)):1}
   // efectos de la rama (orbes, runas, reloj, humo) como en los otros modos
   const fx=grp(g);fx.scale.setScalar(1/1.15*.85*SD_H);
   if(d.orbit)d.orbit.forEach((c,i)=>{const sp=add(fx,sph(.05,12,10),B(c),[0,0,0],[0,0,0],[1,1,1],0);const gw=glow(fx,c,.4);ticks.push(t=>{const a=t*1.3+i*2.09;const x=Math.cos(a)*.65,z=Math.sin(a)*.65,y=1.15+Math.sin(t*2+i)*.12;sp.position.set(x,y,z);gw.position.set(x,y,z)})});
@@ -1748,7 +1748,7 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
 // ================= Animación épica: poses en el marco del personaje (+x izquierda, +y arriba, +z frente) =================
 // Cada pose guarda giros [x,y,z] por hueso. Los hijos giran en el marco ya girado de sus padres, así un codo dobla igual con el brazo arriba o abajo.
 // Escala SD por hueso (cabeza 1,5×, piernas y brazos más cortos, torso algo más bajo).
-const SD_K={},SD_H=.68;/* SD_H: alto del cuerpo SD respecto al adulto (para efectos y auras) *//* 2026-12-15: el cuerpo y los conjuntos ya vienen SD desde build_sets.py, no se escalan huesos aquí */
+const SD_K={},SD_H=.68,HERO_S=1.75;/* HERO_S: tamaño en el mundo; con 1.15 el cuerpo SD se veía enano *//* SD_H: alto del cuerpo SD respecto al adulto (para efectos y auras) *//* 2026-12-15: el cuerpo y los conjuntos ya vienen SD desde build_sets.py, no se escalan huesos aquí */
 const BK={h:'J_Bip_C_Hips',s:'J_Bip_C_Spine',c:'J_Bip_C_Chest',u:'J_Bip_C_UpperChest',n:'J_Bip_C_Neck',hd:'J_Bip_C_Head',
   shL:'J_Bip_L_Shoulder',shR:'J_Bip_R_Shoulder',uaL:'J_Bip_L_UpperArm',uaR:'J_Bip_R_UpperArm',laL:'J_Bip_L_LowerArm',laR:'J_Bip_R_LowerArm',hL:'J_Bip_L_Hand',hR:'J_Bip_R_Hand',
   ulL:'J_Bip_L_UpperLeg',ulR:'J_Bip_R_UpperLeg',llL:'J_Bip_L_LowerLeg',llR:'J_Bip_R_LowerLeg',fL:'J_Bip_L_Foot',fR:'J_Bip_R_Foot'};

@@ -19,7 +19,7 @@ const MAPAS = {
     portales: [{ x: -116, z: 0, a: 'lumen', tx: 64, tz: 0, n: 'Ciudad de Lumen' }, { x: 0, z: -116, a: 'bosque', tx: 0, tz: 110, n: 'Bosque Umbrío' },
       { x: 116, z: 30, a: 'dunas', tx: -108, tz: 0, n: 'Dunas de Sal-Ámbar' }],
     mobs: [['brotin', 24], ['grillon', 12], ['lanudo', 12], ['abejon', 8], ['dorado', 1], ['lunar', 1]],
-    deco: { roble: 140, pino: 40, arbusto: 160, roca: 60, flor: 2200, pasto: 1600, tronco: 10 },
+    deco: { roble: 140, pino: 40, arbusto: 160, roca: 60, flor: 2200, tronco: 10 },
     spawn: [-108, 0] },
   bosque: { n: 'Bosque Umbrío', tipo: 'campo', w: 240, h: 240, seed: 23, amp: 3.2, lv: '5–12',
     cielo: ['#5a98c4', '#bcdad6'], niebla: ['#94b8b0', 22, 120], sol: .8,
@@ -253,6 +253,17 @@ const KIT = (() => {
       else if (/k_vc/.test(m.name) && typeof PIEDRA === 'function') PIEDRA(m);   // piedra y madera: grano real con relieve (antes manchas de medio metro, «camuflaje»)
       else DETALLE(m, { bump: .22, freq: 7, col: .14, rough: .28 });  // tejas, metal: grano fino, sin manchones
     }
+    if (/copa/.test(m.name)) { const pv = m.onBeforeCompile, pc = m.customProgramCacheKey;
+      m.onBeforeCompile = (sh, r) => { pv && pv.call(m, sh, r);
+        sh.vertexShader = 'varying vec3 vCo;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCo = position;');
+        sh.fragmentShader = `varying vec3 vCo;
+float ch3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(ch3(i), ch3(i + vec3(1,0,0)), f.x), mix(ch3(i + vec3(0,1,0)), ch3(i + vec3(1,1,0)), f.x), f.y), mix(mix(ch3(i + vec3(0,0,1)), ch3(i + vec3(1,0,1)), f.x), mix(ch3(i + vec3(0,1,1)), ch3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{ float a = cn3(vCo * 5.5), b = cn3(vCo * 12.); float h = smoothstep(.42, .58, a * .6 + b * .4);   /* pinceladas de hojas */
+  diffuseColor.rgb *= mix(vec3(.5, .66, .56), vec3(.86, .9, .62), h); }`) };
+      m.customProgramCacheKey = () => (pc ? pc.call(m) : '') + '|copa' }
     // follaje estilizado: la luz atraviesa las hojas (contraluz cálido) y la copa nunca cae a negro
     if (/follaje|hoja/.test(m.name)) { const prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
       m.onBeforeCompile = (sh, r) => { prev && prev.call(m, sh, r);
@@ -267,9 +278,17 @@ const KIT = (() => {
       m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|transl' }
     m.needsUpdate = true;
   }
+  // copas: el GLB trae normal y color por cara (se veían facetadas); se promedian por posición (2026-12-16)
+  function alisar(geo) {
+    const p = geo.attributes.position, n = geo.attributes.normal, c = geo.attributes.color, N = p.count, h = new Map(), id = new Int32Array(N), ac = [];
+    for (let i = 0; i < N; i++) { const k = Math.round(p.getX(i) * 500) + '_' + Math.round(p.getY(i) * 500) + '_' + Math.round(p.getZ(i) * 500); let j = h.get(k); if (j == null) { j = ac.length; h.set(k, j); ac.push([0, 0, 0, 0, 0, 0, 0]) }
+      id[i] = j; const a = ac[j]; a[0] += n.getX(i); a[1] += n.getY(i); a[2] += n.getZ(i); if (c) { a[3] += c.getX(i); a[4] += c.getY(i); a[5] += c.getZ(i) } a[6]++ }
+    for (let i = 0; i < N; i++) { const a = ac[id[i]], l = Math.hypot(a[0], a[1], a[2]) || 1; n.setXYZ(i, a[0] / l, a[1] / l, a[2] / l); if (c) { c.setX(i, a[3] / a[6]); c.setY(i, a[4] / a[6]); c.setZ(i, a[5] / a[6]) } }
+    n.needsUpdate = true; if (c) c.needsUpdate = true;
+  }
   async function load() {
     await Promise.all(NAMES.map(k => kits[k] ? 0 : new Promise(res => loader.load('modelos/mundo/kit_' + k + '.glb?v=' + KIT_VER, g => {
-      const o = {}; for (const n of g.scene.children) { n.updateMatrixWorld(true); n.traverse(c => { if (c.isMesh) { c.geometry.userData.kit = 1; mats(c).forEach(prepMat) } }); o[n.name] = n }
+      const o = {}; for (const n of g.scene.children) { n.updateMatrixWorld(true); n.traverse(c => { if (c.isMesh) { c.geometry.userData.kit = 1; mats(c).forEach(prepMat); if (mats(c).some(m => /copa/.test(m.name))) alisar(c.geometry) } }); o[n.name] = n }
       kits[k] = o; res() }, null, e => { console.warn('kit', k, e); kits[k] = {}; res() }))));
   }
   function get(kit, name) { return (kits[kit] || {})[name] }
@@ -423,6 +442,33 @@ function rosetonLumen(g) {
   const d = new T.Mesh(new T.PlaneGeometry(31, 31), m); d.rotation.x = -Math.PI / 2; d.position.y = .045; d.receiveShadow = true; d.renderOrder = 1; g.add(d);
 }
 
+// Volumen para Lumen (2026-12-16): bordillos y jardineras de piedra elevadas con arbustos y flores, todo instanciado (pocos dibujos)
+function relieveLumen(g, obs, R0) {
+  const cajas = [], tierra = [], lote = {}, M = (x, y, z, sx, sy, sz, ry = 0) => MX(x, y, z, sx, sy, sz, ry);
+  const planta = (n, x, y, z, s) => (lote[n] = lote[n] || []).push(M(x, y, z, s, s, s, R0() * 6));
+  for (const [ax, az] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) for (const sd of [-1, 1]) {
+    const P = (t, o) => ax ? [ax * t, sd * o] : [sd * o, az * t];
+    for (let t = 20; t < 70; t += 1.5) { const [x, z] = P(t, 4.2); cajas.push(M(x, .09, z, ax ? 1.46 : .4, .2, ax ? .4 : 1.46)) }   // bordillo de bloques
+    for (const [t0, t1] of [[23, 28], [32.5, 40], [44, 48.5], [52, 60]]) {
+      if (az === -1 && t1 > 36) continue;   // iglesia
+      const L = t1 - t0, c = (t0 + t1) / 2, [x, z] = P(c, 7.5), w = 2.4, dx = ax ? L : w, dz = ax ? w : L, e = .34;
+      for (const k of [-1, 1]) {
+        cajas.push(M(x, .24, z + k * (dz / 2 - e / 2), dx, .56, e), M(x + k * (dx / 2 - e / 2), .24, z, e, .56, dz));
+        cajas.push(M(x, .56, z + k * (dz / 2 - e / 2), dx + .16, .12, e + .14), M(x + k * (dx / 2 - e / 2), .56, z, e + .14, .12, dz + .16)) }
+      for (const i of [-1, 1]) for (const k of [-1, 1]) { const px = x + i * (dx / 2 - e / 2), pz = z + k * (dz / 2 - e / 2); cajas.push(M(px, .4, pz, .6, .86, .6), M(px, .87, pz, .74, .12, .74)) }   // pilares de esquina
+      tierra.push(M(x, .22, z, dx - e, .5, dz - e)); obs.push({ x, z, hw: dx / 2, hd: dz / 2 });
+      const n = Math.max(2, Math.round(L / 2.3));
+      for (let i = 0; i < n; i++) { const q = t0 + (i + .5) * L / n, [bx, bz] = P(q, 7.7); planta(i % 2 ? 'arbusto2' : 'arbusto1', bx, .4, bz, .72);
+        for (let f = 0; f < 7; f++) { const [fx, fz] = P(q + (R0() - .5) * L / n, 6.75 + R0() * .5); planta('flor' + (1 + (i + (f >> 2)) % 4), fx, .45, fz, 1.5 + R0() * .5) } } } }
+  for (let i = 0; i < 88; i++) { const a = i / 88 * TAU, x = Math.cos(a) * 19.2, z = Math.sin(a) * 19.2; if (Math.abs(x) < 4.4 || Math.abs(z) < 4.4) continue; cajas.push(M(x, .09, z, .42, .22, 1.32, -a)) }
+  const inst = (geo, mat, ms, sombra) => { const im = new T.InstancedMesh(geo, mat, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.instanceMatrix.needsUpdate = true; im.castShadow = sombra; im.receiveShadow = true; im.frustumCulled = false; g.add(im); return im };
+  const pm = new T.MeshStandardMaterial({ color: new T.Color('#d8ccb0').convertSRGBToLinear(), roughness: .85, metalness: 0 }); pm.userData.done = 1; pm.userData.lin = 1; detail(pm, 1.4, .22);
+  const tm = new T.MeshStandardMaterial({ color: new T.Color('#4d7a34').convertSRGBToLinear(), roughness: .95, metalness: 0 }); tm.userData.done = 1; tm.userData.lin = 1;
+  const im = inst(new T.BoxGeometry(1, 1, 1), pm, cajas, true), tc = new T.Color(); cajas.forEach((_, i) => im.setColorAt(i, tc.setScalar(.9 + R0() * .16)));
+  inst(new T.BoxGeometry(1, 1, 1), tm, tierra, false);
+  for (const n in lote) for (const [geo, mat, rel] of KIT.parts('natura', n)) inst(geo, mat, lote[n].map(m => m.clone().multiply(rel)), /arbusto/.test(n));
+}
+
 function ciudadLumen(g, obs, R0, mp) {
   const plaza = new T.Mesh(new T.CircleGeometry(19, 64), adoquinMt('#e6dcc6', 38 / 4)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .03; plaza.receiveShadow = true; g.add(plaza);
   for (const [w, d] of [[150, 8], [8, 150]]) { const r = new T.Mesh(new T.PlaneGeometry(w, d), adoquinMt('#d8ccb2', [w / 4, d / 4])); r.rotation.x = -Math.PI / 2; r.position.set(0, .02, 0); r.receiveShadow = true; g.add(r) }
@@ -453,13 +499,7 @@ function ciudadLumen(g, obs, R0, mp) {
     if (i % 2) { KIT.put(g, 'ciudad', 'jardinera', x, z, a, { s: .8 }); for (let k = 0; k < 5; k++) KIT.put(g, 'natura', 'flor' + (1 + (k + i) % 4), x + (R0() - .5) * 1.4, z + (R0() - .5) * 1.4, R0() * 6, { y: .55, s: 1.3, sombra: false }); obs.push({ x, z, r: 1.2 }) }
     else { KIT.put(g, 'ciudad', 'farol', x, z); luzAt(g, x, 3.7, z, '#ffcf7a', 2, .5); obs.push({ x, z, r: .4 }) } }
   for (const z of [-30, -42, 30, 42]) for (const s of [-1, 1]) KIT.put(g, 'ciudad', 'estandarte', s * 5.2, z, s > 0 ? 0 : Math.PI, { tela: s > 0 ? '#2f4f9a' : '#9a2f3a' });
-  // canteros a lo largo de las avenidas: arbustos redondos y flores, como Prontera en RO New World (2026-12-15)
-  for (const [ax, az] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) for (const sd of [-1, 1]) for (let t = 23; t <= 66; t += 2.2) {
-    const x = ax ? ax * t : sd * 6.4, z = az ? az * t : sd * 6.4; if (Math.abs(t - 30) < 1.6 || Math.abs(t - 42) < 1.6 || Math.abs(t - 50) < 1.6) continue;
-    if (Math.hypot(x + 2, z + 50) < 14 || (az === -1 && t > 36)) continue;
-    const k = Math.round(t / 2.2) % 2;
-    if (k === 0) { KIT.put(g, 'natura', R0() < .5 ? 'arbusto1' : 'arbusto2', x, z, R0() * 6, { s: .8 }); obs.push({ x, z, r: .7 }) }
-    else for (let q = 0; q < 9; q++) KIT.put(g, 'natura', 'flor' + (1 + ((q + (t | 0)) % 4)), x + (R0() - .5) * 1.8, z + (R0() - .5) * 1.8, R0() * 6, { s: 1.9, sombra: false }) }
+  relieveLumen(g, obs, R0);
   KIT.put(g, 'ciudad', 'pozo', -42, 42); obs.push({ x: -42, z: 42, r: 1.4 });
   KIT.put(g, 'ciudad', 'carreta', 56, 10, .3); obs.push({ x: 56, z: 10, r: 1.6 });
   for (const [x, z] of [[21, 28.5], [22, 30], [31, 28.6], [30.5, 30], [-8.5, 22.2], [9, -22]]) KIT.put(g, 'ciudad', R0() < .5 ? 'barril' : 'caja', x, z, R0() * 6);

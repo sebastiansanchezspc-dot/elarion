@@ -419,7 +419,7 @@ const FORJA = (() => {
   // ---------------- NPCs ----------------
   NPCS.push(
     { id: 'torvald', n: 'Gran Maestro Torvald', sub: 'Forja de equipo', cls: 'berserker', x: 15.2, z: 38.4, sc: 1.22 },
-    { id: 'selene', n: 'Selene de los Grimorios', sub: 'Encantamientos', cls: 'arcanista', o: { traje: 'kimono' }, x: -9, z: 36 },
+    { id: 'selene', n: 'Selene de los Grimorios', sub: 'Encantamientos', cls: 'arcanista', o: { traje: 'kimono' }, x: -10.6, z: 36 },
     { id: 'pim', n: 'Mercader Pim', sub: 'Tienda de equipo', cls: 'rastreador', x: -17, z: 20 },
     { id: 'sabah', map: 'ambar', n: 'Sabah la herrera', sub: 'Forja · Refinado · Grimorios', cls: 'berserker', x: 17, z: 12.5 },
     { id: 'ulfr', map: 'norte', n: 'Ulfr Martillo Rúnico', sub: 'Forja · Refinado · Grimorios', cls: 'guardian', x: 17, z: 12.5, sc: 1.15 },
