@@ -1716,7 +1716,7 @@ function attachWeapon(E,ws,kind,P,id){const env=envMap(),w=ws.scene.clone();w.tr
   w.position.copy(hb.worldToLocal(p));w.scale.setScalar(E.sc.getWorldScale(new T.Vector3()).x/hb.getWorldScale(new T.Vector3()).x*(E.heroe&&HARM[kind]||1));
   if(E.heroe&&kind==='escudo'&&HESC[id])w.traverse(n=>{if(!n.isMesh)return;const f=m=>{if(m.metalness>.5||m.color.b<m.color.r*1.4)return m;const k=m.clone();k.onBeforeCompile=m.onBeforeCompile;k.customProgramCacheKey=m.customProgramCacheKey;k.userData.done=1;k.color=new T.Color(HESC[id]).convertSRGBToLinear();return k};n.material=Array.isArray(n.material)?n.material.map(f):f(n.material)});hb.add(w);E.extra.push(w);if(kind==='arco'||kind==='baculo'){w.userData.kind=kind;w.userData.q0=w.quaternion.clone();P.arma=w}
   if(kind==='R'||kind==='baculo')P.weapon=P.weapon||w}
-function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(),P={epic:true},sc=E.sc,d=DES[id]||{};
+function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(),P={epic:true},sc=E.sc,rama=E.heroe&&typeof PIEZAS!=='undefined'&&PIEZAS[id],d=rama?Object.assign({},DES[id],{orbit:0,clock:0,runes:0,halo:0,pet:0}):DES[id]||{};if(E.heroe&&typeof ponPiel==='function')ponPiel(E,id);
   for(const x of E.extra)x.parent&&x.parent.remove(x);E.extra=[];if(!E.heroe)for(const k in E.bones)if(k.startsWith('Tela_'))delete E.bones[k];
   sc.rotation.set(0,0,0);sc.position.set(0,0,0);sc.scale.set(1,1,1);if(sc.parent)sc.parent.remove(sc);
   for(const b of Object.values(E.bones))b.quaternion.copy(b.userData.q0);sc.updateMatrixWorld(true);
@@ -1756,7 +1756,7 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
   if(P.weapon&&o.ref>=7){const c=o.ref>=10?'#ff6a2a':o.ref>=9?'#ffd34a':'#bfe4ff';const tip=new T.Object3D();tip.position.set(0,.6,0);P.weapon.add(tip);const gw=glow(tip,c,o.ref>=10?.9:.6,[0,0,0],.8);
     ticks.push(t=>{gw.material.opacity=.55+Math.sin(t*5)*.25});if(o.ref>=9)emitter(tip,{n:o.ref>=10?18:8,color:c,size:o.ref>=10?.2:.1,area:.12,h:o.ref>=10?.7:.4,sp:1,sway:.04,y0:-.3})}
   if(o.aura!=='none'){const a=grp(g);a.scale.setScalar(1/1.15*.85*SD_H);buildAura(a,o.aura)}
-  buildTrajes(g,o);linearize(g);window.EDBG={E,VB,VHK,g};
+  if(rama)vistePiezas(g,P,id,o);buildTrajes(g,o);linearize(g);window.EDBG={E,VB,VHK,g};
   return{g,P}}
 // Reposo vivo: respiración, peso de un pie al otro, cabeza que mira; el ataque usa el brazo del arma.
 // ================= Animación épica: poses en el marco del personaje (+x izquierda, +y arriba, +z frente) =================
@@ -1859,7 +1859,7 @@ function clothTick(P,t,dt){if(!P.chains||!P.chains.length||dt<=0)return;const gq
     if(!ch.dir){const p0=b0.getWorldPosition(new T.Vector3()).applyQuaternion(gi),pc=(b0.parent.name===BK.h?P.hips:b0.parent).getWorldPosition(new T.Vector3()).applyQuaternion(gi);
       const d=p0.sub(pc);d.y=0;if(d.lengthSq()<1e-6){const tip=ch.b[ch.b.length-1].getWorldPosition(new T.Vector3()).applyQuaternion(gi);d.copy(tip).sub(pc);d.y=0}
       ch.dir=d.lengthSq()>1e-8?d.normalize():new T.Vector3(0,0,-1);ch.dir.applyEuler(new T.Euler(0,-yaw,0))}
-    let emp=0;if(P.E.heroe){ch.dir.set(0,0,ch.n==='Frente'?-1:1);emp=ch.n==='Frente'?Math.max(0,Math.max(musL,musR)*.95-.06):Math.max(0,-Math.min(0,ch.n==='AtrasL'?musL+.35*Math.min(0,musR):musR+.35*Math.min(0,musL))*.95-.08)}
+    let emp=0;if(P.E.heroe){ch.dir.set(0,0,ch.n==='Frente'?-1:1);emp=ch.n==='Frente'?Math.max(0,Math.max(musL,musR)*.95-.06):Math.max(0,-Math.min(0,ch.n==='AtrasL'?musL+.35*Math.min(0,musR):musR+.35*Math.min(0,musL))*.95-.08);if(ch.n!=='Frente')P.emp=Math.max(emp,(P.emp||0)*.9)}
     const dir=ch.dir.clone().applyEuler(new T.Euler(0,yaw,0));
     const wind=.06*Math.sin(t*1.6+ch.ph)+.035*Math.sin(t*3.3+ch.ph*2);
     const tf=Math.max(-.3,Math.min(.95,-V.dot(dir)*.8+Math.abs(w)*.12-V.y*.4+wind+.02)),tt=Math.max(-.6,Math.min(.6,-w*.12+wind*.6));

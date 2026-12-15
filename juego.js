@@ -36,7 +36,7 @@ const cloneGl = x => x ? { scene: T.SkeletonUtils.clone(x.scene), userData: {} }
 async function buildChar(cls, o) {
   const sid = setOf(cls, o), ar = earms(cls), hu = HELM_GLB(o.t_cabeza);
   const he = heroeOf(cls, o), urls = (he ? [he] : [EPIC.cuerpo, EPIC.sets + sid + '.glb']).concat(ar.map(a => 'modelos/' + a[0] + '.glb'), hu ? [hu] : []);
-  const res = await Promise.all(urls.map(u => loadGLB(u).catch(() => null)));
+  const [res] = await Promise.all([Promise.all(urls.map(u => loadGLB(u).catch(() => null))), he && pielHeroe(cls)]);
   if (he) res.splice(1, 0, null);   // héroe de una pieza: no lleva conjunto aparte
   const [gl, sg, ...ws] = res; const hg = hu ? ws.pop() : null;
   const keep = ticks; ticks = []; let r;
@@ -76,7 +76,7 @@ const GESTOS = [
   { d: 1.6, p: { h: [0, 0, .1], root: [.045, 0, 0], s: [0, 0, -.07] } } // cambia de pierna
 ];
 function charTick(e, t, dt) {
-  const P = e.P; if (!P) return; for (const f of e.ticks) f(t);
+  const P = e.P; if (!P) return; for (const f of e.ticks) f(t, dt);
   const ph = e.ph ?? (e.ph = (e.x || 0) * .37 + (e.z || 0) * .21 + Math.random() * 6);
   const g0 = e.act || (e === G.me ? (e.inCombat > 0 || e.attacking && G.tgt && !G.tgt.dead) : e.fk && e.fk.hunt) ? 1 : 0; e.grd = e.grd == null ? g0 : e.grd + (g0 - e.grd) * Math.min(1, dt * (g0 ? 9 : 3));   // en guardia sólo cuando hay pelea
   const st0 = e.show && !e.act ? addPose(SHOW, SHOW_ST[P.style] || {}) : mixPose(CALMA[P.style] || {}, STANCE[P.style] || {}, e.grd);
@@ -118,7 +118,7 @@ function charTick(e, t, dt) {
   if (Math.abs(e._lean) > .002 && !e.dead) pose = addPose(pose, { h: [0, 0, e._lean * .6], s: [0, 0, e._lean * .5], hd: [0, 0, -e._lean * .4] });
   if (e.show && e.cur) pose = mixPose(e.cur, pose, Math.min(1, dt * 9));   // en la vitrina nada salta de golpe
   if ((e.mv || 0) < .5 && !pose.fk) pasoLibre(e, pose, dt);
-  e.cur = pose; applyPose(P, pose); if (P.arma) armaPose(P); clothTick(P, t, dt);
+  e.cur = pose; applyPose(P, pose); if (P.arma) armaPose(P); clothTick(P, t, dt); if (P.telas) telasTick(P, t, dt);
   if (P.face && P.face.morphTargetDictionary) { e.blink -= dt; const i = P.face.morphTargetDictionary.Fcl_EYE_Close ?? P.face.morphTargetDictionary.Blink; if (i !== undefined) P.face.morphTargetInfluences[i] = e.blink < .12 && e.blink > 0 || e.dead ? 1 : 0; if (e.blink < 0) e.blink = rnd(2, 5) }
 }
 
