@@ -466,7 +466,7 @@ const HEROE = (() => {
     if (tk !== mTok || !E3) return;
     if (M) E3.hold.remove(M.g);
     r.g.traverse(n => { if (n.isMesh) { n.castShadow = false; n.frustumCulled = false; if (/^HEROE/.test(n.material.name || '')) n.material.color.setScalar(.5) } });   // las luces del escenario queman a los héroes de una pieza
-    M = { g: r.g, ent: { P: r.P, ticks: r.ticks, x: 0, z: 0, mv: 0, walkPh: 0, blink: 2, face: 0, show: true } }; E3.hold.add(r.g);
+    M = { g: r.g, s0: r.g.scale.x, ent: { P: r.P, ticks: r.ticks, x: 0, z: 0, mv: 0, walkPh: 0, blink: 2, face: 0, show: true } }; E3.hold.add(r.g);
     r.g.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(r.g); if (isFinite(bb.max.y)) { E3.box.h = Math.min(3.2, Math.max(1.4, bb.max.y - Math.max(0, bb.min.y))) }
     M.pop = 0;
   }
@@ -480,7 +480,7 @@ const HEROE = (() => {
     E.hold.rotation.y = yaw + (1 - IN) * -1.6;
     // encuadre: el personaje ocupa ~78% del alto del escenario; al abrir, la cámara se acerca
     const tn = Math.tan(T.MathUtils.degToRad(E.cam.fov / 2)), hgt = E.box.h + .55;
-    let d = Math.max(hgt * Hh / (Math.max(120, rc.height) * .78 * 2 * tn), 1.45 * Hh / (Math.max(120, rc.width) * .96 * 2 * tn)) / zf;
+    let d = Math.max(hgt * Hh / (Math.max(120, rc.height) * (rc.height < 320 ? .94 : .8) * 2 * tn), 1.45 * Hh / (Math.max(120, rc.width) * .96 * 2 * tn)) / zf;
     d *= 1 + (1 - IN) * .45;
     const ty = .27 + E.box.h * .5; E.cam.position.set(Math.sin((1 - IN) * .5) * d * .3, ty + d * .12 + (1 - IN) * .8, d); E.cam.lookAt(0, ty, 0);
     E.cam.aspect = W / Hh; E.cam.setViewOffset(W, Hh, W / 2 - cx, Hh / 2 - cy, W, Hh); E.cam.updateProjectionMatrix();
@@ -507,7 +507,7 @@ const HEROE = (() => {
     for (const s of E.motas) { const u = s.userData; u.y += u.v * dt * (1 + fl * 3 + cg * 4); if (u.y > 3) { u.y = 0; u.a = Math.random() * 6.283 } u.a += dt * (.15 + cg * 2);
       s.position.set(Math.cos(u.a) * u.r, .27 + u.y, Math.sin(u.a) * u.r); s.scale.setScalar(u.z * (1 + fl)); s.material.color.copy(cc); s.material.opacity = Math.sin(u.y / 3 * Math.PI) * .85 * IN }
     E.hold.position.y = .27 - (1 - IN) * .25;
-    if (M) { if (M.pop < 1) { M.pop = Math.min(1, M.pop + dt * 4); const k = ez(M.pop); M.g.scale.setScalar(.9 + .1 * k) } charTick(M.ent, t, dt) }
+    if (M) { if (M.pop < 1) { M.pop = Math.min(1, M.pop + dt * 4); const k = ez(M.pop); M.g.scale.setScalar((.9 + .1 * k) * M.s0) } charTick(M.ent, t, dt) }
     R.render(E.sc, E.cam);
   }
 
