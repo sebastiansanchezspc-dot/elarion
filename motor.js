@@ -1617,7 +1617,7 @@ function setPBR(on){const enc=on?T.sRGBEncoding:T.LinearEncoding,tm=on?T.ACESFil
 /* HERO_VER: súbelo al reconstruir cuerpo.glb o los conjuntos (cuerpo SD desde 2026-12-15) */
 const HERO_VER=2;
 /* Héroes de una pieza (modelados en Meshy, CC BY 4.0, montados con ia3d/monta_heroe.py): reemplazan cuerpo y conjunto, salvo con un traje completo. HEROE_VER: súbelo al rehacerlos. */
-const HEROES={luchador:'dragon',dragon:'dragon'},HEROE_VER=1;
+const HEROES={guardian:'guardian',arcanista:'arcanista',rastreador:'rastreador',clerigo:'clerigo',luchador:'dragon',dragon:'dragon'},HEROE_VER=3;
 function heroeOf(id,o){const k=HEROES[id];return k&&!SET_FULL.includes(o.traje)?'modelos/heroes/'+k+'.glb':null}
 // tono de los héroes de una pieza: blancos sin quemar y colores algo apagados, como la pintura a mano de los RO
 function heroeTono(m){m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.8);diffuseColor.rgb*=mix(1.,.40,smoothstep(.1,.62,l));}')}}
@@ -1671,7 +1671,7 @@ function tintSet(meshes,id){const d=DES[id];for(const n of meshes){if(!n.userDat
 function prepMats(root,env){root.traverse(n=>{if(!n.isMesh)return;n.castShadow=true;n.frustumCulled=false;
   const arr=Array.isArray(n.material)?n.material:[n.material];
   const out=arr.map(m=>{if(m.userData.done)return m;let r;
-    if(/SKIN|HAIR|FACE|EYE|CLOTH/.test(m.name)){r=toonOf(m,!!n.isSkinnedMesh,!!n.morphTargetInfluences);if(/CLOTH/.test(m.name))r.userData.cloth=1;if(/^HEROE/.test(m.name))heroeTono(r)}
+    if(/SKIN|HAIR|FACE|EYE|CLOTH/.test(m.name)){r=toonOf(m,!!n.isSkinnedMesh,!!n.morphTargetInfluences);if(/CLOTH/.test(m.name))r.userData.cloth=1;if(/^HEROE/.test(m.name)){heroeTono(r);r.side=T.DoubleSide}}
     else{r=m;r.envMap=env;r.envMapIntensity=m.metalness>.5?1.4:.6;if(r.metalness>.5){r.normalMap=brushTex();r.normalScale=new T.Vector2(.35,.35)}
       if(r.emissive&&r.emissive.getHex()){r.userData.glow=1;r.emissiveIntensity=1.6}if(typeof detalleTraje==='function')detalleTraje(r);r.needsUpdate=true}
     r.userData.done=1;return r});
@@ -1697,7 +1697,9 @@ function dressSet(E,gl,esc){const out=[];if(!gl.userData.meshes){const ms=[];gl.
 function anchor(E,bn){const b=E.bones[bn];if(!b)return null;const a=new T.Object3D();b.add(a);E.extra.push(a);
   const qb=b.getWorldQuaternion(new T.Quaternion()),qs=E.sc.getWorldQuaternion(new T.Quaternion());a.quaternion.copy(qb.invert().multiply(qs));
   const s=b.getWorldScale(new T.Vector3()),s0=E.sc.getWorldScale(new T.Vector3());a.scale.setScalar(s0.x/s.x);return a}
-function attachWeapon(E,ws,kind,P){const env=envMap(),w=ws.scene.clone();w.traverse(n=>{if(n.isMesh){n.castShadow=true;(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(!m.userData.done){m.envMap=env;m.envMapIntensity=1.5;if(m.emissive&&m.emissive.getHex())m.emissiveIntensity=2;if(typeof detalleTraje==='function')detalleTraje(m);m.needsUpdate=true;m.userData.done=1}})}});
+// héroes de una pieza: armas a la medida de su cuerpo, y el escudo con los colores de su clase
+const HARM={escudo:.7,baculo:.84,arco:.84,R:.9,L:.9},HESC={guardian:'#541014'};
+function attachWeapon(E,ws,kind,P,id){const env=envMap(),w=ws.scene.clone();w.traverse(n=>{if(n.isMesh){n.castShadow=true;(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(!m.userData.done){m.envMap=env;m.envMapIntensity=1.5;if(m.emissive&&m.emissive.getHex())m.emissiveIntensity=2;if(typeof detalleTraje==='function')detalleTraje(m);m.needsUpdate=true;m.userData.done=1}})}});
   const side=kind==='L'||kind==='arco'||kind==='escudo'?'L':'R',bn=kind==='escudo'?'J_Bip_L_LowerArm':'J_Bip_'+side+'_Hand',hb=E.bones[bn];if(!hb)return;
   const hp=hb.getWorldPosition(new T.Vector3()),mid=E.bones['J_Bip_'+side+'_Middle1'],mp=mid?mid.getWorldPosition(new T.Vector3()):hp.clone();
   const sx=side==='L'?-1:1;let p=hp.clone().lerp(mp,.75),dir,up=null;
@@ -1711,7 +1713,8 @@ function attachWeapon(E,ws,kind,P){const env=envMap(),w=ws.scene.clone();w.trave
   if(up){const f=new T.Vector3(0,0,-1).applyQuaternion(wq);const tw=new T.Quaternion().setFromUnitVectors(f.projectOnPlane(dir).normalize(),up.clone().projectOnPlane(dir).normalize());wq.premultiply(tw)}
   const sq=E.sc.getWorldQuaternion(new T.Quaternion());wq.premultiply(sq);
   const hq=hb.getWorldQuaternion(new T.Quaternion());w.quaternion.copy(hq.invert().multiply(wq));
-  w.position.copy(hb.worldToLocal(p));w.scale.setScalar(E.sc.getWorldScale(new T.Vector3()).x/hb.getWorldScale(new T.Vector3()).x);hb.add(w);E.extra.push(w);
+  w.position.copy(hb.worldToLocal(p));w.scale.setScalar(E.sc.getWorldScale(new T.Vector3()).x/hb.getWorldScale(new T.Vector3()).x*(E.heroe&&HARM[kind]||1));
+  if(E.heroe&&kind==='escudo'&&HESC[id])w.traverse(n=>{if(!n.isMesh)return;const f=m=>{if(m.metalness>.5||m.color.b<m.color.r*1.4)return m;const k=m.clone();k.onBeforeCompile=m.onBeforeCompile;k.customProgramCacheKey=m.customProgramCacheKey;k.userData.done=1;k.color=new T.Color(HESC[id]).convertSRGBToLinear();return k};n.material=Array.isArray(n.material)?n.material.map(f):f(n.material)});hb.add(w);E.extra.push(w);if(kind==='arco'||kind==='baculo'){w.userData.kind=kind;w.userData.q0=w.quaternion.clone();P.arma=w}
   if(kind==='R'||kind==='baculo')P.weapon=P.weapon||w}
 function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(),P={epic:true},sc=E.sc,d=DES[id]||{};
   for(const x of E.extra)x.parent&&x.parent.remove(x);E.extra=[];if(!E.heroe)for(const k in E.bones)if(k.startsWith('Tela_'))delete E.bones[k];
@@ -1729,7 +1732,7 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
   tintSet(ms,SET_FULL.includes(sid)||sid===id?'':id);
   if(helmGl)for(const m of dressSet(E,helmGl,E.heroe?.74:0)){m.userData.set=1;E.extra.push(m)}
   sc.updateMatrixWorld(true);
-  (wgl||[]).forEach(([ws,kind])=>ws&&attachWeapon(E,ws,kind,P));
+  (wgl||[]).forEach(([ws,kind])=>ws&&attachWeapon(E,ws,kind,P,id));
   P.ua={L:E.bones.J_Bip_L_UpperArm,R:E.bones.J_Bip_R_UpperArm};P.la={L:E.bones.J_Bip_L_LowerArm,R:E.bones.J_Bip_R_LowerArm};
   P.chest=E.bones.J_Bip_C_Chest;P.spine=E.bones.J_Bip_C_Spine;P.neck=E.bones.J_Bip_C_Neck;P.head=E.bones.J_Bip_C_Head;P.hips=E.bones.J_Bip_C_Hips;P.ul={L:E.bones.J_Bip_L_UpperLeg,R:E.bones.J_Bip_R_UpperLeg};
   P.body=E.body;P.sc=sc;P.E=E;P.g=g;P.style=styleOf(id);P.lift=AURA_LIFT[o.aura]||0;{const k=(JOBS[id]||{sk:[]}).sk.find(s=>s.e&&s.e!=='neutro');P.wcol=k&&ELEM_C[k.e]||'#cfe4ff'}clothInit(P);P.face=null;sc.traverse(n=>{if(n.isMesh&&n.morphTargetDictionary&&/Face/i.test(n.name))P.face=n});
@@ -1773,6 +1776,15 @@ function applyPose(P,pose){const E=P.E;P.g.getWorldQuaternion(_C);const acc={};
       b.parent.getWorldQuaternion(_pq);b.quaternion.premultiply(_pq.clone().invert().multiply(Mw).multiply(_pq));acc[k]=A?A.clone().multiply(qc):qc}
     else acc[k]=A}
   const r=pose.root||[0,0,0],L=P.lift?P.lift+Math.sin(performance.now()/650)*.035:0;P.sc.position.set(r[0],r[1]+L+(E.sdY||0),r[2])}
+// El bastón siempre con el orbe hacia arriba (se inclina al frente al lanzar) y el arco de pie al apuntar, siga como siga la mano.
+const _a1=new T.Vector3(),_a2=new T.Vector3(),_a3=new T.Vector3(),_am=new T.Matrix4(),_aq=new T.Quaternion(),_ah=new T.Quaternion(),_ag=new T.Quaternion();
+function armaPose(P){P.g.getWorldQuaternion(_C);const w=P.arma,k=w.userData.kind,s=k==='arco'?'L':'R',E=P.E,h=w.parent;if(!h)return;const gi=_ag.copy(_C).invert();
+  const f=h.getWorldPosition(_a1).sub(E.bones['J_Bip_'+s+'_LowerArm'].getWorldPosition(_a2)).applyQuaternion(gi).normalize();let m=1;
+  if(k==='arco'){m=T.MathUtils.smoothstep(Math.hypot(f.x,f.z)*(1-Math.max(0,-f.y)),.35,.8);if(m<=0){w.quaternion.copy(w.userData.q0);return}
+    _a3.copy(f);_a2.set(.12,1,0).addScaledVector(_a3,-_a2.dot(_a3)).normalize()}
+  else{const ad=Math.max(0,f.z);_a2.set(f.x*.25-.1,1,.1+ad*ad*.75).normalize();_a3.set(0,0,1).addScaledVector(_a2,-_a2.z).normalize()}
+  _am.makeBasis(f.crossVectors(_a2,_a3),_a2,_a3);_aq.setFromRotationMatrix(_am).premultiply(_C);h.getWorldQuaternion(_ah);_aq.premultiply(_ah.invert());
+  w.quaternion.copy(w.userData.q0).slerp(_aq,m)}
 const Z3=[0,0,0];
 function mixPose(a,b,k){const o={};for(const key of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[key]||Z3,y=b[key]||Z3;o[key]=[x[0]+(y[0]-x[0])*k,x[1]+(y[1]-x[1])*k,x[2]+(y[2]-x[2])*k]}return o}
 function addPose(a,b){const o=Object.assign({},a);for(const k in b){const x=o[k]||Z3,y=b[k];o[k]=[x[0]+y[0],x[1]+y[1],x[2]+y[2]]}return o}
@@ -1955,7 +1967,7 @@ function heroTick(P,t,dt){const st=STANCE[P.style]||{};
     else if(k.fx==='whirl'&&!k.fired){k.fired=1;heroFxEvent('whirl',P,ACT.color);k.fx=null}
     pose=addPose(pose,{s:idle.s,hd:[0,idle.hd[1]*.3,0]})}
   else pose=addPose(st,idle);
-  P.cur=pose;applyPose(P,pose)}
+  P.cur=pose;applyPose(P,pose);if(P.arma)armaPose(P)}
 
 // ---------- monstruos: cada uno ataca a su manera y sus habilidades dejan rastro ----------
 const S01=x=>Math.sin(Math.min(1,Math.max(0,x))*Math.PI);

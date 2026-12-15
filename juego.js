@@ -118,7 +118,7 @@ function charTick(e, t, dt) {
   if (Math.abs(e._lean) > .002 && !e.dead) pose = addPose(pose, { h: [0, 0, e._lean * .6], s: [0, 0, e._lean * .5], hd: [0, 0, -e._lean * .4] });
   if (e.show && e.cur) pose = mixPose(e.cur, pose, Math.min(1, dt * 9));   // en la vitrina nada salta de golpe
   if ((e.mv || 0) < .5 && !pose.fk) pasoLibre(e, pose, dt);
-  e.cur = pose; applyPose(P, pose); clothTick(P, t, dt);
+  e.cur = pose; applyPose(P, pose); if (P.arma) armaPose(P); clothTick(P, t, dt);
   if (P.face && P.face.morphTargetDictionary) { e.blink -= dt; const i = P.face.morphTargetDictionary.Fcl_EYE_Close ?? P.face.morphTargetDictionary.Blink; if (i !== undefined) P.face.morphTargetInfluences[i] = e.blink < .12 && e.blink > 0 || e.dead ? 1 : 0; if (e.blink < 0) e.blink = rnd(2, 5) }
 }
 
