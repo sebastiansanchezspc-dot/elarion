@@ -68,7 +68,7 @@ const JUGO = (() => {
       f.o.scale.setScalar(f.s * (1 - Math.pow(1 - k, 3))); f.o.material.opacity = 1 - k * k }
   }
   // cámara amortiguada con sacudida
-  const _cd = new T.Vector3(), _co = new T.Vector3(), _rc = new T.Raycaster();
+  const _cd = new T.Vector3(), _co = new T.Vector3(), _rc = new T.Raycaster(), _hits = [];
   function camara(me, dt) {
     const tgY = me.o.position.y + 1.35;
     if (!st.ct || Math.hypot(st.ct.x - me.x, st.ct.z - me.z) > 10) { st.ct = new T.Vector3(me.x, tgY, me.z); st.zm = G.zoom }
@@ -81,7 +81,11 @@ const JUGO = (() => {
     const pitch = Math.max(.3, Math.min(1.0, .66 + (st.zm - 1) * .42)), cx = st.ct.x + st.la.x, cz = st.ct.z + st.la.z; let D = 20 * st.zm;
     // choque de cámara: si una roca grande o una casa queda entre la cámara y el personaje, la cámara se acerca (nunca la atraviesa)
     const dir = _cd.set(Math.sin(G.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(G.yaw) * Math.cos(pitch));
-    if (G.camCol && G.camCol.length && (st.cf = (st.cf || 0) + 1) % 2 === 0) { _co.set(cx, st.ct.y + .6, cz); _rc.set(_co, dir); _rc.far = D; const h = _rc.intersectObjects(G.camCol, false)[0]; st.lim = h ? Math.max(3.4, h.distance - .6) : 1e9 }
+    if (!G.camCol || !G.camCol.length) st.lim = 1e9;
+    if (G.camCol && G.camCol.length && (st.cf = (st.cf || 0) - dt) <= 0) { st.cf = .12; _co.set(cx, st.ct.y + .6, cz); _rc.set(_co, dir); _rc.far = D; let lim = D;
+      for (const e of G.camCol) { const vx = e.c.x - _co.x, vy = e.c.y - _co.y, vz = e.c.z - _co.z, s = Math.max(0, Math.min(D, vx * dir.x + vy * dir.y + vz * dir.z)), a = vx - dir.x * s, b = vy - dir.y * s, c = vz - dir.z * s;
+        if (a * a + b * b + c * c > e.r * e.r) continue; _hits.length = 0; _rc.intersectObject(e.o, false, _hits); if (_hits.length && _hits[0].distance < lim) lim = _hits[0].distance }
+      st.lim = lim < D ? Math.max(3.4, lim - .6) : 1e9 }
     st.dl = Math.min(st.dl == null ? D : st.dl + dt * 6, st.lim || 1e9, D); if ((st.lim || 1e9) < st.dl) st.dl = st.lim; D = Math.min(D, st.dl);
     let py = st.ct.y + Math.sin(pitch) * D; const px = cx + dir.x * D, pz = cz + dir.z * D; if (G.W && G.W.H) py = Math.max(py, G.W.H(px, pz) + .7);
     cam.position.set(px, py, pz);

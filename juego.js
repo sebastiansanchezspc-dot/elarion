@@ -57,44 +57,29 @@ async function dressEnt(e, cls, o) {
 const OV = $i('ov');
 
 // Poses propias del juego: caminar/correr, sentarse a vender, caer.
-const SIT = { s: [.15, 0, 0], hd: [.15, 0, 0], ulL: [-1.5, -.5, .5], llL: [2.3, 0, 0], ulR: [-1.5, .5, -.5], llR: [2.3, 0, 0], uaL: [-.4, 0, .12], laL: [-1, 0, 0], uaR: [-.4, 0, -.12], laR: [-1, 0, 0], root: [0, -.36, 0] };
-const DEAD = { s: [.6, 0, 0], c: [.3, 0, 0], hd: [.5, 0, 0], ulL: [-1.6, 0, .2], llL: [2.4, 0, 0], ulR: [-1.6, 0, -.2], llR: [2.4, 0, 0], uaL: [-.1, 0, .25], uaR: [-.1, 0, -.25], root: [0, -.36, .05] };
-function walkPose(ph, style, run) {
-  const s = Math.sin(ph), c = Math.cos(ph), st0 = STANCE[style] || {}, a = run ? 1 : .6, w = {};
-  for (const k of ['uaR', 'laR', 'hR', 'uaL', 'laL', 'hL']) if (st0[k]) w[k] = st0[k].slice();
-  const sw = (k, v) => { const b = w[k] || [0, 0, 0]; w[k] = [b[0] + v[0], b[1] + v[1], b[2] + v[2]] };
-  // brazos sueltos que se doblan más al ir hacia adelante; cadera que rota y se ladea; pecho que contra-gira; cabeza que se mantiene estable
-  sw('uaL', [.55 * s * a, 0, .07 + .03 * Math.abs(s)]); sw('uaR', [-.55 * s * a, 0, -.07 - .03 * Math.abs(s)]); sw('laL', [-.3 - .35 * Math.max(0, -s) * a, 0, 0]); sw('laR', [-.3 - .35 * Math.max(0, s) * a, 0, 0]);
-  sw('hL', [.12 * s * a, 0, 0]); sw('hR', [-.12 * s * a, 0, 0]);
-  const b2 = Math.sin(ph * 2);   // dos veces por ciclo: el peso cae en cada pie
-  Object.assign(w, { h: [.03 * a, s * .16 * a, c * .05 * a], s: [.07 + .1 * a, -s * .13 * a, -c * .03 * a], c: [.04 + .03 * a + b2 * .02 * a, -s * .05 * a, 0], hd: [-.08 - .03 * a - b2 * .015 * a, s * .06 * a, c * .02 * a],
-    ulL: [-.68 * s * a, 0, .02], ulR: [.68 * s * a, 0, -.02], llL: [.18 + 1.15 * Math.max(0, c) * a, 0, 0], llR: [.18 + 1.15 * Math.max(0, -c) * a, 0, 0],
-    fL: [-.3 * Math.max(0, c) * a + .18 * Math.max(0, -s) * a, 0, 0], fR: [-.3 * Math.max(0, -c) * a + .18 * Math.max(0, s) * a, 0, 0], root: [c * .012 * a, -.035 + .06 * Math.abs(c) * a, 0] });
-  return w;
-}
-function play(e, seq, color, onHit) {
-  const st0 = STANCE[e.P.style] || {}; const ks = seq.map(([d, p, ez, f]) => ({ d, p: addPose(st0, p || {}), e: EZ[ez] || EZ.o, fx: f }));
-  ks.push({ d: .3, p: st0, e: EZ.io }); e.act = { ks, i: 0, t: 0, from: e.cur || st0, color, onHit, hit: false };
-}
+const SIT = { fk: [1, 0, 0], s: [.15, 0, 0], hd: [.15, 0, 0], ulL: [-1.5, -.5, .5], llL: [2.3, 0, 0], ulR: [-1.5, .5, -.5], llR: [2.3, 0, 0], uaL: [-.4, 0, .12], laL: [-1, 0, 0], uaR: [-.4, 0, -.12], laR: [-1, 0, 0], root: [0, -.36, 0] };
+const DEAD = { fk: [1, 0, 0], s: [.6, 0, 0], c: [.3, 0, 0], hd: [.5, 0, 0], ulL: [-1.6, 0, .2], llL: [2.4, 0, 0], ulR: [-1.6, 0, -.2], llR: [2.4, 0, 0], uaL: [-.1, 0, .25], uaR: [-.1, 0, -.25], root: [0, -.36, .05] };
+// caminar, correr, golpes y pies clavados: ver anima.js
 // Reposo vivo: respira con el pecho y los hombros, carga el peso en una pierna (la otra suelta, cadera ladeada),
 // mira alrededor con pausas y, en la pantalla del héroe, cambia de gesto cada tanto. Cada personaje con su propio ritmo.
 const _ns = (t, f) => Math.sin(t * f) * .6 + Math.sin(t * f * 2.31 + 1.7) * .28 + Math.sin(t * f * 4.07 + .4) * .12;
 // postura de vitrina (pantalla del héroe): erguido, relajado, peso en la pierna derecha y el arma baja
 const SHOW = { h: [0, .1, -.06], s: [-.03, -.05, .04], c: [-.04, -.03, .02], u: [-.02, 0, 0], hd: [.03, .08, -.04], shL: [0, 0, -.04], shR: [0, 0, .04],
   uaL: [.06, 0, .2], laL: [-.32, 0, 0], hL: [.1, 0, .1], uaR: [.02, 0, -.17], laR: [-.38, 0, 0], hR: [.15, 0, 0],
-  ulL: [-.14, -.08, .1], llL: [.3, 0, 0], fL: [-.14, 0, 0], ulR: [.04, 0, .04], llR: [.03, 0, 0], root: [-.02, -.022, 0] };
+  pL: [.05, 0, .09], rL: [0, .35, 0], pR: [-.01, 0, -.03], rR: [0, -.2, 0], root: [-.022, -.018, 0] };
 const SHOW_ST = { baculo: { uaR: [-.2, 0, -.14], laR: [-.6, 0, 0], hR: [0, 0, 0] }, arco: { uaL: [-.15, 0, .16], laL: [-.3, 0, 0] },
   pesada: { uaR: [-.25, .1, -.25], laR: [-.9, .2, 0] }, punos: { laL: [-.55, 0, 0], laR: [-.6, 0, 0] } };
 const GESTOS = [
   { d: 2.2, p: { hd: [.28, -.4, .05], n: [.1, -.15, 0], uaR: [-.35, .25, 0], laR: [-.55, 0, 0], hR: [-.2, 0, 0], c: [.04, -.12, 0] } },   // mira su arma
   { d: 1.8, p: { shL: [0, 0, .1], shR: [0, 0, -.1], u: [-.05, 0, 0], hd: [-.12, 0, 0], c: [-.05, 0, 0] } },                                 // respira hondo y estira
   { d: 2.4, p: { hd: [-.05, .55, .06], n: [0, .2, 0], c: [0, .15, 0], s: [0, .06, 0] } },                                                  // mira a lo lejos
-  { d: 1.6, p: { h: [0, 0, .12], root: [.05, 0, 0], ulL: [.12, .08, -.1], llL: [-.25, 0, 0], ulR: [-.12, 0, -.06], llR: [.28, 0, 0], fL: [.14, 0, 0], s: [0, 0, -.08] } } // cambia de pierna
+  { d: 1.6, p: { h: [0, 0, .1], root: [.045, 0, 0], s: [0, 0, -.07] } } // cambia de pierna
 ];
 function charTick(e, t, dt) {
   const P = e.P; if (!P) return; for (const f of e.ticks) f(t);
   const ph = e.ph ?? (e.ph = (e.x || 0) * .37 + (e.z || 0) * .21 + Math.random() * 6);
-  const st0 = e.show && !e.act ? addPose(SHOW, SHOW_ST[P.style] || {}) : (STANCE[P.style] || {});
+  const g0 = e.act || (e === G.me ? (e.inCombat > 0 || e.attacking && G.tgt && !G.tgt.dead) : e.fk && e.fk.hunt) ? 1 : 0; e.grd = e.grd == null ? g0 : e.grd + (g0 - e.grd) * Math.min(1, dt * (g0 ? 9 : 3));   // en guardia sólo cuando hay pelea
+  const st0 = e.show && !e.act ? addPose(SHOW, SHOW_ST[P.style] || {}) : mixPose(CALMA[P.style] || {}, STANCE[P.style] || {}, e.grd);
   const tb = t + ph, br = Math.sin(tb * 1.65), ins = br * .5 + .5;   // respiración (~3,8 s)
   const pw = _ns(tb, .23), peso = Math.sign(pw) * Math.pow(Math.min(1, Math.abs(pw) * 1.3), .55);   // se queda en un pie y pasa al otro
   const mira = _ns(tb + 9, .19), miraV = _ns(tb + 3, .13);
@@ -104,9 +89,10 @@ function charTick(e, t, dt) {
     shL: [0, 0, ins * .03], shR: [0, 0, -ins * .03], n: [miraV * .04, mira * .08, 0],
     hd: [miraV * .07 - br * .012, mira * .24, peso * .035 + _ns(tb + 7, .31) * .03],
     uaL: [ba * .035, 0, ins * .02 - peso * .02], uaR: [-ba * .035, 0, -ins * .02 - peso * .02], laL: [-ins * .03, 0, 0], laR: [-ins * .03, 0, 0],
-    hL: [_ns(tb + 2, .5) * .06, 0, 0], hR: [_ns(tb + 4, .5) * .06, 0, 0],
-    ulL: [-Math.max(0, -peso) * .06, 0, -peso * .02], ulR: [-Math.max(0, peso) * .06, 0, -peso * .02],
-    llL: [Math.max(0, -peso) * .15, 0, 0], llR: [Math.max(0, peso) * .15, 0, 0] };
+    hL: [_ns(tb + 2, .5) * .06, 0, 0], hR: [_ns(tb + 4, .5) * .06, 0, 0] };
+  // en guardia rebota sobre las piernas, listo para pegar (los pies no se mueven)
+  if (e.grd > .01 && !e.show) { const bt = tb * 5.2, y = (Math.cos(bt) * .5 - .5) * .026 * e.grd, q = e.grd; idle.root[1] += y; idle.root[2] = Math.sin(bt * .5) * .012 * q; idle.c[0] += Math.cos(bt - .5) * .02 * q;
+    idle.uaL[0] += Math.cos(bt - .9) * .045 * q; idle.uaR[0] += Math.cos(bt - 1.1) * .045 * q; idle.laL[0] += Math.cos(bt - 1.3) * .05 * q; idle.laR[0] += Math.cos(bt - 1.5) * .05 * q; idle.hd[1] *= 1 - .7 * q }
   // gesto ocasional en la vitrina del héroe
   if (e.show && !e.act && !e.mv) {
     if (e.gT == null) e.gT = t + 4 + Math.random() * 3;
@@ -118,17 +104,20 @@ function charTick(e, t, dt) {
   const giro = e._pf == null ? 0 : Math.atan2(Math.sin(e.face - e._pf), Math.cos(e.face - e._pf)) / Math.max(dt, 1e-3); e._pf = e.face;
   e._lean = (e._lean || 0) + (Math.max(-.22, Math.min(.22, -giro * .045 * (e.mv || 0))) - (e._lean || 0)) * Math.min(1, dt * 8);
   const kh = e.hitT != null ? Math.max(0, 1 - (G.t - e.hitT) / .32) : 0, golpe = kh > 0 ? { s: [-.12 * kh, 0, 0], c: [-.16 * kh, 0, .04 * kh], hd: [-.2 * kh, 0, 0], uaL: [-.15 * kh, 0, .12 * kh], uaR: [-.15 * kh, 0, -.12 * kh] } : null;
-  let pose;
-  if (e.act) {
-    const A = e.act, k = A.ks[A.i]; A.t += dt; const p = Math.min(1, A.t / k.d); pose = mixPose(A.from, k.p, k.e(p));
-    if (k.fx && !k.fired && (k.fx === 'charge' || k.fx === 'whirl' || p > .55)) { k.fired = 1; heroFxEvent(k.fx, P, A.color); if (k.fx !== 'charge' && !A.hit) { A.hit = true; A.onHit && A.onHit() } }
-    if (p >= 1) { A.from = k.p; A.t = 0; A.i++; if (A.i >= A.ks.length) { if (!A.hit && A.onHit) A.onHit(); e.act = null } }
-    pose = addPose(pose, { s: idle.s }); if (golpe) pose = addPose(pose, golpe);
-  } else if (e.dead) pose = mixPose(e.cur || st0, DEAD, Math.min(1, (e.deadT = (e.deadT || 0) + dt) * 3));
-  else if (e.sit) pose = addPose(SIT, { hd: idle.hd, c: idle.c });
-  else { pose = addPose(st0, idle); if (e.mv > .01) pose = mixPose(pose, walkPose(e.walkPh, P.style, e.run !== false), Math.min(1, e.mv)); if (golpe) pose = addPose(pose, golpe) }
+  // al arrancar se echa adelante y al frenar se va un poco hacia atrás
+  const ac = ((e.mv || 0) - (e._mv0 || 0)) / Math.max(dt, 1e-3); e._mv0 = e.mv || 0; e._inc = (e._inc || 0) + (Math.max(-.16, Math.min(.2, ac * .035)) - (e._inc || 0)) * Math.min(1, dt * 9);
+  let pose = null, modo = 'libre';
+  if (e.act) { const A = e.act; pose = golpeTick(e, dt); if (pose) { modo = A; if (golpe) pose = addPose(pose, golpe) } }
+  if (!pose) {
+    if (e.dead) { modo = 'caido'; const k = Math.min(1, (e.deadT = (e.deadT || 0) + dt) * 2.2); pose = mixPose(st0, DEAD, k * k) }
+    else if (e.sit) { modo = 'sentado'; pose = addPose(SIT, { hd: idle.hd, c: idle.c }) }
+    else { pose = addPose(st0, idle); if (e.mv > .01) pose = mixPose(pose, walkPose(e.walkPh, P.style, e.run !== false), Math.min(1, e.mv)); if (golpe) pose = addPose(pose, golpe); if (Math.abs(e._inc) > .003) pose = addPose(pose, { h: [e._inc * .5, 0, 0], s: [e._inc * .5, 0, 0], hd: [-e._inc * .5, 0, 0] }) }
+  }
+  // un golpe ya parte desde la pose que se veía; en lo demás se disuelve la diferencia
+  if (typeof modo === 'object') { e._modo = modo; e._dif = null } else pose = suaviza(e, modo, pose, dt, e.mvNow ? .16 : .24);
   if (Math.abs(e._lean) > .002 && !e.dead) pose = addPose(pose, { h: [0, 0, e._lean * .6], s: [0, 0, e._lean * .5], hd: [0, 0, -e._lean * .4] });
   if (e.show && e.cur) pose = mixPose(e.cur, pose, Math.min(1, dt * 9));   // en la vitrina nada salta de golpe
+  if ((e.mv || 0) < .5 && !pose.fk) pasoLibre(e, pose, dt);
   e.cur = pose; applyPose(P, pose); clothTick(P, t, dt);
   if (P.face && P.face.morphTargetDictionary) { e.blink -= dt; const i = P.face.morphTargetDictionary.Fcl_EYE_Close ?? P.face.morphTargetDictionary.Blink; if (i !== undefined) P.face.morphTargetInfluences[i] = e.blink < .12 && e.blink > 0 || e.dead ? 1 : 0; if (e.blink < 0) e.blink = rnd(2, 5) }
 }
@@ -148,7 +137,7 @@ function stepTo(e, tx, tz, dt, spd) {
   const dx = tx - e.x, dz = tz - e.z, d = Math.hypot(dx, dz); if (d < .2) { e.detour = null; return true }
   const s = Math.min(d, spd * dt); const [nx, nz] = collide(e.x + dx / d * s, e.z + dz / d * s, .45);
   const moved = Math.hypot(nx - e.x, nz - e.z); e.x = nx; e.z = nz; e.face = lerpA(e.face, Math.atan2(dx, dz), Math.min(1, dt * 12));
-  e.mvNow = true; e.walkPh += moved * TAU / 2.5;
+  e.mvNow = true; e.walkPh += moved * TAU / zancada(e.P, e.run !== false);
   if (moved < s * .3 && !e.detour) { e.stuck = (e.stuck || 0) + dt; if (e.stuck > .35) { e.stuck = 0; const sd = Math.random() < .5 ? 1 : -1; e.detour = { x: e.x + (-dz / d) * 5 * sd + dx / d * 1.5, z: e.z + (dx / d) * 5 * sd + dz / d * 1.5, t: .9 } } } else e.stuck = 0;
   return false;
 }
@@ -221,7 +210,7 @@ function dmgMob(m, pct, crit) {
 function basicAttack() {
   const me = G.me, t = G.tgt; if (!t || me.act) return; const s = stats(); me.acd = s.aspd; me.face = lerpA(me.face, Math.atan2(t.x - me.x, t.z - me.z), .6);
   me.elem = 'neutro'; const c = COMBO[me.P.style] || COMBO.espada; const hit = c[(me.combo = (me.combo || 0) + 1) % c.length];
-  play(me, hit, me.P.wcol, () => dmgMob(t, 100));
+  play(me, hit, me.P.wcol, () => dmgMob(t, 100), s.aspd * .92);
 }
 function useSkill(i) {
   const me = G.me, k = G.sks[i]; if (!k || me.dead) return;
@@ -247,6 +236,8 @@ function useSkill(i) {
     else if (t === 'invoca') { for (const m of G.mobs) if (!m.dead && dist(m, me) < 6) dmgMob(m, pct || 160) }
     else if (tg) { dmgMob(tg, t === 'control' || t === 'debuff' ? 90 : pct); if (t === 'control' && !tg.dead) tg.stun = G.t + 2 }
   });
+  if (t === 'carga' && tg) { const d = dist(me, tg), q = Math.max(0, d - 1.5) / (d || 1); me.act.ava = { x: (tg.x - me.x) * q, z: (tg.z - me.z) * q, t0: me.act.T[0], t1: me.act.T[1] + .06 } }
+  if (t === 'mov') me.act.ava = { x: -Math.sin(me.face) * 2, z: -Math.cos(me.face) * 2, t0: me.act.T[0], t1: me.act.T[2] };
   updHud();
 }
 function nearestMob(r, kind) {
@@ -480,14 +471,14 @@ const FRASES = ['¿Alguien para la Cripta? Busco party', 'vendo colmillos barato
   '¿dónde se cambia de clase?', 'el Brotín Dorado salió en la pradera!!', 'busco gremio activo', 'qué lindas esas alas doradas', 'Mara me rompió el refinado otra vez...'];
 async function spawnCity(id) {
   const list = []; for (const n of NPCS.filter(n => (n.map || 'lumen') === id)) { const e = newEnt('npc', n.n, n.x, n.z); Object.assign(e, { npc: n, face: n.face ?? Math.atan2(-n.x, -n.z) }); list.push([e, n.cls, Object.assign(DEF_O(), n.o || {})]) }
-  (FAKES[id] || []).forEach((f, i) => { const e = newEnt('fake', NOMBRES[(i * 5 + id.length) % NOMBRES.length], f.x, f.z); Object.assign(e, { fk: f, sit: !!f.sit, face: rnd(0, TAU), hx: f.x, hz: f.z, wT: rnd(0, 3), run: false }); list.push([e, f.cls, Object.assign(DEF_O(), f.o || {})]) });
+  (FAKES[id] || []).forEach((f, i) => { const e = newEnt('fake', NOMBRES[(i * 5 + id.length) % NOMBRES.length], f.x, f.z); Object.assign(e, { fk: f, sit: !!f.sit, face: rnd(0, TAU), hx: f.x, hz: f.z, wT: rnd(0, 3), run: !!f.hunt }); list.push([e, f.cls, Object.assign(DEF_O(), f.o || {})]) });
   for (const [e] of list) { root.add(e.o); placeEnt(e); G.ents.push(e) }
   for (const [e, cls, o] of list) { if (G.map !== id) return; await dressEnt(e, cls, o) }
 }
 function fakeTick(e, dt, t) {
   const f = e.fk; e.mvNow = false;
   if (f.walk || f.hunt) { e.wT -= dt; if (e.wT <= 0 && !e.act) { e.wT = rnd(4, 9); e.wp = { x: e.hx + rnd(-14, 14), z: e.hz + rnd(-14, 14) }; if (f.hunt && Math.random() < .5 && e.P) { e.wp = null; play(e, (COMBO[e.P.style] || COMBO.espada)[0], e.P.wcol) } }
-    if (e.wp && !e.act && stepTo(e, e.wp.x, e.wp.z, dt, f.hunt ? SPEED * .8 : 2.4)) e.wp = null }
+    if (e.wp && !e.act && stepTo(e, e.wp.x, e.wp.z, dt, f.hunt ? SPEED * .8 : 1.9)) e.wp = null }
   e.mv += ((e.mvNow ? 1 : 0) - e.mv) * Math.min(1, dt * 8);
 }
 
@@ -549,7 +540,12 @@ function changeMap(id, x, z) {
   G.camCol = []; const _ws = new T.Vector3(); G.W.g.updateMatrixWorld(true);
   G.W.g.traverse(n => { if (!n.isMesh || n.name === 'suelo') return; const ms = Array.isArray(n.material) ? n.material : [n.material];
     if (ms.some(m => !m || m.transparent || /follaje|hoja|agua|luz|tela/.test(m.name || ''))) return;
-    n.geometry.boundingSphere || n.geometry.computeBoundingSphere(); if (n.geometry.boundingSphere.radius * n.getWorldScale(_ws).x > 1.1) G.camCol.push(n) });
+    // una entrada por pieza con su esfera real: la cámara sólo revisa las que tiene al lado (antes recorría los triángulos de todo el mapa, ~50 ms por cuadro)
+    if (n.userData.far === -1) return; const g = n.geometry, at = g.attributes.position; if (!at) return;
+    const bs = at._bs || (at._bs = new T.Box3().setFromBufferAttribute(at).getBoundingSphere(new T.Sphere())), k = n.isInstancedMesh ? n.count : 1, M = new T.Matrix4();
+    for (let i = 0; i < k; i++) { if (n.isInstancedMesh) { n.getMatrixAt(i, M); M.premultiply(n.matrixWorld) } else M.copy(n.matrixWorld);
+      const r = bs.radius * M.getMaxScaleOnAxis(); if (r < 1.1) continue;
+      const o = new T.Mesh(g, n.material); o.matrixAutoUpdate = false; o.matrixWorld.copy(M); G.camCol.push({ o, c: bs.center.clone().applyMatrix4(M), r }) } });
   // los choques de cámara usan las piezas originales (ya con su matriz); después se funden para dibujar mucho menos
   try { fundirEstatico(G.W.g) } catch (e) { console.warn('fundirEstatico', e) }
   skyTex = canvasTex(4, 256, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, mp.cielo[0]); r.addColorStop(.75, mp.cielo[1]); r.addColorStop(1, mp.niebla[0]); g.fillStyle = r; g.fillRect(0, 0, w, h) }); skyTex.encoding = T.sRGBEncoding;
@@ -867,6 +863,8 @@ function updMe(dt) {
   // teclado (relativo a la cámara)
   const K = G.keys; let kx = (K.d ? 1 : 0) - (K.a ? 1 : 0), kz = (K.s ? 1 : 0) - (K.w ? 1 : 0); if (G.joy) { kx = G.joy.x; kz = G.joy.y } if (K.q) G.yaw += dt * 1.8; if (K.e) G.yaw -= dt * 1.8;
   if (kx || kz) { const c = Math.cos(G.yaw), s = Math.sin(G.yaw), wx = kx * c + kz * s, wz = -kx * s + kz * c; me.dest = { x: me.x + wx * 3, z: me.z + wz * 3 }; me.attacking = false; G.goal = null; if (G.qauto) setQAuto(false) }
+  // pasado el impacto, el golpe se puede cortar para caminar, encadenar el siguiente o lanzar una habilidad
+  if (me.act && golpeCorta(me.act) && (kx || kz || me.dest || me.queued != null || me.attacking && me.acd <= 0)) me.act = null;
   if (me.act) { me.mv += (0 - me.mv) * Math.min(1, dt * 10); return }
   if (me.queued != null) { const i = me.queued; me.queued = null; useSkill(i) }
   const t = G.tgt && !G.tgt.dead ? G.tgt : null;
@@ -903,7 +901,7 @@ function chatter(dt) {
 let last = performance.now(), tAll = 0, frame = 0;
 const _frus = new T.Frustum(), _frM = new T.Matrix4(), _frS = new T.Sphere();
 function loop(now) {
-  requestAnimationFrame(loop); const rdt = Math.min(.05, (now - last) / 1000); last = now; if (!G.started) return; const dt = typeof JUGO !== 'undefined' ? JUGO.escala(rdt) : rdt; tAll += dt; G.t = tAll; frame++;
+  requestAnimationFrame(loop); const rdt = Math.min(.12, (now - last) / 1000); last = now; if (!G.started) return; const dt = typeof JUGO !== 'undefined' ? JUGO.escala(rdt) : rdt; tAll += dt; G.t = tAll; frame++;
   const me = G.me, t = tAll;
   for (const f of G.wticks) f(t);
   updMe(dt); placeEnt(me); charTick(me, t, dt);
