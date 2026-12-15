@@ -323,8 +323,8 @@ body.heroe-on>*:not(#cv):not(#heroe):not(#toast):not(#lvup):not(script){visibili
   clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);background:linear-gradient(135deg,rgba(222,186,116,.1),rgba(222,186,116,.02));box-shadow:inset 0 0 0 1px rgba(222,186,116,.15)}
 .hx-ap:hover{background:linear-gradient(135deg,rgba(222,186,116,.2),rgba(222,186,116,.05))}
 .hx-ap b{font:700 12.5px/1.15 var(--f-num)}.hx-ap small{font:700 10.5px var(--f-num);letter-spacing:.8px;text-transform:uppercase;color:var(--mu)}
-.hx-ap.o-evento small,.hx-ap.o-mazmorra small,.hx-ap.o-logro small{color:var(--go)}
-.hx-ap.o-logro b,.hx-ap.o-mazmorra b{color:#ffe7a6}
+.hx-ap.o-evento small,.hx-ap.o-mazmorra small,.hx-ap.o-logro small,.hx-ap.o-clase small{color:var(--go)}
+.hx-ap.o-logro b,.hx-ap.o-clase b,.hx-ap.o-mazmorra b{color:#ffe7a6}
 .hx-ap[style*="--ac"] b{color:var(--ac)}
 .hx-ap.lk{opacity:.6}
 .hx-ap.on{box-shadow:inset 0 0 0 1px #6dff9c,inset 0 0 16px rgba(80,255,150,.15)}.hx-ap.on small{color:#6dff9c}
@@ -332,7 +332,7 @@ body.heroe-on>*:not(#cv):not(#heroe):not(#toast):not(#lvup):not(script){visibili
 .hx-apd{position:sticky;top:-12px;z-index:2;margin:0 0 10px;padding:12px;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);background:linear-gradient(160deg,#221c2c,#120f16);box-shadow:inset 0 0 0 1px rgba(222,186,116,.35)}
 .hx-apd>b{font:800 16px var(--f-num)}.hx-apd p{margin:6px 0 0;font-size:12.5px;line-height:1.4;color:#c4bcab}
 .hx-src{margin-left:8px;padding:2px 8px;font:800 9.5px var(--f-num);letter-spacing:1.5px;text-transform:uppercase;background:rgba(222,186,116,.15);color:#cfe6ff;vertical-align:2px;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
-.hx-src.s-logro,.hx-src.s-mazmorra,.hx-src.s-evento{background:rgba(255,215,122,.22);color:var(--go)}
+.hx-src.s-logro,.hx-src.s-clase,.hx-src.s-mazmorra,.hx-src.s-evento{background:rgba(255,215,122,.22);color:var(--go)}
 .hx-lock{margin:10px 0 0;font:700 12.5px var(--f-num);color:var(--go)}
 .hx-chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:12px;color:var(--mu)}
 

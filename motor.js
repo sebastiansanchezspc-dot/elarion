@@ -1698,7 +1698,8 @@ function anchor(E,bn){const b=E.bones[bn];if(!b)return null;const a=new T.Object
   const qb=b.getWorldQuaternion(new T.Quaternion()),qs=E.sc.getWorldQuaternion(new T.Quaternion());a.quaternion.copy(qb.invert().multiply(qs));
   const s=b.getWorldScale(new T.Vector3()),s0=E.sc.getWorldScale(new T.Vector3());a.scale.setScalar(s0.x/s.x);return a}
 // héroes de una pieza: armas a la medida de su cuerpo, y el escudo con los colores de su clase
-const HARM={escudo:.7,baculo:.84,arco:.84,R:.9,L:.9},HESC={guardian:'#541014'};
+const HARM={escudo:.7,baculo:.84,arco:.84,R:.9,L:.9},HESC={guardian:'#5c4128',clerigo:'#5c4128'};// el novato lleva escudo de madera y herrajes de hierro
+function armaNovata(w){w.traverse(n=>{if(!n.isMesh)return;const f=m=>{if(!(m.metalness>.5)||m.color.r<m.color.b*1.35)return m;const k=m.clone();k.onBeforeCompile=m.onBeforeCompile;k.customProgramCacheKey=m.customProgramCacheKey;k.userData.done=1;k.color=new T.Color('#8b8782').convertSRGBToLinear();k.roughness=.55;return k};n.material=Array.isArray(n.material)?n.material.map(f):f(n.material)})}
 function attachWeapon(E,ws,kind,P,id){const env=envMap(),w=ws.scene.clone();w.traverse(n=>{if(n.isMesh){n.castShadow=true;(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(!m.userData.done){m.envMap=env;m.envMapIntensity=1.5;if(m.emissive&&m.emissive.getHex())m.emissiveIntensity=2;if(typeof detalleTraje==='function')detalleTraje(m);m.needsUpdate=true;m.userData.done=1}})}});
   const side=kind==='L'||kind==='arco'||kind==='escudo'?'L':'R',bn=kind==='escudo'?'J_Bip_L_LowerArm':'J_Bip_'+side+'_Hand',hb=E.bones[bn];if(!hb)return;
   const hp=hb.getWorldPosition(new T.Vector3()),mid=E.bones['J_Bip_'+side+'_Middle1'],mp=mid?mid.getWorldPosition(new T.Vector3()):hp.clone();
@@ -1714,7 +1715,7 @@ function attachWeapon(E,ws,kind,P,id){const env=envMap(),w=ws.scene.clone();w.tr
   const sq=E.sc.getWorldQuaternion(new T.Quaternion());wq.premultiply(sq);
   const hq=hb.getWorldQuaternion(new T.Quaternion());w.quaternion.copy(hq.invert().multiply(wq));
   w.position.copy(hb.worldToLocal(p));w.scale.setScalar(E.sc.getWorldScale(new T.Vector3()).x/hb.getWorldScale(new T.Vector3()).x*(E.heroe&&HARM[kind]||1));
-  if(E.heroe&&kind==='escudo'&&HESC[id])w.traverse(n=>{if(!n.isMesh)return;const f=m=>{if(m.metalness>.5||m.color.b<m.color.r*1.4)return m;const k=m.clone();k.onBeforeCompile=m.onBeforeCompile;k.customProgramCacheKey=m.customProgramCacheKey;k.userData.done=1;k.color=new T.Color(HESC[id]).convertSRGBToLinear();return k};n.material=Array.isArray(n.material)?n.material.map(f):f(n.material)});hb.add(w);E.extra.push(w);if(kind==='arco'||kind==='baculo'){w.userData.kind=kind;w.userData.q0=w.quaternion.clone();P.arma=w}
+  if(E.heroe&&kind==='escudo'&&HESC[id])w.traverse(n=>{if(!n.isMesh)return;const f=m=>{if(m.metalness>.5||m.color.b<m.color.r*1.4)return m;const k=m.clone();k.onBeforeCompile=m.onBeforeCompile;k.customProgramCacheKey=m.customProgramCacheKey;k.userData.done=1;k.color=new T.Color(HESC[id]).convertSRGBToLinear();return k};n.material=Array.isArray(n.material)?n.material.map(f):f(n.material)});if(E.heroe&&CL[id])armaNovata(w);hb.add(w);E.extra.push(w);if(kind==='arco'||kind==='baculo'){w.userData.kind=kind;w.userData.q0=w.quaternion.clone();P.arma=w}
   if(kind==='R'||kind==='baculo')P.weapon=P.weapon||w}
 function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(),P={epic:true},sc=E.sc,rama=E.heroe&&typeof PIEZAS!=='undefined'&&PIEZAS[id],d=rama?Object.assign({},DES[id],{orbit:0,clock:0,runes:0,halo:0,pet:0}):DES[id]||{};if(E.heroe&&typeof ponPiel==='function')ponPiel(E,id);
   for(const x of E.extra)x.parent&&x.parent.remove(x);E.extra=[];if(!E.heroe)for(const k in E.bones)if(k.startsWith('Tela_'))delete E.bones[k];
@@ -1736,7 +1737,7 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
   P.ua={L:E.bones.J_Bip_L_UpperArm,R:E.bones.J_Bip_R_UpperArm};P.la={L:E.bones.J_Bip_L_LowerArm,R:E.bones.J_Bip_R_LowerArm};
   P.chest=E.bones.J_Bip_C_Chest;P.spine=E.bones.J_Bip_C_Spine;P.neck=E.bones.J_Bip_C_Neck;P.head=E.bones.J_Bip_C_Head;P.hips=E.bones.J_Bip_C_Hips;P.ul={L:E.bones.J_Bip_L_UpperLeg,R:E.bones.J_Bip_R_UpperLeg};
   P.body=E.body;P.sc=sc;P.E=E;P.g=g;P.style=styleOf(id);P.lift=AURA_LIFT[o.aura]||0;{const k=(JOBS[id]||{sk:[]}).sk.find(s=>s.e&&s.e!=='neutro');P.wcol=k&&ELEM_C[k.e]||'#cfe4ff'}clothInit(P);P.face=null;sc.traverse(n=>{if(n.isMesh&&n.morphTargetDictionary&&/Face/i.test(n.name))P.face=n});
-  sc.rotation.y=Math.PI;g.add(sc);g.scale.setScalar(HERO_S);g.userData.keep=1;g.updateMatrixWorld(true);
+  sc.rotation.y=Math.PI;g.add(sc);g.scale.setScalar(HERO_S*(!E.heroe?1:CL[id]?.95:ADV[id]&&ADV[id].hidden?1.05:1));/* el porte también crece con la clase */g.userData.keep=1;g.updateMatrixWorld(true);
   // accesorios de la tienda y de los trajes: mismas anclas que en VRM
   VB={head:anchor(E,'J_Bip_C_Head'),neck:anchor(E,'J_Bip_C_Neck'),upperChest:anchor(E,'J_Bip_C_UpperChest'),chest:anchor(E,'J_Bip_C_Chest'),hips:anchor(E,'J_Bip_C_Hips'),
     leftLowerArm:anchor(E,'J_Bip_L_LowerArm'),rightLowerArm:anchor(E,'J_Bip_R_LowerArm'),leftUpperArm:anchor(E,'J_Bip_L_UpperArm'),rightUpperArm:anchor(E,'J_Bip_R_UpperArm'),
@@ -1755,8 +1756,8 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
   if(d.pet){const w=buildWolf({c:d.pet,eye:'#ffffff',ghost:true,s:.5});w.position.set(.9,0,.35);w.rotation.y=-.5;fx.add(w);glow(w,d.pet,1.5,[0,.5,0],.35)}
   if(P.weapon&&o.ref>=7){const c=o.ref>=10?'#ff6a2a':o.ref>=9?'#ffd34a':'#bfe4ff';const tip=new T.Object3D();tip.position.set(0,.6,0);P.weapon.add(tip);const gw=glow(tip,c,o.ref>=10?.9:.6,[0,0,0],.8);
     ticks.push(t=>{gw.material.opacity=.55+Math.sin(t*5)*.25});if(o.ref>=9)emitter(tip,{n:o.ref>=10?18:8,color:c,size:o.ref>=10?.2:.1,area:.12,h:o.ref>=10?.7:.4,sp:1,sway:.04,y0:-.3})}
-  if(o.aura!=='none'){const a=grp(g);a.scale.setScalar(1/1.15*.85*SD_H);buildAura(a,o.aura)}
-  if(rama)vistePiezas(g,P,id,o);buildTrajes(g,o);linearize(g);window.EDBG={E,VB,VHK,g};
+  if(o.aura!=='none'&&!/^c_/.test(o.aura)){const a=grp(g);a.scale.setScalar(1/1.15*.85*SD_H);buildAura(a,o.aura)}
+  if(typeof vistePiezas==='function')vistePiezas(g,P,id,o);buildTrajes(g,o);linearize(g);window.EDBG={E,VB,VHK,g};
   return{g,P}}
 // Reposo vivo: respiración, peso de un pie al otro, cabeza que mira; el ataque usa el brazo del arma.
 // ================= Animación épica: poses en el marco del personaje (+x izquierda, +y arriba, +z frente) =================

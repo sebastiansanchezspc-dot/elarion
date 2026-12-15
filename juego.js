@@ -51,7 +51,7 @@ function newEnt(kind, name, x, z) {
   const tg = document.createElement('div'); tg.className = 'tag ' + (kind === 'npc' ? 'npc' : kind === 'mob' ? 'mob' : 'pl'); OV.appendChild(tg); e.tag = tg; return e;
 }
 async function dressEnt(e, cls, o) {
-  const tok = e.tok = (e.tok || 0) + 1; const r = await buildChar(cls, o); if (tok !== e.tok) return;
+  if (e !== G.me) o = conRegalo(cls, o, e.kind !== 'npc'); const tok = e.tok = (e.tok || 0) + 1; const r = await buildChar(cls, o); if (tok !== e.tok) return;
   if (e.P) e.o.remove(e.P.g); e.P = r.P; e.ticks = r.ticks; e.o.add(r.g); e.cls = cls; e.cur = null; e._sh = undefined;
 }
 const OV = $i('ov');
@@ -644,7 +644,7 @@ function talk(id) {
   }
   if (id === 'oren') {
     if (ADV[S.cls]) return dlg(n.n, 'Ya caminas la senda de <b>' + esc(ADV[S.cls].n) + '</b>. Entrena y vuelve cuando seas más fuerte.', []);
-    const opts = Object.entries(ADV).filter(([, a]) => a.base === S.cls).map(([k, a]) => ({ t: a.n, s: a.d, dis: S.L < 10, f: () => { S.cls = k; G.me.P && heroFxEvent('roar', G.me.P, a.col); dressMe(); hotbar(); const q2 = QUESTS[S.q]; if (q2 && q2.k === 'adv') S.qn = 1; log('[Mundo] ' + S.name + ' ahora es ' + a.n + '!', 'wd'); updQuest(); save(); closeDlg() } }));
+    const opts = Object.entries(ADV).filter(([, a]) => a.base === S.cls).map(([k, a]) => ({ t: a.n, s: a.d, dis: S.L < 10, f: () => { S.cls = k; hotbar(); const q2 = QUESTS[S.q]; if (q2 && q2.k === 'adv') S.qn = 1; log('[Mundo] ' + S.name + ' ahora es ' + a.n + '!', 'wd'); updQuest(); closeDlg(); ASCENSO.ceremonia(k) } }));
     return dlg(n.n, S.L < 10 ? 'Vuelve a nivel 10 y te mostraré tu camino. (Estás a nivel ' + S.L + '.)' : 'Has crecido. Elige la senda de tu clase:', opts);
   }
   if (id === 'lia') return vestidor();
@@ -659,8 +659,8 @@ function vestidor() {
   let h = `<p style="margin:0 0 6px;color:var(--mut)">Lo de la tienda es sólo apariencia (no brilla ni da poder). Auras, brillos y objetos de logro se ganan jugando. Cristales: <b>${S.cris}✦</b></p>
     <label style="display:flex;gap:6px;align-items:center;font-size:12px"><input type="checkbox" id="prueba" ${G.prueba ? 'checked' : ''}> Modo prueba (ver todo sin desbloquear)</label>`;
   h += '<div class="lbl">Traje completo</div><div class="chips">' + Object.entries(TRAJE_FULL).map(([k, it]) => chip('full', k, it)).join('') + '</div>';
-  for (const [cat, c] of Object.entries(TRAJES)) h += `<div class="lbl">${esc(c.n)}</div><div class="chips">` + Object.entries(c.items).map(([k, it]) => chip(cat, k, it)).join('') + '</div>';
-  h += '<div class="lbl">Aura (sólo por logros)</div><div class="chips">' + Object.entries(AURAS).map(([k, it]) => chip('aura', k, Object.assign({ src: 'logro' }, it))).join('') + '</div>';
+  for (const [cat, c] of Object.entries(TRAJES)) h += `<div class="lbl">${esc(c.n)}</div><div class="chips">` + Object.entries(c.items).filter(([k]) => veRegalo(k)).map(([k, it]) => chip(cat, k, it)).join('') + '</div>';
+  h += '<div class="lbl">Aura (sólo por logros)</div><div class="chips">' + Object.entries(AURAS).filter(([k]) => veRegalo(k)).map(([k, it]) => chip('aura', k, Object.assign({ src: 'logro' }, it))).join('') + '</div>';
   win('Vestidor de Lía', h, ev => {
     if (ev.target.id === 'prueba') { G.prueba = ev.target.checked; return vestidor() }
     const b = ev.target.closest('.chip'); if (!b) return; const cat = b.dataset.c, k = b.dataset.k;
@@ -679,7 +679,7 @@ function retratoMio() {
   me.o.updateMatrixWorld(true); const c0 = hb.getWorldPosition(new T.Vector3()), h = c0.y - me.o.position.y; let deUna = false; me.o.traverse(n => { if (n.isMesh && /^HEROE/.test((n.material || {}).name || '')) deUna = true });
   const fwd = ((c0.x - me.x) * Math.sin(me.face) + (c0.z - me.z) * Math.cos(me.face));   // el cuello se adelanta en la pose de calma
   const ocultas = []; const lomo = n => { for (const c of n.children) if (!c.isBone && c.visible) { const b = new T.Box3().setFromObject(c), s = b.getSize(new T.Vector3()); if (Math.max(s.x, s.y, s.z) > 1.1) { c.visible = false; ocultas.push(c) } } };
-  me.o.traverse(n => { if (n.isBone && /Chest|Spine/.test(n.name)) lomo(n) });
+  me.o.traverse(n => { if (n.isBone && /Chest|Spine/.test(n.name)) lomo(n); if (n.userData.aura && n.visible) { n.visible = false; ocultas.push(n) } });
   const p = snapPortrait(me, 'me', { H: 1, ty: h + (deUna ? .1 : .13), fr: h * (deUna ? .5 : .8), ang: .35, fwd }); ocultas.forEach(c => c.visible = true); return p;
 }
 function dressMe() { return dressEnt(G.me, S.cls, conAlas(Object.assign({}, S.o))).then(() => { $i('pcls').textContent = (ADV[S.cls] || CL[S.cls]).n; G.portWait = 20 }) }
@@ -927,7 +927,7 @@ function loop(now) {
   G.think -= dt; if (G.think <= 0) { G.think = .2; think() }
   _frus.setFromProjectionMatrix(_frM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   for (const e of G.ents) { if (e === me) continue; const de = dist(e, me), near = de < 70; _frS.center.set(e.x, e.o.position.y + 1.2, e.z); _frS.radius = 3.2;
-    e.o.visible = near && _frus.intersectsSphere(_frS) && !(e.kind === 'mob' && e.dead && e.deadT > (e.glb ? 2.2 : .7));
+    e.o.visible = near && !(G.cine && e !== G.me) && _frus.intersectsSphere(_frS) && !(e.kind === 'mob' && e.dead && e.deadT > (e.glb ? 2.2 : .7));
     // sombras sólo de quien está cerca (cada sombra es otro dibujo de todo el personaje)
     const sh = de < 26; if (e._sh !== sh && e.o.visible) { e._sh = sh; e.o.traverse(n => { if (n.isMesh) n.castShadow = sh }) }
     if (e.kind === 'mob') { if (near || e.dead) { mobTickAI(e, dt, t); if (!e.dead && near) { separar(e, dt); placeEnt(e) } } } else { if (e.kind === 'fake') fakeTick(e, dt, t); placeEnt(e); if (near) charTick(e, t, dt) } }
@@ -935,7 +935,7 @@ function loop(now) {
   if (mk && mk.userData.t > 0) { mk.userData.t -= dt * 1.4; mk.material.opacity = Math.max(0, mk.userData.t); mk.scale.setScalar(1 + (1 - mk.userData.t) * .6) }
   if (G.dlgNpc && G.dlgNpc !== 'x') { const n = G.ents.find(e => e.kind === 'npc' && e.name === G.dlgNpc.split(' · ')[0]); if (n && dist(n, me) > 7) closeDlg() }
   // cámara
-  if (typeof JUGO !== 'undefined') { JUGO.tick(dt, rdt); JUGO.camara(me, rdt) } else {
+  if (typeof JUGO !== 'undefined') { JUGO.tick(dt, rdt); if (G.cine) ASCENSO.camara(me, rdt); else JUGO.camara(me, rdt) } else {
   const tgY = me.o.position.y + 1.35, D = 20 * G.zoom, pitch = Math.max(.3, Math.min(1.0, .66 + (G.zoom - 1) * .42));
   cam.position.set(me.x + Math.sin(G.yaw) * Math.cos(pitch) * D, tgY + Math.sin(pitch) * D, me.z + Math.cos(G.yaw) * Math.cos(pitch) * D); cam.lookAt(me.x, tgY + 1.6, me.z) }
   avisosTick(dt); AMB_U.uT.value += dt; AMB_U.uP.value.set(me.x, me.o.position.y, me.z); cieloM && (cieloM.position.copy(cam.position), cieloM.rotation.y += dt * .0025); sun.position.set(me.x + 38, me.o.position.y + 31, me.z + 22); /* sol más bajo (≈35°): sombras largas */ PASTO_U.uP.value.set(me.x, me.o.position.y, me.z); sun.target.position.set(me.x, me.o.position.y, me.z);
@@ -960,7 +960,7 @@ function startScreen() {
     mats: {}, q: 0, qn: 0, o: DEF_O(), own: {}, save: 'lumen', map: 'lumen', seen: { lumen: 1 } }) };
 }
 async function begin(data) {
-  const vis0 = data.vis; S = data; S.own = S.own || {}; S.seen = S.seen || { lumen: 1 }; S.kills = S.kills || {}; $i('start').hidden = true;
+  const vis0 = data.vis; S = data; S.own = S.own || {}; S.seen = S.seen || { lumen: 1 }; S.kills = S.kills || {}; if (ADV[S.cls] && S.regalo !== S.cls) otorgaClase(S.cls); $i('start').hidden = true;
   const mp0 = MAPAS[S.map] || MAPAS.lumen; showLoad(mp0.n, mp0.lv ? 'Nivel ' + mp0.lv : 'Ciudad · zona segura'); const step = loadStep;
   step(.1, 'Cargando el cuerpo y los conjuntos…');
   const pre = [EPIC.cuerpo, heroeOf(S.cls, S.o) || EPIC.sets + setOf(S.cls, S.o) + '.glb', 'modelos/sets/paladin.glb', 'modelos/sets/berserker.glb', 'modelos/sets/clerigo.glb', 'modelos/sets/servicio.glb', 'modelos/sets/monje.glb', 'modelos/sets/kimono.glb', 'modelos/sets/guardian.glb'];

@@ -10,7 +10,7 @@ const HEROE = (() => {
   // a qué altura del cuerpo apunta la línea de luz de cada ranura (fracción del escenario)
   const ANC = { cabeza: .13, cuerpo: .33, manos: .5, pies: .8, arma: .5, espalda: .3, anillo: .55, colgante: .25,
     full: .38, cara: .17, boca: .22, cola: .6, mascota: .82, aura: .45 };
-  const SRC = { tienda: 'Tienda', evento: 'Evento', mazmorra: 'Mazmorra', logro: 'Logro' };
+  const SRC = { tienda: 'Tienda', evento: 'Evento', mazmorra: 'Mazmorra', logro: 'Logro', clase: 'Clase' };
   const CY = '#e6c27a';
   const st = { on: false, modo: 'eq', tab: 'attr', bf: 'eq', flt: null, sel: null, op: null, res: null, enc: null, busy: false, cat: 'full', prev: null, pw: null };
   let H = null;
@@ -19,9 +19,10 @@ const HEROE = (() => {
   const estilo = () => { try { return styleOf(S.cls) } catch (e) { return 'espada' } };
 
   // ---------------- apariencia (costume) ----------------
-  const items = c => c === 'full' ? TRAJE_FULL : c === 'aura' ? AURAS : TRAJES[c].items;
+  const pri = k => k === 'none' ? 0 : deClase(k) ? 1 : 2;   // lo de tu clase va primero
+  const items = c => Object.fromEntries(Object.entries(c === 'full' ? TRAJE_FULL : c === 'aura' ? AURAS : TRAJES[c].items).filter(([k]) => veRegalo(k)).sort(([a], [b]) => pri(a) - pri(b)));
   const actual = c => (c === 'full' ? S.o.traje : c === 'aura' ? S.o.aura : S.o['t_' + c]) || 'none';
-  const origen = (c, it) => c === 'aura' ? 'logro' : it.src || 'tienda';
+  const origen = (c, it) => c === 'aura' ? it.src || 'logro' : it.src || 'tienda';
   const tuyo = (c, k) => k === 'none' || !!S.own[c + ':' + k] || G.prueba;
   function poner(c, k) { if (c === 'full') S.o.traje = k; else if (c === 'aura') S.o.aura = k; else S.o['t_' + c] = k; dressMe(); save() }
 
@@ -133,11 +134,11 @@ const HEROE = (() => {
   }
   function pApariencia() {
     const c = st.cat, L = items(c), k0 = actual(c), pv = st.prev && st.prev.c === c ? st.prev.k : null;
-    let h = `<div class="hx-h">${CAT[c].n} <small>${c === 'aura' ? 'sólo por logros' : 'apariencia'}</small></div>
+    let h = `<div class="hx-h">${CAT[c].n} <small>${c === 'aura' ? 'se gana jugando' : 'apariencia'}</small></div>
       <p class="hx-p">Lo de la tienda es sólo apariencia: no brilla ni da poder. Auras y piezas con brillo se ganan jugando. Toca algo para probártelo.</p>
       ${detalleAp(c, L, k0, pv)}<div class="hx-aps">${Object.entries(L).map(([k, it]) => { const o = origen(c, it), mio = tuyo(c, k), on = k0 === k, pr = pv === k;
         return `<button class="hx-ap${on ? ' on' : ''}${pr ? ' pr' : ''}${mio ? '' : ' lk'} o-${k === 'none' ? 'none' : o}" data-a="ap" data-v="${k}" style="${it.c ? '--ac:' + it.c : ''}">
-          <b>${esc2(it.n)}</b><small>${k === 'none' ? 'Quitar' : on ? 'Puesto' : mio ? 'Tuyo' : o === 'tienda' ? '300 ✦' : '🔒 ' + SRC[o]}</small></button>` }).join('')}</div>`;
+          <b>${esc2(it.n)}</b><small>${k === 'none' ? 'Quitar' : on ? 'Puesto' : mio ? 'Tuyo' : o === 'tienda' ? '300 ✦' : '🔒 ' + (o === 'clase' ? ADV[deClase(k)].n : SRC[o])}</small></button>` }).join('')}</div>`;
     h += `<label class="hx-chk"><input type="checkbox" data-a="prueba" ${G.prueba ? 'checked' : ''}> Modo prueba (ver todo sin desbloquear)</label>`;
     return h;
   }
@@ -467,7 +468,7 @@ const HEROE = (() => {
     if (M) E3.hold.remove(M.g);
     r.g.traverse(n => { if (n.isMesh) { n.castShadow = false; n.frustumCulled = false; if (/^HEROE/.test(n.material.name || '')) n.material.color.setScalar(.5) } });   // las luces del escenario queman a los héroes de una pieza
     M = { g: r.g, s0: r.g.scale.x, ent: { P: r.P, ticks: r.ticks, x: 0, z: 0, mv: 0, walkPh: 0, blink: 2, face: 0, show: true } }; E3.hold.add(r.g);
-    r.g.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(r.g); if (isFinite(bb.max.y)) { E3.box.h = Math.min(3.2, Math.max(1.4, bb.max.y - Math.max(0, bb.min.y))) }
+    r.g.updateMatrixWorld(true); const au = r.g.children.filter(n => n.userData.aura); au.forEach(n => r.g.remove(n)); const bb = new T.Box3().setFromObject(r.g); au.forEach(n => r.g.add(n)); if (isFinite(bb.max.y)) { E3.box.h = Math.min(3.2, Math.max(1.4, bb.max.y - Math.max(0, bb.min.y))) }
     M.pop = 0;
   }
   const _c = new T.Color(), _c2 = new T.Color();
