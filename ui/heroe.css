@@ -566,3 +566,8 @@ body.heroe-on>*:not(#cv):not(#heroe):not(#toast):not(#lvup):not(script){visibili
 #heroe .hx-pow small{color:#fff}
 #heroe [class*="girar"],#heroe .hx-hint{color:#2a3a5a!important;text-shadow:none}
 #heroe .hx-pow b,#heroe .hx-pow strong{text-shadow:none!important;filter:drop-shadow(0 1px 2px rgba(10,20,40,.85)) drop-shadow(0 0 6px rgba(10,20,40,.45))}
+
+/* armas ocultas y avance de auras */
+#heroe .q4{--rt:#ff3b6b}#heroe .q4 .hx-hx::before,#heroe .hx-tile.q4::before{background:radial-gradient(90% 75% at 50% 112%,rgba(255,59,107,.95),transparent 74%),linear-gradient(180deg,#2c0a1a,#0d0409 60%,#5a0c28)!important;box-shadow:0 0 16px rgba(255,59,107,.8),inset 0 0 0 1px rgba(255,215,226,.6)!important}
+.hx-av{display:grid;gap:6px;margin:8px 0 4px}.hx-av div{position:relative;display:flex;justify-content:space-between;padding:0 0 7px;font-size:12px}.hx-av b{font:800 13px var(--f-num)}.hx-av i{position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:9px;background:linear-gradient(90deg,#f0c060 var(--p),rgba(255,255,255,.14) 0)}.hx-av .ok b{color:#9be37a}
+.hx-ap.o-oculta small,.hx-ap.o-oculta b{color:#ff9ab2}.hx-src.s-oculta{background:rgba(255,59,107,.3);color:#ffd7e2}.hx-ap.o-pronto{opacity:.55}

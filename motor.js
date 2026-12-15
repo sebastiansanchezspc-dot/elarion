@@ -1715,7 +1715,7 @@ function attachWeapon(E,ws,kind,P,id){const env=envMap(),w=ws.scene.clone();w.tr
   const sq=E.sc.getWorldQuaternion(new T.Quaternion());wq.premultiply(sq);
   const hq=hb.getWorldQuaternion(new T.Quaternion());w.quaternion.copy(hq.invert().multiply(wq));
   w.position.copy(hb.worldToLocal(p));w.scale.setScalar(E.sc.getWorldScale(new T.Vector3()).x/hb.getWorldScale(new T.Vector3()).x*(E.heroe&&HARM[kind]||1));
-  if(E.heroe&&kind==='escudo'&&HESC[id])w.traverse(n=>{if(!n.isMesh)return;const f=m=>{if(m.metalness>.5||m.color.b<m.color.r*1.4)return m;const k=m.clone();k.onBeforeCompile=m.onBeforeCompile;k.customProgramCacheKey=m.customProgramCacheKey;k.userData.done=1;k.color=new T.Color(HESC[id]).convertSRGBToLinear();return k};n.material=Array.isArray(n.material)?n.material.map(f):f(n.material)});if(E.heroe&&CL[id])armaNovata(w);hb.add(w);E.extra.push(w);if(kind==='arco'||kind==='baculo'){w.userData.kind=kind;w.userData.q0=w.quaternion.clone();P.arma=w}
+  if(E.heroe&&kind==='escudo'&&HESC[id]&&!w.userData.oc)w.traverse(n=>{if(!n.isMesh)return;const f=m=>{if(m.metalness>.5||m.color.b<m.color.r*1.4)return m;const k=m.clone();k.onBeforeCompile=m.onBeforeCompile;k.customProgramCacheKey=m.customProgramCacheKey;k.userData.done=1;k.color=new T.Color(HESC[id]).convertSRGBToLinear();return k};n.material=Array.isArray(n.material)?n.material.map(f):f(n.material)});if(E.heroe&&CL[id]&&!w.userData.oc)armaNovata(w);hb.add(w);E.extra.push(w);if(kind==='arco'||kind==='baculo'){w.userData.kind=kind;w.userData.q0=w.quaternion.clone();P.arma=w}
   if(kind==='R'||kind==='baculo')P.weapon=P.weapon||w}
 function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(),P={epic:true},sc=E.sc,rama=E.heroe&&typeof PIEZAS!=='undefined'&&PIEZAS[id],d=rama?Object.assign({},DES[id],{orbit:0,clock:0,runes:0,halo:0,pet:0}):DES[id]||{};if(E.heroe&&typeof ponPiel==='function')ponPiel(E,id);
   for(const x of E.extra)x.parent&&x.parent.remove(x);E.extra=[];if(!E.heroe)for(const k in E.bones)if(k.startsWith('Tela_'))delete E.bones[k];
@@ -1733,7 +1733,7 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
   tintSet(ms,SET_FULL.includes(sid)||sid===id?'':id);
   if(helmGl)for(const m of dressSet(E,helmGl,E.heroe?.74:0)){m.userData.set=1;E.extra.push(m)}
   sc.updateMatrixWorld(true);
-  (wgl||[]).forEach(([ws,kind])=>ws&&attachWeapon(E,ws,kind,P,id));
+  (typeof armasOcultas==='function'&&armasOcultas(id,o)||wgl||[]).forEach(([ws,kind])=>ws&&attachWeapon(E,ws,kind,P,id));
   P.ua={L:E.bones.J_Bip_L_UpperArm,R:E.bones.J_Bip_R_UpperArm};P.la={L:E.bones.J_Bip_L_LowerArm,R:E.bones.J_Bip_R_LowerArm};
   P.chest=E.bones.J_Bip_C_Chest;P.spine=E.bones.J_Bip_C_Spine;P.neck=E.bones.J_Bip_C_Neck;P.head=E.bones.J_Bip_C_Head;P.hips=E.bones.J_Bip_C_Hips;P.ul={L:E.bones.J_Bip_L_UpperLeg,R:E.bones.J_Bip_R_UpperLeg};
   P.body=E.body;P.sc=sc;P.E=E;P.g=g;P.style=styleOf(id);P.lift=AURA_LIFT[o.aura]||0;{const k=(JOBS[id]||{sk:[]}).sk.find(s=>s.e&&s.e!=='neutro');P.wcol=k&&ELEM_C[k.e]||'#cfe4ff'}clothInit(P);P.face=null;sc.traverse(n=>{if(n.isMesh&&n.morphTargetDictionary&&/Face/i.test(n.name))P.face=n});
@@ -1754,9 +1754,8 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
   if(d.smoke)emitter(fx,{n:16,color:d.smoke,size:.25,area:.4,h:1.9,sp:.4,sway:.08});
   if(d.halo&&o.t_cabeza==='none'){const h=OB('head',[0,.36*VHK,-.03]);add(h,tor(.11,.01),B(d.halo),[0,0,0],[Math.PI/2-.2,0,0],[1,1,1],0);glow(h,d.halo,.45,[0,0,0],.5);ticks.push(t=>{h.position.y=Math.sin(t*2)*.012})}
   if(d.pet){const w=buildWolf({c:d.pet,eye:'#ffffff',ghost:true,s:.5});w.position.set(.9,0,.35);w.rotation.y=-.5;fx.add(w);glow(w,d.pet,1.5,[0,.5,0],.35)}
-  if(P.weapon&&o.ref>=7){const c=o.ref>=10?'#ff6a2a':o.ref>=9?'#ffd34a':'#bfe4ff';const tip=new T.Object3D();tip.position.set(0,.6,0);P.weapon.add(tip);const gw=glow(tip,c,o.ref>=10?.9:.6,[0,0,0],.8);
-    ticks.push(t=>{gw.material.opacity=.55+Math.sin(t*5)*.25});if(o.ref>=9)emitter(tip,{n:o.ref>=10?18:8,color:c,size:o.ref>=10?.2:.1,area:.12,h:o.ref>=10?.7:.4,sp:1,sway:.04,y0:-.3})}
-  if(o.aura!=='none'&&!/^c_/.test(o.aura)){const a=grp(g);a.scale.setScalar(1/1.15*.85*SD_H);buildAura(a,o.aura)}
+  if(typeof vistArma==='function')vistArma(E,P,g,o,id);
+  if(o.aura!=='none'&&!/^c_/.test(o.aura)&&!(typeof AURA_HAZ!=='undefined'&&AURA_HAZ[o.aura])){const a=grp(g);a.scale.setScalar(1/1.15*.85*SD_H);buildAura(a,o.aura)}
   if(typeof vistePiezas==='function')vistePiezas(g,P,id,o);buildTrajes(g,o);linearize(g);window.EDBG={E,VB,VHK,g};
   return{g,P}}
 // Reposo vivo: respiración, peso de un pie al otro, cabeza que mira; el ataque usa el brazo del arma.

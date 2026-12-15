@@ -43,7 +43,7 @@ float H(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1.,0.)),f.x),mix(H(i+vec2(0.,1.)),H(i+vec2(1.,1.)),f.x),f.y);}
 void main(){float v=vU.y,x=(vU.x-.5)*2.,k=0.,m=0.;
  if(modo<.5){float n=N(vec2(x*3.2,v*2.6-t*1.5))*.6+N(vec2(x*7.5,v*5.-t*2.5))*.4;float xx=x+(n-.5)*.55*v;float an=mix(.86,.12,pow(v,1.35));float d=abs(xx)/an;
-  float e=1.-smoothstep(.35,1.,d);k=e*smoothstep(v*1.02-.28,v*1.02+.22,n+.12)*smoothstep(0.,.2,v-.22*x*x)*(1.-smoothstep(.72,1.,v));m=smoothstep(.25,1.,n*e*1.7);}
+  float e=1.-smoothstep(.18,1.,d);k=e*smoothstep(v*1.02-.28,v*1.02+.22,n+.12)*smoothstep(0.,.2,v-.22*x*x)*(1.-smoothstep(.72,1.,v));m=smoothstep(.25,1.,n*e*1.7);}
  else if(modo<1.5){float y=x/(.55+.45*v);float r=N(vec2(y*7.,t*.35))*.6+N(vec2(y*17.+3.,t*.55))*.4;k=smoothstep(.34,.8,r)*pow(1.-v,1.25)*(1.-smoothstep(.45,1.,abs(y)))*smoothstep(0.,.12,v-.14*y*y);m=smoothstep(.45,.9,r);}
  else{float u=vU.x,s=fract(u*2.+v*1.15-t*.6),q=fract(u*3.+v*.8-t*.42+.4);k=(pow(s,7.)*1.1*smoothstep(1.,.96,s)+pow(q,11.)*.8*smoothstep(1.,.96,q))*sin(3.1416*v);m=s;float f=1.-abs(dot(normalize(vN),normalize(vV)));k*=mix(.45,1.,smoothstep(.1,.75,f));}
  gl_FragColor=vec4(mix(a,b,clamp(m,0.,1.)),clamp(k*op,0.,1.));}` };
@@ -106,8 +106,9 @@ body.asc #me,body.asc #tgt,body.asc #mapbox,body.asc #menu,body.asc #quest,body.
 #asc.ver .r{opacity:1;transform:none}#asc.ver .r:nth-child(1){transition-delay:.45s}#asc.ver .r:nth-child(2){transition-delay:.65s}#asc.ver .r:nth-child(3){transition-delay:.85s}
 #asc .r .i3{position:relative;flex:0 0 42px;width:42px;height:42px}#asc .r small{display:block;font:700 10px/1.2 var(--f-num);letter-spacing:1.3px;text-transform:uppercase;color:#f0d08a}#asc .r b{font:700 16px/1.2 var(--f-num)}#asc .r p{margin:1px 0 0;font-size:12px;line-height:1.25;color:#cfc6dd}
 #asc .n{margin:9px 0 0;font-size:11.5px;color:#b9afc9}#asc button{margin-top:11px;min-height:44px;padding:0 34px;border-radius:10px;border:1px solid #ffe7a8;background:linear-gradient(#ffe08a,#d99a2e);color:#2a1604;font:800 16px/1 var(--f-num);cursor:pointer}
+#asc.oculta{background:linear-gradient(90deg,rgba(4,2,8,.35) 0,rgba(4,2,8,.1) 35%,rgba(6,3,12,.86) 68%,rgba(6,3,12,.95))}#asc.oculta h2{font-size:clamp(34px,6vw,68px);letter-spacing:1px;background:linear-gradient(#fff,var(--c) 85%);-webkit-background-clip:text;background-clip:text}#asc.oculta .k{color:var(--c);filter:brightness(1.5)}#asc.gol .fl{animation:ascgol .4s ease-out}@keyframes ascgol{0%{opacity:.75}100%{opacity:0}}
 @media(max-height:430px){#asc .l{margin-bottom:7px;font-size:12.5px}#asc .g{gap:5px}#asc .r{padding:4px 10px 4px 6px}#asc .r .i3{flex-basis:32px;width:32px;height:32px}#asc .r p{font-size:11px}#asc .r b{font-size:14px}#asc .n{display:none}#asc button{margin-top:8px}}
-@media(prefers-reduced-motion:reduce){#asc.boom .fl{animation:none}}`; document.head.appendChild(css);
+@media(prefers-reduced-motion:reduce){#asc.boom .fl,#asc.gol .fl{animation:none}}`; document.head.appendChild(css);
   function camara(me, dt) { const c = cur; if (!c) return; c.t += dt; const k = Math.min(1, dt * 2.6); c.d += (c.D - c.d) * k; c.h += (c.H - c.h) * k; const a = c.a + Math.sin(c.t * .35) * .1, y = me.o.position.y, lado = innerWidth > innerHeight ? .3 : 0, cx = Math.cos(a), cz = -Math.sin(a);
     cam.position.set(me.x + Math.sin(a) * c.d, y + c.h, me.z + Math.cos(a) * c.d); cam.lookAt(me.x + cx * c.d * lado, y + 1.42, me.z + cz * c.d * lado) }
   // busca un lado despejado (sin fuente, casas ni árboles entre la cámara y el personaje) y lo gira hacia ahí
@@ -116,14 +117,18 @@ body.asc #me,body.asc #tgt,body.asc #mapbox,body.asc #menu,body.asc #quest,body.
     for (let i = 0; i < 12; i++) { const a = me.face + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6; let v = 9; for (const [q, h, s] of [[0, .35, 0], [-.38, .5, .03], [.38, .5, .03]]) { o.set(me.x, y + h, me.z); d.set(Math.sin(a + q), s, Math.cos(a + q)).normalize(); RC.set(o, d); RC.near = .7; RC.far = D + 1.5; for (const L of Ls) { let c = null; try { c = RC.intersectObject(L, false)[0] } catch (e) { } if (c) v = Math.min(v, c.distance) } } if (v > bv + .01) { bv = v; best = a } if (v === 9) break }
     return best }
   function cierra() { if (!H) return; const h = H; H = null; h.classList.remove('on'); setTimeout(() => h.remove(), 500); document.body.classList.remove('asc'); G.cine = false; cur = null; G.portWait = 20; updHud(true); save() }
-  async function ceremonia(k) { const me = G.me, a = ADV[k], R_ = REGALOS[k], c = R_[2][1], ic = (f, q) => FORJA.ico(f, q, true); if (H) cierra();
-    otorgaClase(k); save(); me.dest = null; me.attacking = false; G.tgt = null; G.goal = null; if (G.auto) toggleAuto(false); if (G.qauto) setQAuto(false);
-    const D = a.hidden ? 6.4 : 5.4, lado = ladoLibre(me, D); me.face = lado; cur = { t: 0, a: lado, d: D + 3, h: 3.6, D, H: 1.9 }; G.cine = true; document.body.classList.add('asc');
-    const h = H = document.createElement('div'); h.id = 'asc'; h.style.setProperty('--c', c); h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', 'Cambio de clase');
-    h.innerHTML = `<div class="fl"></div><div class="tx"><div class="k">${a.hidden ? 'Clase oculta despertada' : 'Cambio de clase'}</div><h2>${esc(a.n)}</h2><p class="l">${LEMA[k]}.</p><div class="g">${[['Tocado', 'yelmo', R_[0][0], R_[0][1]], ['Espalda', 'capa', R_[1][0], R_[1][1]], ['Aura', 'halo', R_[2][0], R_[2][2]]].map(r => `<div class="r">${ic(r[1], c)}<div><small>${r[0]} · regalo</small><b>${esc(r[2])}</b><p>${esc(r[3])}</p></div></div>`).join('')}</div><p class="n">Ya los llevas puestos. Puedes cambiarlos en Equipo · Apariencia.</p><button>¡Adelante!</button></div>`;
+  function ceremonia(k) { const a = ADV[k], R_ = REGALOS[k]; otorgaClase(k); save();
+    return escena({ c: R_[2][1], k: a.hidden ? 'Clase oculta despertada' : 'Cambio de clase', h2: a.n, l: LEMA[k], D: a.hidden ? 6.4 : 5.4, nota: 'Ya los llevas puestos. Puedes cambiarlos en Equipo · Apariencia.', filas: [['Tocado · regalo', 'yelmo', R_[0][0], R_[0][1]], ['Espalda · regalo', 'capa', R_[1][0], R_[1][1]], ['Aura · regalo', 'halo', R_[2][0], R_[2][2]]] }) }
+  // escena de premio: o = { c color, k rótulo, h2 título, l lema, filas [[tipo, icono, nombre, texto]], nota, D distancia, golpes de martillo antes de la luz }
+  async function escena(o) { const me = G.me, c = o.c, D = o.D || 5.6; if (H) cierra();
+    me.dest = null; me.attacking = false; G.tgt = null; G.goal = null; if (G.auto) toggleAuto(false); if (G.qauto) setQAuto(false);
+    const lado = ladoLibre(me, D); me.face = lado; cur = { t: 0, a: lado, d: D + 3, h: 3.6, D, H: 1.9 }; G.cine = true; document.body.classList.add('asc');
+    const h = H = document.createElement('div'); h.id = 'asc'; h.style.setProperty('--c', c); h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', o.k); if (o.golpes) h.className = 'oculta';
+    h.innerHTML = `<div class="fl"></div><div class="tx"><div class="k">${esc(o.k)}</div><h2>${esc(o.h2)}</h2><p class="l">${esc(o.l)}.</p><div class="g">${o.filas.map(r => `<div class="r">${FORJA.ico(r[1], c, true)}<div><small>${esc(r[0])}</small><b>${esc(r[2])}</b><p>${esc(r[3])}</p></div></div>`).join('')}</div><p class="n">${esc(o.nota)}</p><button>¡Adelante!</button></div>`;
     document.body.appendChild(h); h.querySelector('button').onclick = cierra; await esp(30); h.classList.add('on');
+    for (let i = 0; i < (o.golpes || 0); i++) { await esp(430); if (H !== h) return dressMe(); h.classList.remove('gol'); void h.offsetWidth; h.classList.add('gol'); if (me.P) { fxRing(me.P.g, c, { r: 1.2 + i * .8, d: .5, w: .25 }); fxBurst(me.P.g, i % 2 ? '#ffffff' : c, { pos: [0, .9, .3], n: 14 + i * 8, sp: 3 + i, size: .04 }) } }
     const luzG = new T.Group(); luzG.position.copy(me.o.position); luzG.scale.setScalar(1.75); const keep = ticks; ticks = []; velo(luzG, RAYO, c, '#ffffff', { h: 4.5, r: .5, r1: .95, op: 1.1 }); velo(luzG, LLAMA, c, '#ffffff', { h: 2.2, r: .6, r1: .8 }); aro(luzG, c, 2.6, 1, .8); const tk = ticks; ticks = keep;
     fx(root, luzG, 3.2, (u, o) => { const t = performance.now() / 1000; tk.forEach(f => f(t)); const s = Math.sin(Math.min(1, u) * Math.PI); o.scale.set(1.75 * (.5 + .5 * s), 1.75 * s + .001, 1.75 * (.5 + .5 * s)) });
     me.P && heroFxEvent('roar', me.P, c); await esp(1250); if (H !== h) return dressMe(); h.classList.add('boom'); await esp(200); await dressMe(); me.P && heroFxEvent('roar', me.P, c); await esp(650); h.classList.add('ver') }
-  return { ceremonia, camara, cierra };
+  return { ceremonia, escena, camara, cierra };
 })();

@@ -10,7 +10,7 @@ const HEROE = (() => {
   // a qué altura del cuerpo apunta la línea de luz de cada ranura (fracción del escenario)
   const ANC = { cabeza: .13, cuerpo: .33, manos: .5, pies: .8, arma: .5, espalda: .3, anillo: .55, colgante: .25,
     full: .38, cara: .17, boca: .22, cola: .6, mascota: .82, aura: .45 };
-  const SRC = { tienda: 'Tienda', evento: 'Evento', mazmorra: 'Mazmorra', logro: 'Logro', clase: 'Clase' };
+  const SRC = { tienda: 'Tienda', evento: 'Evento', mazmorra: 'Mazmorra', logro: 'Logro', clase: 'Clase', oculta: 'Arma oculta', pronto: 'Próximamente' };
   const CY = '#e6c27a';
   const st = { on: false, modo: 'eq', tab: 'attr', bf: 'eq', flt: null, sel: null, op: null, res: null, enc: null, busy: false, cat: 'full', prev: null, pw: null };
   let H = null;
@@ -19,7 +19,7 @@ const HEROE = (() => {
   const estilo = () => { try { return styleOf(S.cls) } catch (e) { return 'espada' } };
 
   // ---------------- apariencia (costume) ----------------
-  const pri = k => k === 'none' ? 0 : deClase(k) ? 1 : 2;   // lo de tu clase va primero
+  const pri = k => k === 'none' ? 0 : deClase(k) ? 1 : !AURAS[k] ? 3 : S.own['aura:' + k] ? 1.5 : AURAS[k].src === 'pronto' ? 4 : AURAS[k].src === 'oculta' ? 2 : 3;   // lo de tu clase va primero
   const items = c => Object.fromEntries(Object.entries(c === 'full' ? TRAJE_FULL : c === 'aura' ? AURAS : TRAJES[c].items).filter(([k]) => veRegalo(k)).sort(([a], [b]) => pri(a) - pri(b)));
   const actual = c => (c === 'full' ? S.o.traje : c === 'aura' ? S.o.aura : S.o['t_' + c]) || 'none';
   const origen = (c, it) => c === 'aura' ? it.src || 'logro' : it.src || 'tienda';
@@ -41,7 +41,7 @@ const HEROE = (() => {
     return `<div class="hx-fi" style="--rc:${R0.c};--tc:${E.c}">
       <div class="hx-fhd">${hexIc(it, 'big')}<div><b class="hx-fn">${esc2(F.nombre(it))}${it.r ? ` <em class="${rfc(it.r)}">+${it.r}</em>` : ''}</b>
         <div class="hx-tags"><span class="r">${R0.n}</span><span>${F.SLOT_N[it.s]}</span><span class="t">${F.ROM[it.t]} · ${E.n}</span>${it.shop ? '<span>Tienda</span>' : ''}</div>${pista(it.r)}</div></div>
-      <div class="hx-h">Atributos</div><div class="hx-fst">${F.filas(it, cmp)}</div>
+      ${it.x ? `<div class="hx-poder" style="--c:${OCULTAS[it.x].c}"><b>${OCULTAS[it.x].ef}</b><p>${OCULTAS[it.x].d}</p><small>Crece contigo y cambia de forma con tu clase.</small></div>` : ''}<div class="hx-h">Atributos</div><div class="hx-fst">${F.filas(it, cmp)}</div>
       ${it.a.length ? `<div class="hx-h">Bonos de rareza</div><div class="hx-af">${it.a.map(([k, v]) => `<span>${F.NOMK(k)} <b>${F.fmtK(k, v)}</b></span>`).join('')}</div>` : ''}
       <div class="hx-h">Encantamientos <small>${F.ranuras(it)} ranura${F.ranuras(it) > 1 ? 's' : ''}</small></div>
       <div class="hx-sock">${Array.from({ length: F.ranuras(it) }, (_, i) => { const e = it.e[i];
@@ -147,8 +147,9 @@ const HEROE = (() => {
     if (it && sk !== 'none') {
       const o = origen(c, it), mio = tuyo(c, sk);
       h += `<div class="hx-apd"><b>${esc2(it.n)}</b><span class="hx-src s-${o}">${SRC[o]}</span><p>${esc2(it.d || '')}</p>`;
+      const av = c === 'aura' && !mio && typeof HAZ !== 'undefined' && HAZ.avance(sk); if (av) h += `<div class="hx-av">${av.map(([n, a, b]) => `<div class="${a >= b ? 'ok' : ''}"><span>${n}</span><b>${a}/${b}</b><i style="--p:${a / b * 100}%"></i></div>`).join('')}</div>`;
       if (pv) h += mio ? `<button class="hx-btn big" data-a="aput">Ponérmelo</button>` : o === 'tienda'
-        ? `<button class="hx-btn big${S.cris >= 300 ? '' : ' dis'}" data-a="abuy">Comprar por 300 ✦ <small>(tienes ${S.cris})</small></button>` : `<p class="hx-lock">🔒 Se gana jugando. Te lo estás probando.</p>`;
+        ? `<button class="hx-btn big${S.cris >= 300 ? '' : ' dis'}" data-a="abuy">Comprar por 300 ✦ <small>(tienes ${S.cris})</small></button>` : `<p class="hx-lock">${o === 'pronto' ? 'Todavía no se puede ganar: llegará con una próxima actualización.' : '🔒 Se gana jugando.'} Te la estás probando.</p>`;
       h += '</div>';
     }
     return h;

@@ -26,7 +26,7 @@ const FORJA = (() => {
   };
   const ARMA = { espada: 'Espada', pesada: 'Hacha de Guerra', dagas: 'Dagas', arco: 'Arco', baculo: 'Báculo', escudo: 'Maza y Escudo', punos: 'Nudillos' };
   const ARMA_I = { espada: 'espada', pesada: 'hacha', dagas: 'daga', arco: 'arco', baculo: 'baculo', escudo: 'martillo', punos: 'nudillos' };
-  const RAR_M = [1, 1.15, 1.32, 1.55];
+  const RAR_M = [1, 1.15, 1.32, 1.55, 1.95];
   const RAR_ODDS = [.70, .22, .07, .01];
   const GRADO = [{ n: 'Menor', c: '#bfe4ff', m: 1 }, { n: 'Mayor', c: '#7fd0ff', m: 1.5 }, { n: 'Superior', c: '#c58bff', m: 2.2 }, { n: 'Divino', c: '#ffcf5a', m: 3.2 }];
   const AFX2 = AFX.filter(a => a[0] !== 'robo');
@@ -45,9 +45,9 @@ const FORJA = (() => {
 
   // ---------------- utilidades ----------------
   // los íconos de equipo se rehacen a veces: la versión obliga al navegador a bajar los nuevos
-  const EQV = '20261214a';
+  const EQV = '20261223a';
   const U = f => new URL('ui/ico/' + f, document.baseURI).href;
-  const V = f => f.startsWith('eq/') ? '?v=' + EQV : '';
+  const V = f => /^(eq|oc)\//.test(f) ? '?v=' + EQV : '';
   function ico(f, c, glow) { const L = window.ICO3 || {}; return `<span class="i3" style="--c:${c}"><i class="i3e"></i><img class="i3b" src="${U(f)}.png${V(f)}" alt="" draggable="false">${glow && L[f] ? `<i class="i3f" style="--m:url(${U(f)}_fx.png${V(f)})"></i>` : ''}</span>` }
   function baseCls() { return CL[S.cls] ? S.cls : (ADV[S.cls] && ADV[S.cls].base) || 'guardian' }
   function tipoArm() { const c = CL[baseCls()] || {}; return c.robe ? 'tela' : c.wpn === 'nudillos' ? 'gi' : c.dexMain ? 'cuero' : 'placas' }
@@ -91,6 +91,7 @@ const FORJA = (() => {
   };
   const ARMA_EQ = { espada: 'espada', pesada: 'hacha', dagas: 'dagas', arco: 'arco', baculo: 'baculo', escudo: 'maza', punos: 'nudillos' };
   function nombre(it) { const E = ETAPAS[it.t];
+    if (it.x) { const D = OCULTAS[it.x]; return D.n + ', ' + OC_FORMA[estilo()] + ' ' + D.t }
     if (it.s === 'arma') { const L = ARMA_NOM[it.b]; return L ? L[it.t] : (ARMA[it.b] || 'Arma') + ' ' + E.suf }
     const n = it.s === 'anillo' ? 'Anillo' : it.s === 'colgante' ? 'Colgante' : (PIEZA[it.b] || PIEZA.placas)[it.s];
     const tela = it.s === 'cuerpo' && (it.b === 'tela' || it.b === 'gi'), L = EQ_NOM[tela ? 'tunica' : it.s];
@@ -99,7 +100,7 @@ const FORJA = (() => {
     // cuero, tela o gi: su propia prenda con el apellido del tema («Capucha de la Calavera», «Gi del Eclipse»)
     const m = full.match(/ (de|del) .+$/); return m ? n + m[0] : n + ' ' + E.set }
   function icono(it) {
-    const L = window.ICO3 || {}, q = 'eq/' + (it.s === 'arma' ? ARMA_EQ[it.b] : { cabeza: 'yelmo', cuerpo: it.b === 'tela' || it.b === 'gi' ? 'tunica' : 'coraza', manos: 'guantelete', pies: 'bota', espalda: 'capa', anillo: 'anillo', colgante: 'colgante' }[it.s]) + '_' + it.t;
+    if (it.x) return 'oc/' + it.x + '_' + estilo(); const L = window.ICO3 || {}, q = 'eq/' + (it.s === 'arma' ? ARMA_EQ[it.b] : { cabeza: 'yelmo', cuerpo: it.b === 'tela' || it.b === 'gi' ? 'tunica' : 'coraza', manos: 'guantelete', pies: 'bota', espalda: 'capa', anillo: 'anillo', colgante: 'colgante' }[it.s]) + '_' + it.t;
     if (L[q] != null) return q;
     if (it.s === 'arma') return ARMA_I[it.b] || 'espada';
     return { cabeza: 'yelmo', cuerpo: it.b === 'tela' || it.b === 'gi' ? 'tunica' : 'armadura', manos: 'guantelete', pies: 'bota', espalda: 'capa', anillo: 'anillo', colgante: 'colgante' }[it.s];
@@ -140,7 +141,7 @@ const FORJA = (() => {
   function sync(dress) {
     const w = S.eq.arma, ref = w ? w.r : 0, rar = w ? Math.max(ETAPAS[w.t].rar, w.q >= 3 ? 3 : w.q >= 2 ? 2 : 0) : 0;
     const ala = S.eq.espalda && S.eq.espalda.t >= 6 ? S.eq.espalda.t : 0;   // las alas de la forja cambian la silueta
-    const ch = S.o.ref !== ref || S.o.rar !== rar || sync.ala !== ala; sync.ala = ala; S.o.ref = ref; S.o.rar = rar; ver++;
+    const oc = w && w.x || ''; const ch = (S.o.oc || '') !== oc || S.o.ref !== ref || S.o.rar !== rar || sync.ala !== ala; sync.ala = ala; S.o.ref = ref; S.o.rar = rar; S.o.oc = oc; ver++;
     if (ch && dress !== false && G.me && G.me.P) dressMe(); if (typeof updHud === 'function' && G.me) updHud(true); save();
   }
   function bonos() {
@@ -208,7 +209,7 @@ const FORJA = (() => {
     return `<div class="fj-ficha" style="--tc:${E.c};--rc:${RAR[it.q].c}">
       <div class="fj-hd">${card(it, 'xl')}<div><b class="fj-nm">${esc(nombre(it))}${it.r ? ' +' + it.r : ''}</b>
         <small><span class="fj-rar">${RAR[it.q].n}</span> · ${SLOT_N[it.s]} · Etapa ${ROM[it.t]} <span style="color:${E.c}">${E.n}</span>${it.shop ? ' · de tienda' : ''}</small>${cab || ''}</div></div>
-      <div class="fj-st">${filas(it, cmp)}</div>
+      ${it.x ? `<div class="hx-poder" style="--c:${OCULTAS[it.x].c}"><b>${OCULTAS[it.x].ef}</b><p>${OCULTAS[it.x].d}</p></div>` : ''}<div class="fj-st">${filas(it, cmp)}</div>
       ${it.a.length ? `<div class="fj-af">${it.a.map(([k, v]) => `<span>${NOMK(k)} ${fmtK(k, v)}</span>`).join('')}</div>` : ''}
       <div class="fj-en">${Array.from({ length: ranuras(it) }, (_, i) => { const e = it.e[i]; return e ? `<span style="--gc:${GRADO[e[2]].c}">✦ ${NOMK(e[0])} ${fmtK(e[0], e[1])} <small>${GRADO[e[2]].n}</small></span>` : '<span class="vac">◇ Ranura de encantamiento libre</span>' }).join('')}</div>
       ${cmp ? `<p class="fj-cmp">Comparado con: ${esc(nombre(cmp))}${cmp.r ? ' +' + cmp.r : ''}</p>` : ''}
@@ -233,7 +234,7 @@ const FORJA = (() => {
     if (t >= 4) m.temple = (m.temple || 0) + (t - 3);
     return { s, t, m, z: Math.round(E.z * (big ? 1.5 : 1)), prev: t > 0 ? t - 1 : null };
   }
-  function previo(s, t) { let best = null; for (const x of todos()) if (x.it.s === s && x.it.t === t && (!best || x.it.r > best.it.r || x.eq && x.it.r === best.it.r)) best = x; return best }
+  function previo(s, t) { let best = null; for (const x of todos()) if (!x.it.x && x.it.s === s && x.it.t === t && (!best || x.it.r > best.it.r || x.eq && x.it.r === best.it.r)) best = x; return best }
   function puede(R) {
     const E = ETAPAS[R.t]; if (S.L < E.lv) return false; if (S.z < R.z) return false;
     for (const [k, n] of Object.entries(R.m)) if (has(k) < n) return false;
@@ -254,6 +255,7 @@ const FORJA = (() => {
         ${req(S.z >= R.z, `<span class="fj-orb ic">${ico('moneda', '#ffd34a')}</span> ${R.z.toLocaleString('es')} zeny <small>tienes ${S.z.toLocaleString('es')}</small>`)}
       </div>
       <div class="fj-odds" title="Probabilidad de rareza. Sube con tu maestría de forja.">${odds.map((o, i) => `<i style="flex:${Math.max(.04, o)};--rc:${RAR[i].c}"><span>${RAR[i].n} ${(o * 100).toFixed(o < .1 ? 1 : 0)}%</span></i>`).join('')}</div>
+      ${ui.s === 'arma' ? `<div class="fj-oculta"><b>¿¿¿ ???</b><span>Algo duerme en el metal <em>${(HAZ.suerte() * 100).toFixed(2).replace('.', ',')}%</em></span><small>Cada pieza que forjas aumenta la suerte, más si es de etapa alta</small></div>` : ''}
       <button class="fj-btn big${puede(R) ? '' : ' dis'}" data-a="forjar">${ico('yunque', '#ffb35a')} Forjar</button>`;
     abrir('Forja del Gran Maestro', `<div class="fj fj-forja">
       <div class="fj-etapas">${ETAPAS.map((e, i) => `<button class="fj-et${i === t ? ' on' : ''}${S.L < e.lv ? ' lk' : ''}" data-a="et" data-v="${i}" style="--tc:${e.c}"><i>${ROM[i]}</i><b>${e.n}</b><small>Nv ${e.lv}</small></button>`).join('')}</div>
@@ -275,10 +277,13 @@ const FORJA = (() => {
       ui.busy = false; if (!puede(R)) return forja();
       S.z -= R.z; for (const [k, n] of Object.entries(R.m)) S.mats[k] -= n;
       const pr = R.prev != null ? previo(R.s, R.prev) : null, ml = maest();
-      const q = rollQ(RAR_ODDS, ml * .01), it = nuevo(R.s, R.t, q); if (pr) it.r = Math.floor(pr.it.r / 2);
+      const oc = HAZ.tira(R.s, R.t), q = oc ? 4 : rollQ(RAR_ODDS, ml * .01), it = nuevo(R.s, oc ? Math.max(R.t, HAZ.etapaDe(S.L)) : R.t, q, oc ? { x: oc } : null); if (pr) it.r = Math.floor(pr.it.r / 2);
       if (pr) { if (pr.eq) S.eq[R.s] = it; else { S.inv.splice(S.inv.indexOf(pr.it), 1); S.inv.push(it) } } else S.inv.push(it);
+      if (oc && S.eq.arma !== it) { S.inv.splice(S.inv.indexOf(it), 1); if (S.eq.arma) S.inv.push(S.eq.arma); S.eq.arma = it }
+      if (q === 3) HAZ.datos().leg++;
       S.fxp = (S.fxp || 0) + 1 + R.t; ui.res = it; ver++;
       log('Forjaste ' + nombre(it) + ' · ' + RAR[q].n + (it.r ? ' (+' + it.r + ')' : ''), 'sys');
+      if (oc) return HAZ.revela(it);
       if (G.me && G.me.P) heroFxEvent(q >= 2 ? 'roar' : 'heal', G.me.P, RAR[q].c);
       if (q >= 3) { toast('¡Obra maestra! ' + nombre(it)); log('[Mundo] ' + S.name + ' forjó una obra maestra: ' + nombre(it) + '!', 'wd') }
       if (R.t >= 5) log('[Mundo] ' + S.name + ' forjó equipo ' + E.n + '.', 'wd');
@@ -367,8 +372,8 @@ const FORJA = (() => {
     if (tab === 'eq') body = `<p class="fj-desc">Equipo de Bronce básico, sin rareza ni brillo. Lo que brilla se forja jugando.</p><div class="fj-shop">${SLOT_K.map(s => { const it = nuevo(s, 0, 0, { shop: 1 }), z = ETAPAS[0].z * 3;
       return `<div class="fj-it">${card(it)}<span><b>${esc(nombre(it))}</b><small>${Object.entries(base(it)).map(([k, v]) => NOMK(k) + ' ' + fmtK(k, v)).join(' · ')}</small></span><button class="fj-btn${S.z >= z ? '' : ' dis'}" data-a="buyeq" data-v="${s}">${z}z</button></div>` }).join('')}</div>`;
     else if (tab === 'mat') body = `<div class="fj-shop">${CONS.map(c => `<div class="fj-it"><div class="fj-card q0" style="--tc:#9fb6d8;--rc:#d9d9d9"><i class="fj-plate"></i>${ico(c[4], '#ffd34a')}</div><span><b>${c[1]}</b><small>${c[2]}</small></span><button class="fj-btn${S.z >= c[3] ? '' : ' dis'}" data-a="buy" data-v="${c[0]}">${c[3].toLocaleString('es')}z</button></div>`).join('')}</div>`;
-    else { const L = S.inv; const com = L.filter(i => i.q === 0 && !i.r && !i.e.some(Boolean));
-      body = L.length ? `<div class="fj-row" style="justify-content:space-between"><p class="fj-desc">Vende lo que no uses. El equipo puesto no se vende.</p><button class="fj-btn sec${com.length ? '' : ' dis'}" data-a="sellcom">Vender lo común (${com.length})</button></div>
+    else { const L = S.inv.filter(i => !i.x); const com = L.filter(i => i.q === 0 && !i.r && !i.e.some(Boolean));
+      body = L.length ? `<div class="fj-row" style="justify-content:space-between"><p class="fj-desc">Vende lo que no uses. El equipo puesto y las armas ocultas no se venden.</p><button class="fj-btn sec${com.length ? '' : ' dis'}" data-a="sellcom">Vender lo común (${com.length})</button></div>
         <div class="fj-shop">${L.map(it => `<div class="fj-it">${card(it)}<span><b>${esc(nombre(it))}${it.r ? ' +' + it.r : ''}</b><small style="color:${RAR[it.q].c}">${RAR[it.q].n}</small></span><button class="fj-btn sec" data-a="sell" data-v="${it.u}">+${precio(it)}z</button></div>`).join('')}</div>` : '<p class="fj-vacio">Tu bolsa no tiene equipo para vender.</p>' }
     abrir('Bazar del Mercader Pim', `<div class="fj"><div class="fj-tabs">${[['eq', 'Equipo'], ['mat', 'Forja y consumibles'], ['sell', 'Vender']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${n}</button>`).join('')}<span class="fj-z">${ico('moneda', '#ffd34a')} ${S.z.toLocaleString('es')}z</span></div>${body}</div>`,
       ev => { const b = ev.target.closest('[data-a]'); if (!b || ev.type !== 'click') return; const a = b.dataset.a, v = b.dataset.v;
@@ -498,5 +503,5 @@ const FORJA = (() => {
   };
 
   return { ETAPAS, SLOT_K, SLOT_N, ROM, RAR_M, GRADO, MAXR, BAG, RESON, nuevo, nombre, total, base, bonos, init, sync, forja, refina, encanta, tienda, bolsa, equipar, quitar, receta, ui,
-    card, ficha, filas, icono, ico, find, todos, refCosto, refinarPieza, encCosto, encantarPieza, revertirEnc, ranuras, precio, brilla, resonancia, poderPieza, poderHeroe, NOMK, fmtK, orb, matN, has, get ver() { return ver } };
+    card, ficha, filas, icono, ico, find, todos, refCosto, refinarPieza, encCosto, encantarPieza, revertirEnc, ranuras, precio, brilla, resonancia, poderPieza, poderHeroe, NOMK, fmtK, orb, matN, has, toca() { ver++; sync(false) }, get ver() { return ver } };
 })();

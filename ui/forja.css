@@ -201,3 +201,11 @@
 .fj-mats span{display:flex;flex-direction:column}
 
 @media (max-width:820px){.fj-cols,.fj-dos,.fj-cols2{grid-template-columns:1fr}.fj-etapas{grid-template-columns:repeat(4,1fr)}.fj-grid{grid-template-columns:repeat(4,1fr)}}
+
+/* ===================== armas ocultas ===================== */
+.fj-oculta{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;margin:6px 0 8px;padding:7px 12px;border-radius:10px;border:1px solid rgba(255,59,107,.6);background:linear-gradient(100deg,rgba(60,6,30,.92),rgba(22,8,34,.92));color:#f6dbe6}
+.fj-oculta b{grid-row:1/3;font:800 17px var(--f-num);color:#ff7a9a;letter-spacing:1px}.fj-oculta span{font-size:12.5px}.fj-oculta em{font:800 14px var(--f-num);color:#ffd7e2}.fj-oculta small{font-size:10.5px;color:#c79fb2}
+.fj-card.q4{border-width:2px;border-color:#ff5c84;background:radial-gradient(circle at 50% 40%,#5a1030,#14060f 75%);box-shadow:0 0 0 1px #ffd7e2 inset,0 0 22px rgba(255,59,107,.9)}
+.fj-card.q4 .fj-tier{background:#ff5c84}
+.hx-poder{margin:8px 0;padding:8px 11px;border-radius:8px;border:1px solid color-mix(in srgb,var(--c) 70%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--c) 26%,#0c0812),#0c0812);color:#f3e9ee}.hx-poder b{font-size:14px;color:color-mix(in srgb,var(--c) 60%,#fff)}.hx-poder p{margin:2px 0;font-size:12px;line-height:1.35}.hx-poder small{font-size:11px;opacity:.75}
+.i3b[src*='/oc/']{filter:brightness(1.35) drop-shadow(0 0 1px #fff) drop-shadow(0 0 5px #ff9ab2)}
