@@ -24,7 +24,7 @@ addEventListener('resize', resize); resize();
 
 // ---------------- estado ----------------
 const G = { map: null, W: null, me: null, ents: [], mobs: [], tgt: null, auto: false, qauto: false, goal: null, yaw: .35, zoom: 1,
-  wticks: [], cache: {}, think: 0, mmT: 0, saveT: 0, chatT: 6, wordT: 14, dmg: [], keys: {}, started: false, prueba: false };
+  wticks: [], cache: {}, think: 0, mmT: 0, saveT: 0, chatT: 6, wordT: 14, dmg: [], keys: {}, started: false, prueba: /[?&]prueba\b/.test(location.search) };
 let S = null;                                     // datos guardados del jugador
 const DEF_O = () => ({ modelo: 'epico', sexo: 'h', traje: 'none', skin: 0, hs: 0, hair: 1, cloth: 0, rar: 0, ref: 0, aura: 'none', shop: 'none', t_cabeza: 'none', t_cara: 'none', t_boca: 'none', t_espalda: 'none', t_cola: 'none', t_mascota: 'none' });
 const lerpA = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return a + d * k };
@@ -39,7 +39,7 @@ const cloneGl = x => x ? { scene: T.SkeletonUtils.clone(x.scene), userData: {} }
 async function buildChar(cls, o) {
   const sid = setOf(cls, o), ar = earms(cls), hu = HELM_GLB(o.t_cabeza);
   const he = heroeOf(cls, o), urls = (he ? [he] : [EPIC.cuerpo, EPIC.sets + sid + '.glb']).concat(ar.map(a => 'modelos/' + a[0] + '.glb'), hu ? [hu] : []);
-  const [res] = await Promise.all([Promise.all(urls.map(u => loadGLB(u).catch(() => null))), he && pielHeroe(cls)]);
+  const [res] = await Promise.all([Promise.all(urls.map(u => loadGLB(u).catch(() => null))), he && pielHeroe(pielDe(cls, o))]);
   for (const x of res) if (x && x.scene && !x.scene.userData.visto) { x.scene.userData.visto = 1; x.scene.traverse(n => n.geometry && DE_ARCHIVO.add(n.geometry)) }
   if (he) res.splice(1, 0, null);   // héroe de una pieza: no lleva conjunto aparte
   const [gl, sg, ...ws] = res; const hg = hu ? ws.pop() : null;
@@ -165,9 +165,9 @@ function stats() {
   // atributos (FUE/AGI/VIT/INT/DES/SUE) y pasivas aprendidas: ui/progreso.js
   return { hp: Math.round((120 + L * 28) * (tank ? 1.3 : 1) * (ad.hpm || 1) * (1 + P.hpP)), sp: Math.round((40 + L * 6) * (mag ? 1.4 : 1) * (1 + P.spP)),
     atk: Math.round((12 + L * 3.2 + P.atk) * (1 + S.o.ref * .06) * (ad.atkm || 1) * (b.atk > now ? 1.15 : 1) * (1 + P.atkP)),
-    def: Math.round((6 + L * 2.2 + P.def) * (tank ? 1.4 : 1) * (b.def > now ? 1.6 : 1) * (1 + P.defP)), crit: .08 + (st0 === 'dagas' ? .07 : 0) + P.crit,
-    range: (st0 === 'arco' || st0 === 'baculo' ? 9 : 2.5) + (st0 === 'arco' || st0 === 'baculo' ? P.range : 0), aspd: Math.max(.3, (st0 === 'dagas' || st0 === 'punos' ? .62 : st0 === 'pesada' ? 1.05 : .82) * P.aspd),
-    spd: SPEED * (b.spd > now ? 1.35 : 1), flee: P.flee, regen: P.regen, spReg: P.spReg, cura: P.cura };
+    def: Math.round((6 + L * 2.2 + P.def) * (tank ? 1.4 : 1) * (b.def > now ? 1.6 : 1) * (1 + P.defP)), crit: .08 + (st0 === 'dagas' ? .07 : 0) + P.crit + (b.crit > now ? .15 : 0),
+    range: (st0 === 'arco' || st0 === 'baculo' ? 9 : 2.5) + (st0 === 'arco' || st0 === 'baculo' ? P.range : 0), aspd: Math.max(.3, (st0 === 'dagas' || st0 === 'punos' ? .62 : st0 === 'pesada' ? 1.05 : .82) * P.aspd * (b.asp > now ? .75 : 1)),
+    spd: SPEED * (b.spd > now ? 1.35 : 1), flee: P.flee + (b.flee > now ? .3 : 0), regen: P.regen + (b.reg > now ? 3 : 0), spReg: P.spReg, cura: P.cura, ctrl: P.ctrl || 0 };
 }
 // Habilidades de la barra: las de la clase (y de su clase base si es una rama). Se desbloquean al subir de nivel.
 function skillList() {
@@ -179,15 +179,15 @@ function skillList() {
 function hotbar() {
   G.sks = skillList(); G.cds = G.sks.map(() => 0);
   // arco alrededor del botón de ataque (abajo a la derecha): 4 en el anillo interior, 2 + poción + AUTO en el exterior
-  const W = 340, Hh = 310, cx = W - 94, cy = Hh - 80, at = (r, a, s) => `left:${(cx + r * Math.cos(a * Math.PI / 180) - s / 2).toFixed(1)}px;top:${(cy - r * Math.sin(a * Math.PI / 180) - s / 2).toFixed(1)}px`;
-  const POS = [[98, 188], [98, 147], [98, 106], [98, 65], [170, 182], [170, 157]];
+  const W = 250, Hh = 240, cx = W - 46, cy = Hh - 46, at = (r, a, s) => `left:${(cx + r * Math.cos(a * Math.PI / 180) - s / 2).toFixed(1)}px;top:${(cy - r * Math.sin(a * Math.PI / 180) - s / 2).toFixed(1)}px`;
+  const POS = [[90, 187], [90, 153], [90, 119], [90, 85], [150, 180], [150, 159]];
   const a = $i('act'); a.innerHTML = G.sks.map((k, i) => { const p = POS[i] || POS[5];
-    if (!k) return `<button class="sk vacio" data-i="${i}" style="${at(p[0], p[1], 60)}" title="Casilla vacía: asigna una habilidad (K)"><div class="face">+</div><span class="k">${i + 1}</span></button>`;
+    if (!k) return `<button class="sk vacio" data-i="${i}" style="${at(p[0], p[1], 50)}" title="Casilla vacía: asigna una habilidad (K)"><div class="face">+</div><span class="k">${i + 1}</span></button>`;
     const c = ELEM_C[k.r.e] || '#c9c4b8';
-    return `<button class="sk" data-i="${i}" style="${at(p[0], p[1], 60)}" title="${esc(k.s.n)} · ${esc(TIPO_N[k.s.t] || k.s.t)} · ${esc(ELEM_N[k.r.e] || '')} · ${k.r.sp} SP · nivel ${k.un}"><div class="face" style="--ec:${({ neutro: '#5a78b8', sagrado: '#d9a23a', tierra: '#b8873a' })[k.r.e] || c};background:${skBg(c)}">${svgI(k.s.t, 2.1, c, k.s.n)}<i class="cd"></i><b class="cdt"></b></div><span class="k">${i + 1}</span><span class="spc">${k.r.sp}</span></button>` }).join('')
-    + `<button class="sk" id="atk" style="${at(0, 0, 96)}" title="Atacar (Espacio)"><i class="runa"></i><div class="face">${svgI('atk', 1.8, null, 'Ataque')}</div></button>`
-    + `<button class="sk" id="potB" style="${at(170, 132, 52)};width:52px;height:52px" title="Poción (F)"><div class="face">${svgI('pot', 1.8, null, 'Poción')}</div><span id="potN"></span><span class="k">F</span></button>`
-    + `<button id="auto" style="${at(170, 106, 58)}" title="Cazar solo (T)"><div class="face">${svgI('auto')}</div><i class="spin"></i><span class="lbl">Auto</span></button>`;
+    return `<button class="sk" data-i="${i}" style="${at(p[0], p[1], 50)}" title="${esc(k.s.n)} · ${esc(TIPO_N[k.s.t] || k.s.t)} · ${esc(ELEM_N[k.r.e] || '')} · ${k.r.sp} SP · nivel ${k.un}"><div class="face" style="--ec:${({ neutro: '#5a78b8', sagrado: '#d9a23a', tierra: '#b8873a' })[k.r.e] || c};background:${skBg(c)}">${svgI(k.s.t, 2.1, c, k.s.n)}<i class="cd"></i><b class="cdt"></b></div><span class="k">${i + 1}</span><span class="spc">${k.r.sp}</span></button>` }).join('')
+    + `<button class="sk" id="atk" style="${at(0, 0, 80)}" title="Atacar (Espacio)"><i class="runa"></i><div class="face">${svgI('atk', 1.8, null, 'Ataque')}</div></button>`
+    + `<button class="sk" id="potB" style="${at(150, 120, 46)}" title="Poción (F)"><div class="face">${svgI('pot', 1.8, null, 'Poción')}</div><span id="potN"></span><span class="k">F</span></button>`
+    + `<button id="auto" style="${at(150, 98, 46)}" title="Cazar solo (T)"><div class="face">${svgI('auto')}</div><i class="spin"></i><span class="lbl">Auto</span></button>`;
   a.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; if (b.id === 'auto') return toggleAuto(); if (b.id === 'potB') return drink(); if (b.id === 'atk') return atkBtn(); if (!G.sks[+b.dataset.i] && typeof PROG !== 'undefined') return PROG.habilidades(); useSkill(+b.dataset.i) };
   $i('auto').classList.toggle('on', !!G.auto); updHud(true); typeof PROG !== 'undefined' && PROG.avisos();
 }
@@ -212,7 +212,7 @@ function hurtMe(dmg, from) {
 }
 function drink() {
   const me = G.me; if (!S.pots) return log('No te quedan pociones. Tobías, el boticario de Lumen, las vende.', 'bad'); if (me.dead || (me.potCd || 0) > G.t) return;
-  const m = stats(), h = Math.round(m.hp * .35); me.hp = Math.min(m.hp, me.hp + h); S.pots--; me.potCd = G.t + 1; floatTxt(me.x, 2.1, me.z, '+' + h, 'heal'); fxRise(me.P.g, '#ff7a8a', { n: 14, r: .5, h: 1.6, d: .7 }); updHud(true);
+  const m = stats(), h = Math.round(m.hp * .35); if (me.hp >= m.hp) return log('Tu vida está completa.', 'sys'); me.hp = Math.min(m.hp, me.hp + h); S.pots--; me.potCd = G.t + 1; floatTxt(me.x, 2.1, me.z, '+' + h, 'heal'); fxRise(me.P.g, '#ff7a8a', { n: 14, r: .5, h: 1.6, d: .7 }); updHud(true);
 }
 function dmgMob(m, pct, crit) {
   if (!m || m.dead) return; const s = stats(); const c = Math.random() < s.crit + (crit || 0); let d = Math.round(s.atk * pct / 100 * rnd(.9, 1.1) * (c ? 1.6 : 1));
@@ -226,6 +226,12 @@ function basicAttack() {
   me.elem = 'neutro'; const c = COMBO[me.P.style] || COMBO.espada; const hit = c[(me.combo = (me.combo || 0) + 1) % c.length];
   play(me, hit, me.P.wcol, () => dmgMob(t, 100), s.aspd * .92);
 }
+// las mejoras hacen lo que dice su texto: ataque, defensa, velocidad, esquiva, crítico o regeneración, por el tiempo que diga
+function mejora(k) { const b = G.me.buf, x = (k.s.fx || '').toLowerCase(), s = (/(\d+) s\b/.exec(x.replace(/recarga.*/, '')) || [])[1], T = G.t + Math.max(5, Math.min(60, +s || 12)), L = [];
+  const pone = (c, n) => { b[c] = T; L.push(n) };
+  if (/atq|matq|daño(?! recibido)/.test(x)) pone('atk', 'ataque'); if (/def|daño recibido|bloque|escudo|protec|absorb|invulner/.test(x)) pone('def', 'defensa'); if (/vel\. de ataque|velocidad de ataque/.test(x)) pone('asp', 'velocidad de ataque');
+  if (/velocidad(?! de ataque)|movimiento/.test(x)) pone('spd', 'velocidad'); if (/esquiva|evita/.test(x)) pone('flee', 'esquiva'); if (/crítico/.test(x)) pone('crit', 'crítico'); if (/regenera|cura|vida/.test(x)) pone('reg', 'regeneración');
+  if (!L.length) { pone('atk', 'ataque'); pone('def', 'defensa') } log('Más ' + L.join(', ') + ' por ' + Math.round(T - G.t) + ' s.', 'sys') }
 function useSkill(i) {
   const me = G.me, k = G.sks[i]; if (!k || me.dead) return;
   if (S.L < k.un) return log(k.s.n + ' se aprende a nivel ' + k.un + '.', 'bad');
@@ -245,10 +251,10 @@ function useSkill(i) {
     if (t === 'area') { for (const m of G.mobs) if (!m.dead && dist(m, me) < (k.r.r || 3.5) + .5) dmgMob(m, pct) }
     else if (t === 'zona') { for (const m of G.mobs) if (!m.dead && dist(m, tg) < 3.5) dmgMob(m, pct * (k.r.dur || 5) * .35) }
     else if (t === 'cura') { const m = stats(), h = Math.round(m.hp * .3 * (1 + (m.cura || 0))); me.hp = Math.min(m.hp, me.hp + h); floatTxt(me.x, 2.1, me.z, '+' + h, 'heal') }
-    else if (t === 'buff' || t === 'aura') { me.buf.atk = me.buf.def = G.t + 12; log('Te sientes más fuerte (12 s).', 'sys') }
+    else if (t === 'buff' || t === 'aura') mejora(k)
     else if (t === 'mov') { me.buf.spd = G.t + 5 }
     else if (t === 'invoca') { for (const m of G.mobs) if (!m.dead && dist(m, me) < 6) dmgMob(m, pct || 160) }
-    else if (tg) { dmgMob(tg, t === 'control' || t === 'debuff' ? 90 : pct); if (t === 'control' && !tg.dead) tg.stun = G.t + 2 }
+    else if (tg) { dmgMob(tg, t === 'control' || t === 'debuff' ? 90 : pct); const at = /(?:aturde|congela|derriba|paraliza|petrifica)\D{0,12}(\d+(?:,\d+)?) s/i.exec(k.s.fx || ''), qs = at ? parseFloat(at[1].replace(',', '.')) : t === 'control' ? 2 : 0; if (qs && !tg.dead) tg.stun = G.t + (tg.d.boss ? qs * .4 : qs) * (1 + (stats().ctrl || 0)) }
   });
   if (t === 'carga' && tg) { const d = dist(me, tg), q = Math.max(0, d - 1.5) / (d || 1); me.act.ava = { x: (tg.x - me.x) * q, z: (tg.z - me.z) * q, t0: me.act.T[0], t1: me.act.T[1] + .06 } }
   if (t === 'mov') me.act.ava = { x: -Math.sin(me.face) * 2, z: -Math.cos(me.face) * 2, t0: me.act.T[0], t1: me.act.T[2] };
@@ -283,8 +289,8 @@ for (const [k, v] of Object.entries(MOBGLB.VAR)) if (MATK[v.b] && !MATK[k]) MATK
 function attachGLB(e, k) {
   MOBGLB.make(k).then(inst => {
     if (!G.mobs.includes(e)) return;
-    const g = inst.g, bb = new T.Box3().setFromObject(g), h = Math.max(.1, bb.max.y - bb.min.y), sc = (MH[k] || 1.2) * (e.d && e.d.boss ? 1.35 : 1) / h;   // los jefes se imponen
-    g.scale.setScalar(sc); g.position.y = -bb.min.y * sc; e.piv.add(g); e.anim = inst; e.s0 = 1; inst.play(e.dead ? 'die' : 'idle', { fade: 0 });
+    inst.ent = e; const g = inst.g, bb = inst.humano ? new T.Box3(new T.Vector3(), new T.Vector3(1, inst.alto, 1)) : new T.Box3().setFromObject(g), h = Math.max(.1, bb.max.y - bb.min.y), sc = (MH[k] || 1.2) * (e.d && e.d.boss ? 1.35 : 1) / h;   // los jefes se imponen
+    g.scale.setScalar(sc); g.position.y = -bb.min.y * sc; inst.esc = sc; e.piv.add(g); e.anim = inst; e.s0 = 1; inst.play(e.dead ? 'die' : 'idle', { fade: 0 });
     inst.mixer.update(Math.random() * 2);
   }).catch(err => console.warn('monstruo', k, err));
 }
@@ -326,7 +332,8 @@ function freeSpot(minD = 16) {
 function killMob(m) {
   m.dead = true; m.deadT = 0; m.act = null; m.hp = 0; if (G.tgt === m) G.tgt = null; const d = m.d;
   const xp = Math.round(d.xp * RATE * (EV.feliz() ? 1.5 : 1)), z = Math.round(rnd(d.g[0], d.g[1])); S.z += z; floatTxt(m.x, m.H + .9, m.z, '+' + xp + ' EXP', 'xp');
-  for (const [id, p] of d.drops || []) if (Math.random() < p * 1.5) { S.mats[id] = (S.mats[id] || 0) + 1; log('Botín: ' + (MATS[id] ? MATS[id].n : id) + ' (auto-recogido)', 'loot');
+  if (d.boss || d.rare) (S.boss = S.boss || {})[m.k] = Date.now();   // su reaparición sigue corriendo aunque cambies de mapa
+  for (const [id, p, cu] of d.drops || []) if (Math.random() < p * 1.5) { S.mats[id] = (S.mats[id] || 0) + (cu || 1); log('Botín: ' + (MATS[id] ? MATS[id].n : id) + (cu > 1 ? ' ×' + cu : '') + ' (auto-recogido)', 'loot');
     const fp = new T.Group(); fp.position.set(m.x, G.W.H(m.x, m.z), m.z); root.add(fp); fxBurst(fp, MATS[id] ? MATS[id].c : '#fff', { pos: [0, .6, 0], n: 10, up: 1.2 }); fx(root, fp, 1.4, () => {}) }
   if (Math.random() < .12) { S.pots++; log('Botín: Poción Roja', 'loot') }
   const q = QUESTS[S.q]; if (q && q.k === 'kill' && q.m === m.k && S.qn < q.n) { S.qn++; if (S.qn >= q.n) log('Misión lista: vuelve con la Capitana Ilsa.', 'sys') }
@@ -442,25 +449,25 @@ function mobVida(m, dt, t, mv) {
 
 // ---------------- NPCs y otros aventureros ----------------
 const NPCS = [
-  { id: 'ilsa', n: 'Capitana Ilsa', sub: 'Misiones', cls: 'paladin', x: 6, z: 12 },
-  { id: 'mara', n: 'Mara la herrera', sub: 'Refinado', cls: 'berserker', x: 20.5, z: 29 },
-  { id: 'tobias', n: 'Tobías', sub: 'Boticario', cls: 'clerigo', x: -17, z: 12.5 },
-  { id: 'alba', n: 'Alba', sub: 'Servicio de Viajes', cls: 'arcanista', o: { traje: 'servicio' }, x: 9.5, z: -12 },
-  { id: 'oren', n: 'Maestro Oren', sub: 'Cambio de clase', cls: 'monje', x: 6, z: -33 },
-  { id: 'lia', n: 'Lía la sastre', sub: 'Apariencia', cls: 'danzante', o: { traje: 'kimono' }, x: -26, z: -12 },
-  { id: 'g1', n: 'Guardia de Lumen', cls: 'guardian', x: 65, z: -6.5, face: -Math.PI / 2 },
-  { id: 'g2', n: 'Guardia de Lumen', cls: 'paladin', x: 65, z: 6.5, face: -Math.PI / 2 },
-  { id: 'nadia', map: 'ambar', n: 'Nadia', sub: 'Servicio de Viajes', cls: 'arcanista', o: { traje: 'servicio' }, x: 9.5, z: -12 },
-  { id: 'yusuf', map: 'ambar', n: 'Yusuf', sub: 'Boticario', cls: 'clerigo', x: -14, z: 12.5 },
-  { id: 'g3', map: 'ambar', n: 'Guardia de Ámbar', cls: 'guardian', x: -6.5, z: -65, face: 0 },
-  { id: 'g4', map: 'ambar', n: 'Guardia de Ámbar', cls: 'berserker', x: 6.5, z: -65, face: 0 },
-  { id: 'g5', map: 'ambar', n: 'Guardia de Ámbar', cls: 'guardian', x: 65, z: -6.5, face: -Math.PI / 2 },
-  { id: 'freya', map: 'norte', n: 'Freya', sub: 'Servicio de Viajes', cls: 'arcanista', o: { traje: 'servicio' }, x: 9.5, z: -12 },
-  { id: 'bjorn', map: 'norte', n: 'Bjorn', sub: 'Boticario', cls: 'clerigo', x: -17, z: 12.5 },
-  { id: 'g6', map: 'norte', n: 'Guardia del Norte', cls: 'berserker', x: 65, z: -6.5, face: -Math.PI / 2 },
-  { id: 'g7', map: 'norte', n: 'Guardia del Norte', cls: 'guardian', x: 65, z: 6.5, face: -Math.PI / 2 },
-  { id: 'g8', map: 'norte', n: 'Guardia del Norte', cls: 'guardian', x: -65, z: -6.5, face: Math.PI / 2 },
-  { id: 'g9', map: 'norte', n: 'Guardia del Norte', cls: 'paladin', x: -65, z: 6.5, face: Math.PI / 2 },
+  { id: 'ilsa', n: 'Capitana Ilsa', sub: 'Misiones', cls: 'guardian', o: { traje: 've_ilsa' }, x: 6, z: 12 },
+  { id: 'mara', n: 'Mara la herrera', sub: 'Refinado', cls: 'berserker', o: { traje: 've_mara' }, x: 20.5, z: 29 },
+  { id: 'tobias', n: 'Tobías', sub: 'Boticario', cls: 'clerigo', o: { traje: 've_tobias' }, x: -17, z: 12.5 },
+  { id: 'alba', n: 'Alba', sub: 'Servicio de Viajes', cls: 'arcanista', o: { traje: 've_alba' }, x: 9.5, z: -12 },
+  { id: 'oren', n: 'Maestro Oren', sub: 'Cambio de clase', cls: 'luchador', o: { traje: 've_oren' }, x: 6, z: -33 },
+  { id: 'lia', n: 'Lía la sastre', sub: 'Apariencia', cls: 'luchador', o: { traje: 've_lia' }, x: -26, z: -12 },
+  { id: 'g1', n: 'Guardia de Lumen', cls: 'guardian', o: { traje: 've_g_lumen' }, x: 65, z: -6.5, face: -Math.PI / 2 },
+  { id: 'g2', n: 'Guardia de Lumen', cls: 'guardian', o: { traje: 've_g_lumen' }, x: 65, z: 6.5, face: -Math.PI / 2 },
+  { id: 'nadia', map: 'ambar', n: 'Nadia', sub: 'Servicio de Viajes', cls: 'luchador', o: { traje: 've_nadia' }, x: 9.5, z: -12 },
+  { id: 'yusuf', map: 'ambar', n: 'Yusuf', sub: 'Boticario', cls: 'clerigo', o: { traje: 've_yusuf' }, x: -14, z: 12.5 },
+  { id: 'g3', map: 'ambar', n: 'Guardia de Ámbar', cls: 'guardian', o: { traje: 've_g_ambar' }, x: -6.5, z: -65, face: 0 },
+  { id: 'g4', map: 'ambar', n: 'Guardia de Ámbar', cls: 'guardian', o: { traje: 've_g_ambar' }, x: 6.5, z: -65, face: 0 },
+  { id: 'g5', map: 'ambar', n: 'Guardia de Ámbar', cls: 'guardian', o: { traje: 've_g_ambar' }, x: 65, z: -6.5, face: -Math.PI / 2 },
+  { id: 'freya', map: 'norte', n: 'Freya', sub: 'Servicio de Viajes', cls: 'luchador', o: { traje: 've_freya' }, x: 9.5, z: -12 },
+  { id: 'bjorn', map: 'norte', n: 'Bjorn', sub: 'Boticario', cls: 'berserker', o: { traje: 've_bjorn' }, x: -17, z: 12.5 },
+  { id: 'g6', map: 'norte', n: 'Guardia del Norte', cls: 'guardian', o: { traje: 've_g_norte' }, x: 65, z: -6.5, face: -Math.PI / 2 },
+  { id: 'g7', map: 'norte', n: 'Guardia del Norte', cls: 'guardian', o: { traje: 've_g_norte' }, x: 65, z: 6.5, face: -Math.PI / 2 },
+  { id: 'g8', map: 'norte', n: 'Guardia del Norte', cls: 'guardian', o: { traje: 've_g_norte' }, x: -65, z: -6.5, face: Math.PI / 2 },
+  { id: 'g9', map: 'norte', n: 'Guardia del Norte', cls: 'guardian', o: { traje: 've_g_norte' }, x: -65, z: 6.5, face: Math.PI / 2 },
 ];
 const NOMBRES = ['Kaelen', 'Mirwen', 'Toruk', 'Sayu', 'Brann', 'Elowyn', 'Ryo', 'Nimue', 'Varo', 'Isel', 'Darok', 'Yuna', 'Fenn', 'Aric'];
 // Otros aventureros (simulados): unos venden sentados, otros pasean o cazan. Algunos lucen los customs dorados y auras de logro.
@@ -481,8 +488,8 @@ const FAKES = {
   ceniza: [{ cls: 'dragon', et: 7, x: 20, z: 40, hunt: 1 }, { cls: 'monje', x: -30, z: -40, hunt: 1 }],
   bosque: [{ cls: 'monje', x: 30, z: 30, hunt: 1 }, { cls: 'dragon', et: 7, x: -40, z: -30, hunt: 1 }],
 };
-const FRASES = ['¿Alguien para la Cripta? Busco party', 'vendo colmillos baratos, susurren', '+7 o nada jaja', 'AFK farmeando brotines un rato', 'gg, por fin cayó el alfa',
-  '¿dónde se cambia de clase?', 'el Brotín Dorado salió en la pradera!!', 'busco gremio activo', 'qué lindas esas alas doradas', 'Mara me rompió el refinado otra vez...'];
+const FRASES = ['voy a la Cripta por huesos, me falta la coraza', 'vendo colmillos baratos, susurren', '+7 o nada jaja', 'AFK farmeando brotines un rato', 'gg, por fin cayó el alfa',
+  '¿dónde se cambia de clase?', 'el Brotín Dorado salió en la pradera!!', 'me faltan 2 Ancas de Sapo y termino el set', 'qué lindas esas alas doradas', 'a +7 el arma empieza a brillar, vale la pena'];
 async function spawnCity(id) {
   const list = []; for (const n of NPCS.filter(n => (n.map || 'lumen') === id)) { const e = newEnt('npc', n.n, n.x, n.z); Object.assign(e, { npc: n, face: n.face ?? Math.atan2(-n.x, -n.z) }); list.push([e, n.cls, Object.assign(DEF_O(), /^Guardia/.test(n.n) ? { eq: equipoDe(id, 0, 1) } : {}, n.o || {})]) }
   (FAKES[id] || []).forEach((f, i) => { const e = newEnt('fake', NOMBRES[(i * 5 + id.length) % NOMBRES.length], f.x, f.z); Object.assign(e, { fk: f, sit: !!f.sit, face: rnd(0, TAU), hx: f.x, hz: f.z, wT: rnd(0, 3), run: !!f.hunt }); list.push([e, f.cls, Object.assign(DEF_O(), { eq: equipoDe(f.et ? 'ceniza' : id, f.et ? 1 : i) }, f.o || {})]) });
@@ -552,7 +559,8 @@ function changeMap(id, x, z) {
   FXL.forEach(f => f.o.parent && f.o.parent.remove(f.o)); FXL.length = 0; AVISOS.forEach(a => root.remove(a.g)); AVISOS.length = 0;
   ticks = []; G.W = buildMap(id); G.wticks = ticks; ticks = []; root.add(G.W.g);
   G.camCol = []; const _ws = new T.Vector3(); G.W.g.updateMatrixWorld(true);
-  G.W.g.traverse(n => { if (!n.isMesh || n.name === 'suelo') return; const ms = Array.isArray(n.material) ? n.material : [n.material];
+  const libres = new Set(); G.W.g.children.forEach(c => c.userData.libre && c.traverse(n => libres.add(n)));   // los rincones no empujan la cámara
+  G.W.g.traverse(n => { if (!n.isMesh || n.name === 'suelo' || libres.has(n)) return; const ms = Array.isArray(n.material) ? n.material : [n.material];
     if (ms.some(m => !m || m.transparent || /follaje|hoja|agua|luz|tela/.test(m.name || ''))) return;
     // una entrada por pieza con su esfera real: la cámara sólo revisa las que tiene al lado (antes recorría los triángulos de todo el mapa, ~50 ms por cuadro)
     if (n.userData.far === -1) return; const g = n.geometry, at = g.attributes.position; if (!at) return;
@@ -568,22 +576,28 @@ function changeMap(id, x, z) {
   hemi.color = new T.Color(mp.cielo[1]).convertSRGBToLinear(); hemi.groundColor = new T.Color(mp.suelo[0]).convertSRGBToLinear().multiplyScalar(.6).lerp(new T.Color('#6a7fae').convertSRGBToLinear(), .35); hemi.intensity = .5 + .4 * mp.sol; sun.intensity = 1.9 * mp.sol;   /* luz alta y sombras claras, como RO NW / RO3 */ if (!abierto) { hemi.intensity = Math.max(hemi.intensity, .72); sun.intensity = Math.max(sun.intensity, 1.5) }   /* mazmorras legibles, como en el video */
   sun.color.set('#fff0d8').convertSRGBToLinear(); R.toneMappingExposure = 1.0; scene.environment = envMap();   // (estaba dentro del comentario: el sol no era cálido y no había luz de cielo)
   G.me.x = x; G.me.z = z; G.me.face = Math.atan2(-x, -z); placeEnt(G.me); G.me.o.parent || root.add(G.me.o);
-  for (const [k, n, fix] of mp.mobs || []) for (let i = 0; i < n; i++) makeMob(k, fix ? Object.assign({ fix: 1 }, fix) : freeSpot());
+  for (const [k, n, fix] of mp.mobs || []) for (let i = 0; i < n; i++) { const e = makeMob(k, fix ? Object.assign({ fix: 1 }, fix) : freeSpot()), T0 = (S.boss || {})[k]; if (T0 && (e.d.boss || e.d.rare)) { const s = (Date.now() - T0) / 1000; if (s >= 0 && s < (e.d.respawn || 9)) { e.dead = true; e.hp = 0; e.deadT = Math.max(3, s); e.o.visible = false } } }
   spawnCity(id);
-  $i('mapname').textContent = mp.n; const ma = $i('maparea'); ma.innerHTML = '<b>' + esc(mp.n) + '</b>' + (mp.lv ? '<small>Nivel ' + mp.lv + (mp.tipo === 'mazmorra' || /cripta|gruta|templo/.test(id) ? ' · Mazmorra' : ' · Campo') + '</small>' : '<small>Ciudad · zona segura</small>'); ma.style.opacity = 1; setTimeout(() => ma.style.opacity = 0, 2200);
+  $i('mapname').textContent = mp.n; const ma = $i('maparea'); ma.innerHTML = '<b>' + esc(mp.n) + '</b>' + (mp.lv ? '<small>Nivel ' + mp.lv + (mp.tipo === 'mazmorra' || /cripta|gruta|templo/.test(id) ? ' · Mazmorra' : ' · Campo') + '</small>' : '<small>Ciudad · zona segura</small>'); ma.style.opacity = 1; document.body.classList.add('llega'); clearTimeout(G.llT); G.llT = setTimeout(() => { ma.style.opacity = 0; document.body.classList.remove('llega') }, 2200);
   log('Entras a ' + mp.n + '.', 'sys'); S.seen[id] = 1; save(); updQuest();
 }
 
 // ---------------- misiones y caminata automática ----------------
 function npcPos(id) { const n = NPCS.find(n => n.id === id); return { map: n.map || 'lumen', x: n.x, z: n.z + (n.z > 0 ? -2.2 : 2.2), npc: id } }
 function goTo(g) { G.goal = g; G.me.attacking = false; G.tgt = null }
-function setQAuto(on) { G.qauto = on; if (!on) { G.goal = null; G.hunt = null } updQuest(); if (on) log('Caminata automática a la misión activada.', 'sys') }
+function setQAuto(on) { G.caza = null; G.qauto = on; if (!on) { G.goal = null; G.hunt = null } updQuest(); if (on) log('Caminata automática a la misión activada.', 'sys') }
+// salir a buscar un material: camina al mapa y caza al monstruo que lo da hasta juntar lo que falta (lo pide el Camino o la forja)
+function irPor(mob, mat, n) { const mapa = MOB_MAPA[mob]; if (!mapa) return; G.qauto = true; G.caza = { mob, mat, n }; G.goal = null; G.hunt = null; updQuest(); log('Caminando a ' + MAPAS[mapa].n + ' por ' + (mat ? MATS[mat].n : MOBS[mob].n) + '…', 'sys') }
+function cazaPlan() { const c = G.caza, mapa = MOB_MAPA[c.mob]; G.hunt = null;
+  if (c.mat && (S.mats[c.mat] || 0) >= c.n) { G.caza = null; G.qauto = false; G.goal = null; toast('¡Juntaste ' + MATS[c.mat].n + '!'); if (typeof CAMINO === 'undefined' || !CAMINO.sigue(c.mat)) updQuest(); return }
+  if (G.map !== mapa) { const b = MAPAS[mapa].mobs.find(e => e[0] === c.mob && e[2]); G.goal = { map: mapa, x: b ? b[2].x : MAPAS[mapa].spawn[0], z: b ? b[2].z : MAPAS[mapa].spawn[1] }; return }
+  G.goal = null; G.hunt = c.mob }
 function questPlan() {
-  const q = QUESTS[S.q]; G.hunt = null; if (!q) { setQAuto(false); return }
+  if (G.caza) return cazaPlan(); const q = QUESTS[S.q]; G.hunt = null; if (!q) { setQAuto(false); return }
   if (q.k === 'kill') { if (S.qn >= q.n) { G.goal = npcPos('ilsa'); return }
     const mapa = MOB_MAPA[q.m]; if (G.map !== mapa) { const b = MAPAS[mapa].mobs.find(e => e[0] === q.m && e[2]); G.goal = { map: mapa, x: b ? b[2].x : MAPAS[mapa].spawn[0], z: b ? b[2].z : MAPAS[mapa].spawn[1] }; return }
     G.goal = null; G.hunt = q.m; return }
-  if (q.k === 'craft') { G.goal = S.qn >= q.n ? npcPos('ilsa') : npcPos('mara'); return }
+  if (q.k === 'craft') { G.goal = S.qn >= q.n ? npcPos('ilsa') : npcPos('torvald'); return }
   if (q.k === 'adv') { if (ADV[S.cls]) { S.qn = 1; G.goal = npcPos('ilsa'); return }
     if (S.L >= 10) { G.goal = npcPos('oren'); return }
     const mapa = S.L < 5 ? 'pradera' : 'bosque', kind = S.L < 3 ? 'brotin' : S.L < 5 ? 'grillon' : 'seton'; if (G.map !== mapa) { G.goal = { map: mapa, x: 0, z: 0 }; return } G.goal = null; G.hunt = kind }
@@ -599,15 +613,13 @@ function turnIn() {
   gainXp(q.xp * RATE); S.q++; S.qn = 0; heroFxEvent('heal', G.me.P, '#ffe08a'); updQuest(); save();
 }
 function updQuest() {
-  const q = QUESTS[S.q], el = $i('quest');
-  if (!q) { el.innerHTML = '<div class="qh">◆ Historia</div><div class="qb"><b>¡Completaste la historia!</b><p>Sigue cazando, refinando y luciendo tus logros.</p></div>'; return }
-  const done = S.qn >= q.n, prog = q.k === 'kill' ? `${MOBS[q.m].n} <em>${Math.min(S.qn, q.n)}/${q.n}</em>` : q.k === 'adv' ? (ADV[S.cls] ? 'Clase elegida <em>✔</em>' : 'Nivel <em>' + S.L + '/10</em> · Maestro Oren') : done ? '<em>Hecho ✔</em>' : 'Refina tu arma con Mara';
+  const q = QUESTS[S.q], el = $i('quest'); if (q && q.k === 'adv' && ADV[S.cls]) S.qn = 1;   // si ya elegiste clase, la misión está hecha
+  if (!q) { el.innerHTML = typeof CAMINO !== 'undefined' ? CAMINO.fila() : ''; el.onclick = e => CAMINO.toca(e); return }
+  const done = S.qn >= q.n, prog = q.k === 'kill' ? `${MOBS[q.m].n} <em>${Math.min(S.qn, q.n)}/${q.n}</em>` : q.k === 'adv' ? (ADV[S.cls] ? 'Clase elegida <em>✔</em>' : 'Nivel <em>' + S.L + '/10</em> · Maestro Oren') : done ? '<em>Hecho ✔</em>' : 'Forja una pieza con Torvald';
   const dd = S.daily && S.daily.d === hoy() && !S.daily.done ? S.daily : null;
-  const qic = typeof EMBLEMA !== 'undefined' ? `<span class="qic">${EMBLEMA.svg('Menú Misión')}</span>` : '';
-  const bar = (v, n) => `<i class="qbar"><b style="width:${Math.round(Math.min(1, v / Math.max(1, n)) * 100)}%"></b></i>`;
-  el.innerHTML = `<div class="qh">${qic}Historia <span class="qn">${S.q + 1}/${QUESTS.length}</span></div><div class="qb"><b>${esc(q.t)}</b><p>${prog}${done ? ' · vuelve con Ilsa' : ''}</p>${q.k === 'kill' ? bar(S.qn, q.n) : ''}<button class="go${G.qauto ? ' on' : ''}">${G.qauto ? 'Caminando… (detener)' : 'Auto misión ➜'}</button></div>`
-    + (dd ? `<div class="qh qd">${qic}Caza diaria</div><div class="qb"><p>${esc(MOBS[dd.m].n)} <em>${Math.min(dd.n, dd.need)}/${dd.need}</em></p>${bar(dd.n, dd.need)}</div>` : '');
-  el.querySelector('.go').onclick = () => setQAuto(!G.qauto);
+  el.innerHTML = `<button class="qr${G.qauto && !G.caza ? ' on' : ''}${done ? ' ok' : ''}" data-q="auto" title="Tocar: caminar solo hasta el objetivo"><span><b>${esc(q.t)}</b><small>${done ? '<em>Hecho</em> · vuelve con Ilsa' : prog}</small></span>${linea(G.qauto && !G.caza ? 'alto' : 'ir')}</button>` + (typeof CAMINO !== 'undefined' ? CAMINO.fila() : '')
+    + (dd && innerHeight > 560 ? `<button class="qr" style="--c:#8fb4ff" data-q="dia" title="Caza diaria"><span><b>Caza diaria</b><small>${esc(MOBS[dd.m].n)} <em>${Math.min(dd.n, dd.need)}/${dd.need}</em></small></span>${linea('ver')}</button>` : '');
+  el.onclick = e => { const b = e.target.closest('[data-q]'); if (b) b.dataset.q === 'cam' ? CAMINO.toca(e) : b.dataset.q === 'auto' ? setQAuto(G.caza ? true : !G.qauto) : misiones() };
 }
 
 // ---------------- diálogos de NPC ----------------
@@ -619,7 +631,7 @@ function dlg(npc, text, opts) {
 }
 function talk(id) {
   const n = NPCS.find(n => n.id === id), q = QUESTS[S.q];
-  if (id === 'ilsa') {
+  if (id === 'ilsa') { if (q && q.k === 'adv' && ADV[S.cls]) S.qn = 1;
     if (!q) return dlg(n.n, 'Lumen te debe mucho, ' + esc(S.name) + '. Ya no tengo más encargos… por ahora.', []);
     const done = S.qn >= q.n; if (done) return dlg(n.n, '¡Bien hecho! <b>' + esc(q.t) + '</b> está cumplida. Aquí tienes tu recompensa.', [{ t: 'Recibir recompensa', s: '+' + q.xp * RATE + ' EXP · ' + q.g + 'z', f: () => { turnIn(); talk('ilsa') } }]);
     return dlg(n.n, '<b>' + esc(q.t) + '</b><br>' + esc(q.d), [{ t: 'Ir ahora (caminata automática)', s: 'te lleva solo', f: () => { closeDlg(); setQAuto(true) } }]);
@@ -648,7 +660,7 @@ function talk(id) {
   }
   if (id === 'oren') {
     if (ADV[S.cls]) return dlg(n.n, 'Ya caminas la senda de <b>' + esc(ADV[S.cls].n) + '</b>. Entrena y vuelve cuando seas más fuerte.', []);
-    const opts = Object.entries(ADV).filter(([, a]) => a.base === S.cls).map(([k, a]) => ({ t: a.n, s: a.d, dis: S.L < 10, f: () => { S.cls = k; hotbar(); const q2 = QUESTS[S.q]; if (q2 && q2.k === 'adv') S.qn = 1; log('[Mundo] ' + S.name + ' ahora es ' + a.n + '!', 'wd'); updQuest(); closeDlg(); ASCENSO.ceremonia(k) } }));
+    const opts = Object.entries(ADV).filter(([, a]) => a.base === S.cls && !a.hidden).map(([k, a]) => ({ t: a.n, s: a.d, dis: S.L < 10, f: () => { S.cls = k; hotbar(); const q2 = QUESTS[S.q]; if (q2 && q2.k === 'adv') S.qn = 1; log('[Mundo] ' + S.name + ' ahora es ' + a.n + '!', 'wd'); updQuest(); closeDlg(); ASCENSO.ceremonia(k) } }));
     return dlg(n.n, S.L < 10 ? 'Vuelve a nivel 10 y te mostraré tu camino. (Estás a nivel ' + S.L + '.)' : 'Has crecido. Elige la senda de tu clase:', opts);
   }
   if (id === 'lia') return vestidor();
@@ -673,11 +685,11 @@ function vestidor() {
     if (cat === 'full') o.traje = k; else if (cat === 'aura') o.aura = k; else o['t_' + cat] = k; dressMe(); save(); vestidor();
   });
 }
-function win(title, html, onclick) { const w = $i('win'); w.hidden = false; $i('wt').textContent = title; const b = $i('wb'); b.innerHTML = html; b.onclick = onclick || null; b.onchange = onclick || null }
+function win(title, html, onclick) { const w = $i('win'), otra = w.hidden || $i('wt').textContent !== title; w.hidden = false; $i('wt').textContent = title; const b = $i('wb'); b.innerHTML = html; if (otra) b.scrollTop = 0; b.onclick = onclick || null; b.onchange = onclick || null }
 $i('wx').onclick = () => $i('win').hidden = true;
 // Lo que llevas equipado se ve en el personaje. S.o.ap guarda otra apariencia por ranura: una etapa (0-7), 'no' (oculta) o 'x_<arma oculta>'.
 const VISIBLE = ['arma', 'cabeza', 'cuerpo', 'manos', 'pies', 'espalda'];
-function conAlas(o) { const q = {}, A = o.ap || {}; for (const s of VISIBLE) { const it = S.eq && S.eq[s], a = A[s]; if (a === 'no') continue; if (a != null) q[s] = a; else if (it) q[s] = it.t }
+function conAlas(o, sv) { const q = {}, A = o.ap || {}, eq = (sv || S).eq; for (const s of VISIBLE) { const it = eq && eq[s], a = A[s]; if (a === 'no') continue; if (a != null) q[s] = a; else if (it) q[s] = it.t }
   if (typeof q.arma === 'string') { o.oc = q.arma.slice(2); delete q.arma } else if (A.arma != null) o.oc = ''; o.eq = q; return o }
 // elige la apariencia k de la categoría c sobre unas opciones: 'none' sigue a tu equipo
 function ponAp(o, c, k) { if (c === 'full') o.traje = k; else if (c === 'aura') o.aura = k; else if (!VISIBLE.includes(c)) o['t_' + c] = k;
@@ -695,7 +707,7 @@ function retratoMio() {
   const p = snapPortrait(me, 'me', { H: 1, ty: h + (deUna ? .1 : .13), fr: h * (deUna ? .5 : .8), ang: .35, fwd }); ocultas.forEach(c => c.visible = true); return p;
 }
 // con el menú abierto el mundo no se ve: tu personaje de afuera se viste una sola vez, al cerrar
-const enMenu = () => (typeof HEROE !== 'undefined' && HEROE.abierto) || (typeof SALON !== 'undefined' && SALON.abierto);
+const enMenu = () => (typeof CAMINO !== 'undefined' && CAMINO.abierto) || (typeof HEROE !== 'undefined' && HEROE.abierto) || (typeof SALON !== 'undefined' && SALON.abierto);
 function dressMe() { if (enMenu()) { G.vestirLuego = 1; return Promise.resolve() } G.vestirLuego = 0; return dressEnt(G.me, S.cls, conAlas(Object.assign({}, S.o))).then(() => { $i('pcls').textContent = (ADV[S.cls] || CL[S.cls]).n; G.portWait = 20 }) }
 
 function bolsa() {
@@ -727,7 +739,7 @@ function ayuda() {
   <div class="opt"><span>Clic en el suelo</span><small>caminar (o WASD)</small></div><div class="opt"><span>Clic en un monstruo</span><small>atacarlo</small></div>
   <div class="opt"><span>Clic en un NPC</span><small>hablar</small></div><div class="opt"><span>1–6</span><small>habilidades</small></div><div class="opt"><span>F</span><small>poción</small></div>
   <div class="opt"><span>T o botón AUTO</span><small>cazar solo: busca monstruos, usa habilidades y pociones, recoge el botín</small></div>
-  <div class="opt"><span>Auto misión</span><small>camina sola a la misión, cruza mapas y caza lo que pide</small></div>
+  <div class="opt"><span>Toca la misión</span><small>camina sola a la misión, cruza mapas y caza lo que pide</small></div>
   <div class="opt"><span>Clic derecho + arrastrar · Q/E</span><small>girar cámara · rueda: zoom</small></div>
   <div class="opt"><span>I · M · V</span><small>bolsa · mapa · vestidor</small></div></div>`);
 }
@@ -966,20 +978,22 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // ---------------- guardar / empezar ----------------
-function save() { if (S) try { S.x = G.me.x; S.z2 = G.me.z; S.vis = Date.now(); localStorage.setItem('elarion_mmo', JSON.stringify(S)) } catch (e) {} }
+// Los personajes viven en 'elarion_heroes' (hasta 4). 'elarion_mmo' guarda además el último que jugaste.
+const GUARDADOS = {
+  lista() { let L = []; try { L = JSON.parse(localStorage.getItem('elarion_heroes')) || [] } catch (e) {}
+    const v = load(); if (v && v.cls) { v.id = v.id || 'h0'; const i = L.findIndex(h => h.id === v.id); if (i < 0) { L.unshift(v); try { this.guarda(L) } catch (e) {} } else if ((v.vis || 0) > (L[i].vis || 0)) L[i] = v }
+    return L.sort((a, b) => (b.vis || 0) - (a.vis || 0)) },
+  guarda(L) { localStorage.setItem('elarion_heroes', JSON.stringify(L)) },
+  pone(h) { const L = this.lista().filter(x => x.id !== h.id); L.unshift(h); this.guarda(L) },
+  borra(id) { const L = this.lista().filter(h => h.id !== id), v = load(); if (v && (v.id || 'h0') === id) localStorage.removeItem('elarion_mmo'); this.guarda(L) },
+  ropa(h) { return conAlas(Object.assign(DEF_O(), h.o), h) },
+  nuevo(name, cls) { return { id: Date.now().toString(36), name, cls, L: 1, xp: 0, z: 300, cris: 3000, pots: 10, plR: 2, plE: 5, mats: {}, q: 0, qn: 0, o: DEF_O(), own: {}, save: 'lumen', map: 'lumen', seen: { lumen: 1 } } },
+};
+function save() { if (S) try { S.x = G.me.x; S.z2 = G.me.z; S.vis = Date.now(); S.id = S.id || Date.now().toString(36); localStorage.setItem('elarion_mmo', JSON.stringify(S)); GUARDADOS.pone(S) } catch (e) {} }
 function load() { try { return JSON.parse(localStorage.getItem('elarion_mmo')) } catch (e) { return null } }
-let pickCls = 'guardian';
-function startScreen() {
-  const list = () => { const adv = $i('showAdv').checked; const ids = Object.keys(CL).concat(adv ? Object.keys(ADV) : []);
-    $i('clsList').innerHTML = ids.map(k => { const d = CL[k] || ADV[k]; return `<button data-k="${k}" class="${k === pickCls ? 'on' : ''}"><b>${esc(d.n)}</b></button>` }).join(''); $i('clsList').classList.toggle('muchas', adv); const d = CL[pickCls] || ADV[pickCls]; $i('clsDesc').innerHTML = `<b>${esc(d.n)}</b><p>${esc(d.d)}</p>`; TINTA.clase(pickCls); return ids };
-  INICIO.pon(list(), pickCls); $i('showAdv').onchange = () => INICIO.pon(list(), pickCls); $i('clsList').onclick = e => { const b = e.target.closest('button'); if (!b) return; pickCls = b.dataset.k; list(); INICIO.elige(pickCls) };
-  const sv = load(); if (sv) { const b = document.createElement('button'); b.className = 'big sigue'; b.textContent = `Seguir con ${sv.name}, nivel ${sv.L}`; b.onclick = () => begin(sv); $i('nameIn').before(b) }
-  $i('go').onclick = () => { const adv = !!ADV[pickCls]; begin({ name: ($i('nameIn').value || 'Aventurero').trim().slice(0, 14), cls: pickCls, L: adv ? 10 : 1, xp: 0, z: adv ? 3000 : 300, cris: 3000, pots: 10, plR: 2, plE: 5,
-    mats: {}, q: 0, qn: 0, o: DEF_O(), own: {}, save: 'lumen', map: 'lumen', seen: { lumen: 1 } }) };
-}
 async function begin(data) {
   const vis0 = data.vis; S = data; S.own = S.own || {}; S.seen = S.seen || { lumen: 1 }; S.kills = S.kills || {}; if (ADV[S.cls] && S.regalo !== S.cls) otorgaClase(S.cls); $i('start').hidden = true; INICIO.fuera(); TINTA.clase(S.cls);
-  const mp0 = MAPAS[S.map] || MAPAS.lumen; showLoad(mp0.n, mp0.lv ? 'Nivel ' + mp0.lv : 'Ciudad · zona segura'); const step = loadStep;
+  const mp0 = MAPAS[S.map] || MAPAS.lumen; showLoad(mp0.n, mp0.lv ? 'Nivel ' + mp0.lv : 'Ciudad · zona segura', MAPAS[S.map] ? S.map : 'lumen'); const step = loadStep;
   step(.1, 'Cargando el cuerpo y los conjuntos…');
   const pre = [EPIC.cuerpo, heroeOf(S.cls, S.o) || EPIC.sets + setOf(S.cls, S.o) + '.glb', 'modelos/sets/paladin.glb', 'modelos/sets/berserker.glb', 'modelos/sets/clerigo.glb', 'modelos/sets/servicio.glb', 'modelos/sets/monje.glb', 'modelos/sets/kimono.glb', 'modelos/sets/guardian.glb'];
   let n = 0; await Promise.all(pre.map(u => loadGLB(u).catch(() => null).then(() => step(.1 + .7 * (++n / pre.length), 'Cargando modelos… ' + n + '/' + pre.length))));
@@ -993,7 +1007,7 @@ async function begin(data) {
   ['me', 'mapbox', 'quest', 'act', 'menu', 'xpbar'].forEach(i => $i(i).hidden = false); buildMenu(); diaria();
   hotbar(); const mp = MAPAS[S.map] || MAPAS.lumen; const sx = S.map && S.x != null ? S.x : mp.spawn[0], sz = S.map && S.z2 != null ? S.z2 : mp.spawn[1];
   changeMap(MAPAS[S.map] ? S.map : 'lumen', sx, sz); hideLoad(); G.started = true; G.portWait = 30; document.body.classList.add('enjuego'); if (!$i('gira')) { const gd = document.createElement('div'); gd.id = 'gira'; gd.innerHTML = '<div>↻<br>Gira el teléfono<br><small style="font-weight:500;opacity:.7">Elarion se juega en horizontal</small></div>'; document.body.appendChild(gd) }
-  log('Bienvenido a Elarion, ' + S.name + '. Habla con la Capitana Ilsa (!) o pulsa «Auto misión».', 'sys');
+  log('Bienvenido a Elarion, ' + S.name + '. Habla con la Capitana Ilsa (!) o toca la misión de la izquierda.', 'sys');
   regreso(vis0);
 }
 // Recompensa de regreso: lo que tu personaje juntó mientras no estabas. Con tope de 8 h, para que jugar siga valiendo más que estar fuera.
@@ -1008,5 +1022,5 @@ function regreso(vis) {
     <button class="go">Recibir</button></div>`;
   document.body.appendChild(d); d.querySelector('button').onclick = () => { gainXp(xp); S.z += zn; save(); updHud(true); log('Recompensa de regreso: +' + fmt(xp) + ' EXP, +' + fmt(zn) + ' zeny.', 'sys'); d.remove() };
 }
-startScreen();
+INICIO.heroes();
 window.JUEGO = { G, get S() { return S }, changeMap, talk, toggleAuto, setQAuto, useSkill };

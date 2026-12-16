@@ -55,6 +55,10 @@
     // Ajustes: engranaje de latón con remaches y gema al centro
     'Menú Ajustes': H => { const D = Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4, p = (d, r) => (32 + Math.cos(a + d) * r).toFixed(2) + ' ' + (33 + Math.sin(a + d) * r).toFixed(2); return (i ? 'L' : 'M') + p(-.25, 17) + 'L' + p(-.17, 23.5) + 'L' + p(.17, 23.5) + 'L' + p(.25, 17) }).join('') + 'Z';
       return H.bg('noche') + H.sh(D, H.F('oro', 'v')) + `<circle cx="32" cy="33" r="13" fill="${H.F('acero', 'v')}" ${H.K}/><circle cx="32" cy="33" r="8" fill="${H.F('oro', 'h')}" ${H.K}/>` + [0, 1, 2, 3].map(i => H.rivet(32 + Math.cos(i * Math.PI / 2 + .4) * 10.5, 33 + Math.sin(i * Math.PI / 2 + .4) * 10.5, .9)).join('') + H.gem(32, 33, 4, '#2f8fe0') + H.hl('M18 28Q21 20 28 18', .7, 1.1) },
+    // Camino: yunque de herrero con la espada sobre él y una chispa, lo que se va forjando etapa a etapa
+    'Menú Camino': H => H.bg('noche') + H.halo('<circle cx="32" cy="24" r="13" fill="#ffb45a"/>') +
+      H.sh('M8 31Q17 30 19 35H52V42Q42 43 40 48V50H47V56H19V50H25V48Q24 43 18 41Q11 39 8 31Z', H.F('acero', 'v')) + H.hl('M21 36.6H50', .8, 1.1) +
+      H.sh('M17 33L42 12L47 9L45 14.600L22 35.400Z', H.F('acero', 'h')) + H.sh('M15.600 29.500L24.500 38.500L22.500 40L14 31.500Z', H.F('oro', 'h')) + H.sh(STAR(32, 25, 6.500, 2.700), H.F('oro', 'h')) + H.gem(32, 25, 1.800, '#d8263a'),
     // Misión: pergamino enrollado con sello de lacre
     'Menú Misión': H => H.bg('noche') +
       H.sh('M16 14H48V50H16Z', H.F('hueso', 'v')) + H.ln('M21 22H43M21 27.6H43M21 33.2H37', '#6a5a3a', 1, .7) +

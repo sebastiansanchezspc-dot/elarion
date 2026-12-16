@@ -7,7 +7,7 @@ const PIEL_VER = 7, PIEL_BRILLO = { runico: '#3ff0dc', crono: '#42d8ff', bestias
 const PIEL_TX = {};
 function pielTx(n, srgb) { return PIEL_TX[n] || (PIEL_TX[n] = new Promise(r => new T.TextureLoader().load('modelos/heroes/piel/' + n + '.webp?v=' + PIEL_VER, t => { t.flipY = false; t.encoding = srgb ? T.sRGBEncoding : T.LinearEncoding; t.anisotropy = 4; PIEL_TX[n].tx = t; r(t) }, undefined, () => { delete PIEL_TX[n]; r(null) }))) }
 // se espera antes de armar al personaje, así nunca aparece un instante con la ropa de otra clase
-function pielHeroe(id) { const k = HEROES[id]; return k ? Promise.all([id !== 'dragon' && pielTx(id, 1), PIEL_BRILLO[id] && pielTx('brillo_' + id)]) : null }
+function pielHeroe(id) { const k = HEROES[id] || /^(tr|ve|mb)_/.test(id); return k ? Promise.all([id !== 'dragon' && pielTx(id, 1), PIEL_BRILLO[id] && pielTx('brillo_' + id)]) : null }
 function ponPiel(E, id) {
   CE = E;
   const m = E.body.material, u = m.userData; if (!u.map0) u.map0 = m.map; const p = PIEL_TX[id], b = PIEL_TX['brillo_' + id];
@@ -213,5 +213,5 @@ function dragonEspiritu(g) {
 // objetos del vestidor (c_<clase>): los regala el cambio de clase y cada quien decide si los lleva.
 const deClase = v => /^c_/.test(v || '') ? v.slice(2) : null;
 function vistePiezas(g, P, id, o) { g.updateMatrixWorld(true);
-  if (P.E.heroe) { const c = deClase(o.t_cabeza) || (id === 'luchador' && !(o.eq && o.eq.cabeza != null) && (!o.t_cabeza || o.t_cabeza === 'none') ? id : null), e = deClase(o.t_espalda); if (c && PIEZAS[c] && PIEZAS[c].cab) PIEZAS[c].cab(P, g); if (e && PIEZAS[e] && PIEZAS[e].esp) PIEZAS[e].esp(P, g) }
+  if (P.E.heroe) { const c = deClase(o.t_cabeza) || (id === 'luchador' && (!o.traje || o.traje === 'none') && !(o.eq && o.eq.cabeza != null) && (!o.t_cabeza || o.t_cabeza === 'none') ? id : null), e = deClase(o.t_espalda); if (c && PIEZAS[c] && PIEZAS[c].cab) PIEZAS[c].cab(P, g); if (e && PIEZAS[e] && PIEZAS[e].esp) PIEZAS[e].esp(P, g) }
   const a = deClase(o.aura) || (typeof AURA_HAZ !== 'undefined' && AURA_HAZ[o.aura]); if (a && typeof auraClase === 'function') auraClase(a, P, g) }

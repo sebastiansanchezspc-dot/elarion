@@ -112,34 +112,24 @@ function tgtFrame(t) {
 }
 function fichaMob(k) {
   const d = MOBS[k], x = mobX(k), c = CARDS && CARDS[k], ct = CARD_TIER && CARD_TIER[d.tier], deb = debilA(x.e);
-  const drops = (d.drops || []).map(([id, p]) => { const m = MATS[id] || { n: id, c: '#fff' }; return `<div><i style="background:${m.c};color:${m.c}"></i>${esc(m.n)} <small style="color:var(--mut)">${Math.min(100, Math.round(p * 150))}%</small></div>` }).join('') + (d.eq ? `<div><i style="background:#b55cff;color:#b55cff"></i>Equipo <small style="color:var(--mut)">${Math.round(d.eq * 100)}%</small></div>` : '');
-  const kills = (S && S.kills && S.kills[k]) || 0;
-  win('Ficha de monstruo', `<div class="mf"><div class="pic">${PORT[k] ? `<img src="${PORT[k]}">` : `<div style="display:grid;place-items:center;height:100%;opacity:.4">${svgI('skull', 1.5)}</div>`}<div class="tier" style="color:${ct ? ct.c : '#fff'}">${esc(ct ? ct.n : d.tier)}</div></div>
-    <div><div style="font:800 20px var(--f-tit);color:${d.boss ? '#ffb35a' : '#ffe9a8'}">${esc(d.n)}</div><div style="color:var(--mut);font-size:12.5px;margin:2px 0 8px">${esc(d.desc || '')}</div>
-    <div class="st"><div><span>Nivel</span><b>${d.lv}</b></div><div><span>Vida</span><b>${d.hp.toLocaleString('es')}</b></div>
-    <div><span>Ataque</span><b>${d.atk}</b></div><div><span>Conducta</span><b>${d.agg ? 'Agresivo' : 'Pasivo'}${d.flee ? ' · huye' : ''}</b></div>
-    <div><span>Elemento</span><b>${elemDot(x.e)}${ELEM_N[x.e]}</b></div><div><span>Raza</span><b>${RAZA_N[x.r]}</b></div>
-    <div><span>Tamaño</span><b>${TAM_N[x.t]}</b></div><div><span>Débil a</span><b>${deb.length ? deb.map(e => elemDot(e) + ELEM_N[e]).join(' ') : '—'}</b></div>
-    <div><span>Experiencia</span><b>${(d.xp * RATE).toLocaleString('es')}</b></div><div><span>Zeny</span><b>${d.g[0]}–${d.g[1]}</b></div>
-    <div><span>Velocidad</span><b>${d.sp > 100 ? 'Muy rápido' : d.sp > 75 ? 'Rápido' : d.sp > 50 ? 'Normal' : 'Lento'}</b></div><div><span>Cazados</span><b>${kills}</b></div></div></div></div>
-    <div class="lbl">Dónde vive</div><div style="font-size:12.5px">${mapasDe(k).map(esc).join(' · ') || (d.event ? 'Solo durante su evento' : '—')}</div>
-    <div class="lbl">Botín</div><div class="drops">${drops || '<small>—</small>'}</div>
-    ${c ? `<div class="lbl">Carta</div><div class="drops"><div style="flex:1"><i style="background:${ct.c};color:${ct.c}"></i><b>Carta ${esc(d.n)}</b>&nbsp;<small style="color:var(--mut)">(${c.slot}) ${esc(c.d)} · 1 en ${Math.round(1 / ct.p).toLocaleString('es')}</small></div></div>` : ''}
-    <div class="lbl">Consejo</div><div style="font-size:12.5px;color:#cfd6ea">${deb.length ? 'Usa habilidades de ' + deb.map(e => ELEM_N[e]).join(' o ') + ': hacen +50% de daño.' : 'No tiene debilidad elemental.'}${x.e === 'fantasma' ? ' Los ataques neutros le hacen la mitad.' : ''}${x.r === 'nomuerto' ? ' Lo sagrado le hace +60%.' : ''}</div>`);
+  const kills = (S && S.kills && S.kills[k]) || 0, f = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`, orb = id => { try { return FORJA.orb(id) } catch (e) { return '' } };
+  const drops = (d.drops || []).map(([id, p]) => `<div>${orb(id)}<span>${esc((MATS[id] || { n: id }).n)}</span><b>${Math.min(100, Math.round(p * 150))}%</b></div>`).join('') + (d.eq ? `<div><em class="fm-eq"></em><span>Pieza de equipo</span><b>${Math.round(d.eq * 100)}%</b></div>` : '') + (c ? `<div><em style="background:${ct.c}"></em><span>Carta ${esc(d.n)}<small>${esc(c.d)}</small></span><b>1 en ${Math.round(1 / ct.p).toLocaleString('es')}</b></div>` : '');
+  win(d.n, `<div class="fm"><div class="fm-a"><i class="${d.boss ? 'jefe' : ''}">${PORT[k] ? `<img src="${PORT[k]}" alt="">` : '<u>?</u>'}</i><p><b>Nivel ${d.lv}${ct ? ` <span>${esc(ct.n)}</span>` : ''}</b>${esc(d.desc || '')}</p></div>
+    <div class="fm-d">${f('Vida', d.hp.toLocaleString('es'))}${f('Ataque', d.atk)}${f('Elemento', elemDot(x.e) + ELEM_N[x.e])}${f('Débil a', deb.length ? deb.map(e => elemDot(e) + ELEM_N[e]).join('<br>') : 'Nada')}${f('Raza', RAZA_N[x.r])}${f('Conducta', d.agg ? 'Agresivo' : d.flee ? 'Huye' : 'Pasivo')}${f('EXP', (d.xp * RATE).toLocaleString('es'))}${f('Zeny', d.g[0] + ' a ' + d.g[1])}${f('Tamaño', TAM_N[x.t])}${f('Cazados', kills)}</div>
+    <h4>Qué suelta</h4><div class="fm-b">${drops || '<span>Nada</span>'}</div>
+    <h4>Dónde vive</h4><p class="fm-p">${mapasDe(k).map(esc).join(', ') || (d.event ? 'Sólo durante su evento' : 'En ningún mapa por ahora')}.${deb.length ? ` Las habilidades de ${deb.map(e => ELEM_N[e]).join(' o ')} le hacen 50% más de daño.` : ''}${x.e === 'fantasma' ? ' Los ataques neutros le hacen la mitad.' : ''}${x.r === 'nomuerto' ? ' Lo sagrado le hace 60% más.' : ''}</p></div>`);
 }
 function bestiario() {
   const ks = Object.keys(MOBS).sort((a, b) => MOBS[a].lv - MOBS[b].lv);
-  win('Bestiario', `<p style="margin:0 0 8px;color:var(--mut);font-size:12.5px">${ks.filter(k => S.kills && S.kills[k]).length} de ${ks.length} monstruos descubiertos. Toca uno para ver su ficha.</p>
-   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px">${ks.map(k => { const d = MOBS[k], seen = S.kills && S.kills[k], x = mobX(k);
-     return `<button data-k="${k}" style="padding:6px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid ${d.boss ? 'rgba(255,154,31,.6)' : 'rgba(255,255,255,.1)'};text-align:center">
-       <div style="width:72px;height:72px;margin:0 auto 4px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#3c5596,#0e1430 75%);${seen ? '' : 'filter:brightness(.15)'}">${PORT[k] ? `<img src="${PORT[k]}" style="width:100%;height:100%">` : `<div style="padding:18px;opacity:.5">${svgI('skull', 1.5)}</div>`}</div>
-       <b style="display:block;font-size:11.5px;line-height:1.15">${seen ? esc(d.n) : '???'}</b><small style="color:var(--mut);font-size:10.5px">${elemDot(x.e)}Nv ${d.lv}</small></button>` }).join('')}</div>`,
+  win('Bestiario', `<p class="bt-p">${ks.filter(k => S.kills && S.kills[k]).length} de ${ks.length} descubiertos. Toca uno para ver su ficha.</p>
+   <div class="bt-g">${ks.map(k => { const d = MOBS[k], seen = S.kills && S.kills[k];
+     return `<button data-k="${k}" class="bt${d.boss ? ' jefe' : ''}${seen ? '' : ' no'}"><i>${PORT[k] ? `<img src="${PORT[k]}" alt="">` : '<u>?</u>'}</i><b>${seen ? esc(d.n) : 'Nv ' + d.lv}</b></button>` }).join('')}</div>`,
    ev => { const b = ev.target.closest('[data-k]'); if (b) fichaMob(b.dataset.k) });
 }
 
 // ---------------- eventos ----------------
 // Hora feliz: los primeros 15 minutos de cada hora, EXP ×1,5. Invasión dorada: minutos 30–35, salen Brotines Dorados en la pradera.
-const hoy = () => new Date().toISOString().slice(0, 10);
+const hoy = () => new Date().toLocaleDateString('sv'); // el día cambia a la medianoche de quien juega
 const EV = {
   feliz() { const m = new Date().getMinutes(); return m < 15 },
   dorada() { const m = new Date().getMinutes(); return m >= 30 && m < 35 },
@@ -158,13 +148,13 @@ function eventos() {
   const dd = diaria(), f = EV.feliz(), g = EV.dorada();
   const bosses = Object.keys(MOBS).filter(k => MOBS[k].boss && mapasDe(k).length);
   const row = (ico, t, d, tm, on, btn) => `<div class="ev${on ? ' live' : ''}"><div class="eico">${svgI(ico, 1.8)}</div><div><b>${t}</b><small>${d}</small></div><div class="tm${on ? ' on' : ''}">${tm}${btn ? '<br>' + btn : ''}</div></div>`;
-  win('Eventos', row('gift', 'Recompensa diaria', 'Entra cada día: 500 zeny, 2 Plumas Errantes y 1 Pluma de Regreso.', dd.login ? 'Recogida ✔' : 'Disponible', !dd.login, dd.login ? '' : '<button class="gbtn" data-a="login" style="margin-top:4px">Recoger</button>')
-    + row('sun', 'Hora feliz', 'Los primeros 15 minutos de cada hora toda la EXP sube ×1,5.', f ? 'ACTIVA · ' + mmss(EV.falta(15)) : 'En ' + mmss(EV.falta(0)), f)
-    + row('coin', 'Invasión dorada', 'Del minuto 30 al 35 aparecen Brotines Dorados en las Praderas de Lumen. Siempre sueltan equipo Épico.', g ? 'ACTIVA · ' + mmss(EV.falta(35)) : 'En ' + mmss(EV.falta(30)), g, '<button class="gbtn" data-a="ir" data-m="pradera" style="margin-top:4px">Ir</button>')
+  win('Eventos', row('gift', 'Recompensa diaria', '500 zeny, 2 Plumas Errantes y 1 Pluma de Regreso.', dd.login ? 'Recogida ✔' : 'Disponible', !dd.login, dd.login ? '' : '<button class="gbtn" data-a="login" style="margin-top:4px">Recoger</button>')
+    + row('sun', 'Hora feliz', 'EXP ×1,5 los primeros 15 minutos de cada hora.', f ? 'ACTIVA · ' + mmss(EV.falta(15)) : 'En ' + mmss(EV.falta(0)), f)
+    + row('coin', 'Invasión dorada', 'Brotines Dorados en las Praderas: siempre sueltan equipo Épico.', g ? 'ACTIVA · ' + mmss(EV.falta(35)) : 'En ' + mmss(EV.falta(30)), g, '<button class="gbtn" data-a="ir" data-m="pradera" style="margin-top:4px">Ir</button>')
     + row('skull', 'Caza diaria: ' + esc(MOBS[dd.m].n), `Caza ${dd.need} en ${esc(mapasDe(dd.m)[0] || '')}. Premio: ${S.L * 150} zeny, 5 pociones y 30 cristales.`, dd.done ? 'Completada ✔' : Math.min(dd.n, dd.need) + ' / ' + dd.need, dd.n >= dd.need && !dd.done,
       dd.n >= dd.need && !dd.done ? '<button class="gbtn" data-a="caza" style="margin-top:4px">Cobrar</button>' : dd.done ? '' : `<button class="gbtn" data-a="ir" data-m="${Object.keys(MAPAS).find(id => (MAPAS[id].mobs || []).some(r => r[0] === dd.m))}" style="margin-top:4px">Ir</button>`)
     + '<div class="lbl">Jefes del mundo</div>' + bosses.map(k => { const d = MOBS[k], mid = Object.keys(MAPAS).find(id => (MAPAS[id].mobs || []).some(r => r[0] === k)), here = G.map === mid && G.mobs.find(m => m.k === k);
-      return row('skull', esc(d.n), `Nivel ${d.lv} · ${esc(MAPAS[mid].n)} · ${d.boss === 2 ? 'jefe de mazmorra, pensado para party' : 'jefe de campo'}. Reaparece cada ${Math.round((d.respawn || 120) / 60 * 10) / 10} min.`,
+      return row('skull', esc(d.n), `Nivel ${d.lv} · ${esc(MAPAS[mid].n)} · ${d.boss === 2 ? 'jefe de mazmorra' : 'jefe de campo'}. Reaparece cada ${Math.round((d.respawn || 120) / 60 * 10) / 10} min.`,
         here ? (here.dead ? 'Muerto' : 'VIVO') : 'En su guarida', here && !here.dead, `<button class="gbtn" data-a="ir" data-m="${mid}" style="margin-top:4px">Ir</button>`) }).join(''),
     ev => { const b = ev.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
       if (a === 'login') { dd.login = 1; S.z += 500; S.plE += 2; S.plR += 1; log('Recompensa diaria: +500 zeny, +2 Plumas Errantes, +1 Pluma de Regreso.', 'sys'); toast('¡Recompensa diaria recogida!') }
@@ -186,11 +176,35 @@ function eventTick(dt) {
 function toast(t) { const el = $i('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, 2600) }
 
 // ---------------- menú, chat, joystick ----------------
+// dibujos de línea para los accesos del mundo (los pintados quedan para el cajón, donde sí se lucen)
+const LINEA = {
+  eq: '<path class="r" d="M8 3.5 4 6l-1.5 4 3.5 1.5V20h12v-8.5L21.5 10 20 6l-4-2.5c-1 2-2.4 2.8-4 2.8S9 5.5 8 3.5Z"/><path d="M12 6.3V20M6 15h12"/>',
+  hab: '<path class="r" d="M12 2.8 14.4 9l6.4 2.6-6.4 2.6L12 20.6l-2.4-6.4-6.4-2.6L9.6 9Z"/><path d="M19.5 3v4M17.5 5h4M4.5 17.5v3.5M2.8 19.2h3.5"/>',
+  ev: '<rect class="r" x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.8h17M8 2.8V6.5M16 2.8V6.5"/><path class="o" d="m12 11.4 1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.2-2.4 1.2.5-2.6-1.9-1.8 2.6-.4Z"/>',
+  menu: '<path d="M4 6.5h16M4 12h16M4 17.5h10"/>',
+  ir: '<path d="M4 12h14M13 6.5 18.8 12 13 17.5"/>', alto: '<path d="M8.5 6v12M15.5 6v12"/>', ver: '<path d="m9 5.5 6.5 6.5L9 18.500"/>',
+};
+const linea = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${LINEA[k]}</svg>`;
+// Todo el juego en un cajón: [clave, nombre, dibujo, acción]
+const CAJON = [
+  ['Tu héroe', [['inv', 'Equipo', 'Menú Bolsa', () => bolsa()], ['lin', 'Camino', 'Menú Camino', () => typeof CAMINO !== 'undefined' && CAMINO.abrir()], ['atr', 'Atributos', 'Menú Atributos', () => PROG.atributos()], ['hab', 'Habilidades', 'Menú Habilidades', () => PROG.habilidades()]]],
+  ['Mundo', [['map', 'Mapa', 'Menú Mapa', () => PROG.mundo()], ['mis', 'Misiones', 'Menú Misión', () => misiones()], ['best', 'Bestiario', 'Menú Bestiario', () => bestiario()], ['ev', 'Eventos', 'Menú Eventos', () => eventos()]]],
+  ['', [['opt', 'Ajustes', 'Menú Ajustes', () => ajustes()]]],
+];
+function cajon(on) {
+  let c = $i('cajon'); if (!c) { c = document.createElement('div'); c.id = 'cajon'; document.body.appendChild(c);
+    c.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { cajon(false); const [x, y] = b.dataset.c.split('.'); return CAJON[x][1][y][3]() } if (e.target.closest('.cj-f,.cj-x')) cajon(false) }) }
+  if (on) { const p = typeof PROG !== 'undefined' ? PROG.pend() : {}, d = { atr: p.a, hab: p.h, ev: eventosPend() };
+    c.innerHTML = `<div class="cj-f"></div><div class="cj" role="dialog" aria-label="Menú"><div class="cj-h"><div><b>${esc(S.name)}</b><small>Nivel ${S.L} · ${esc(CL[S.cls].n)}</small></div><button class="cj-x" aria-label="Cerrar">×</button></div>
+      <div class="cj-m"><span><i style="background:radial-gradient(#ffe99a,#d59a1c)"></i>${S.z.toLocaleString('de-DE')} zeny</span><span><i style="background:radial-gradient(#d9f4ff,#4aa8ff)"></i>${S.cris.toLocaleString('de-DE')} cristales</span></div>` +
+      CAJON.map(([t, l], x) => (t ? `<div class="cj-t">${t}</div>` : '') + `<div class="cj-g">` + l.map(([k, n, i], y) => `<button class="cj-b" data-c="${x}.${y}"><span class="ic2">${svgI(k, 1.8, null, i)}</span>${n}${d[k] ? '<b class="dot"></b>' : ''}</button>`).join('') + '</div>').join('') + '</div>'; void c.offsetWidth }
+  c.classList.toggle('on', !!on) }
 function buildMenu() {
-  const it = [['ev', 'Eventos', eventos], ['best', 'Bestiario', bestiario], ['inv', 'Héroe', () => bolsa()], ['atr', 'Atributos', () => PROG.atributos()], ['hab', 'Habilidades', () => PROG.habilidades()], ['map', 'Mapa', mapaMundo], ['mis', 'Misiones', () => misiones()], ['opt', 'Ajustes', () => ajustes()]];
-  const m = $i('menu'); m.innerHTML = it.map(([k, n], i) => `<button class="mi" data-i="${i}" title="${n}"><span class="ico">${svgI(k, 1.8, null, { inv: 'Menú Bolsa', mis: 'Menú Misión', atr: 'Menú Atributos', hab: 'Menú Habilidades' }[k] || 'Menú ' + n)}</span>${n}${k === 'ev' ? '<b class="dot" id="evDot" hidden></b>' : ''}</button>`).join('');
+  const it = [['eq', 'Equipo', () => bolsa()], ['hab', 'Habilidades', () => PROG.habilidades()], ['ev', 'Eventos', eventos], ['menu', 'Menú', () => cajon(true)]];
+  const m = $i('menu'); m.innerHTML = it.map(([k, n], i) => `<button class="mb" data-i="${i}" title="${n}" aria-label="${n}">${linea(k)}<b class="dot" data-d="${k}"${k === 'ev' ? ' id="evDot"' : ''} hidden></b></button>`).join('');
   m.onclick = e => { const b = e.target.closest('[data-i]'); if (b) it[+b.dataset.i][2]() };
   $i('mmring').onclick = () => typeof PROG !== 'undefined' ? PROG.mapa() : mapaMundo(); $i('pport').onclick = () => bolsa(); $i('tgt').onclick = () => G.tgt && fichaMob(G.tgt.k);
+  $i('chat').addEventListener('click', e => { if (document.body.classList.contains('touch') && !e.target.closest('nav')) $i('chat').classList.toggle('ab') });
   document.querySelector('#chat nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#chat nav button').forEach(x => x.classList.toggle('on', x === b)); $i('chat').dataset.f = b.dataset.f };
   if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('touch'); $i('joy').hidden = false; joystick() }
 }
@@ -213,7 +227,7 @@ const TIPS = [
   'Lo sagrado hace <b>+60%</b> a los no-muertos de la Cripta de Varkh.',
   'Durante la <b>Hora Feliz</b> (primeros 15 min de cada hora) toda la EXP sube ×1,5.',
   'El botón <b>AUTO</b> caza solo: busca monstruos, usa tus habilidades, toma pociones y recoge el botín.',
-  '<b>Auto misión</b> camina hasta el objetivo, cruza los portales y caza lo que pide la misión.',
+  '<b>Toca la misión</b> y tu héroe camina hasta el objetivo, cruza los portales y caza lo que pide la misión.',
   'Los nombres en <b>naranja o rojo</b> son monstruos de nivel más alto que tú. En gris, ya no te dan casi nada.',
   'La <b>Caza diaria</b> cambia cada día y da zeny, pociones y cristales.',
   'Lo que brilla (rareza, refinado, auras) solo se gana jugando. La tienda es solo apariencia.',
@@ -221,11 +235,10 @@ const TIPS = [
 ];
 let ldTipT = null;
 // cada viaje muestra una foto del lugar al que vas (ia3d/fondos.js las saca del juego)
-const ARTE_MAPA = { pradera: 1, bosque: 2, pantano: 2, dunas: 3, ceniza: 4, forja: 4, gruta: 5, cripta: 5, templo: 5, lumen: 6, norte: 7, picos: 8, fortaleza: 8, ambar: 9 };
+const CARGA_V = 1;
 function showLoad(title, sub, mapId) {
   const ld = $i('load'); ld.classList.remove('out'); ld.hidden = false;
-  const n = ARTE_MAPA[mapId] ? ARTE_MAPA[mapId] - 1 : Math.floor(Math.random() * ARTE.length);
-  ld.style.backgroundImage = `url(${ARTE[n]})`;
+  const a = ld.querySelector('.ld-a'); a.style.backgroundImage = `url(arte/mapa_${MAPAS[mapId] ? mapId : 'lumen'}.jpg?v=${CARGA_V})`; a.style.animation = 'none'; void a.offsetWidth; a.style.animation = '';
   $i('ldw').innerHTML = esc(title || '') + (sub ? `<small>${esc(sub)}</small>` : '');
   const tip = () => $i('ldtip').innerHTML = TIPS[Math.floor(Math.random() * TIPS.length)]; tip(); clearInterval(ldTipT); ldTipT = setInterval(tip, 4000);
 }

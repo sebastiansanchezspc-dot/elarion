@@ -34,16 +34,7 @@
   #salon .sl-pie .hx-btn,#salon .sl-acc .hx-btn{min-height:48px}
   #salon .sl-et button{width:46px;min-height:46px}#salon .sl-et button:not(.on) span{display:none}#salon .sl-et .on span{font-size:14px;white-space:nowrap}
   /* ---- mundo ---- */
-  html body.enjuego #me{transform:scale(.8);transform-origin:top left;left:var(--iz)!important}
-  html body.enjuego #menu{transform:none!important;right:calc(var(--de) + 100px)!important;top:calc(4px + var(--st))!important;max-width:none;flex-wrap:nowrap;gap:0!important;opacity:1}
-  html body.enjuego #menu .mi{width:auto!important;min-width:46px;height:48px!important;padding:0 4px!important;justify-content:center;font-size:10.5px!important;white-space:nowrap}html body.enjuego #menu .mi .ico{width:32px!important;height:32px!important}
-  html body.enjuego #mapbox{transform:scale(.9);transform-origin:top right;right:var(--de)!important}
-  html body.enjuego #quest{transform:scale(.82);transform-origin:top left;left:var(--iz)!important;top:calc(68px + var(--st))!important;opacity:.95}html body.enjuego #quest .go{min-height:40px;font-size:15px}
-  html body.enjuego #joy{left:calc(var(--sl) + 22px);bottom:calc(var(--ab) + 10px);width:124px;height:124px}
-  html body.enjuego:not(.barra) #act{transform:scale(.82)!important;transform-origin:bottom right!important;right:var(--de)!important;bottom:calc(var(--ab) + 6px)!important}
-  html body.enjuego.touch #act .sk .k{display:none}html body.enjuego.touch:not(.barra) #auto{translate:-18px -8px}   /* sin teclado no hacen falta los números */
-  html body.enjuego.barra #act{transform:translateX(-50%) scale(.9)!important;bottom:calc(var(--ab) + 4px)!important}
-  html body.enjuego.touch #chat{left:calc(var(--sl) + 164px)!important;right:auto!important;bottom:calc(var(--ab) + 8px)!important;width:min(250px,calc(100vw - var(--sl) - var(--sr) - 460px))!important;height:72px!important}
+  /* el HUD vive en ui/mando.css */
   /* con una ventana o un diálogo abierto, el resto de la interfaz se esconde: así no se cruzan textos */
   body:has(#win:not([hidden]),#dlg:not([hidden]),#prog:not([hidden])) :is(#menu,#quest,#act,#chat,#joy,#ov,#tgt,#me,#mapbox){opacity:0!important;pointer-events:none!important}   /* no visibility: los dibujos de las ventanas comparten recortes con estos */
   body:has(#win:not([hidden]),#dlg:not([hidden]),#prog:not([hidden])) :is(#menu,#act,#quest,#chat,#joy,#me,#mapbox) *{pointer-events:none!important}

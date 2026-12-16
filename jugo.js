@@ -91,7 +91,7 @@ const JUGO = (() => {
     cam.position.set(px, py, pz);
     st.shk = Math.max(0, st.shk - dt * 2.2); const a = st.shk * st.shk * .38, tt = performance.now() / 1000;
     const sx = (Math.sin(tt * 57) + Math.sin(tt * 91) * .5) * a, sy = (Math.sin(tt * 73 + 1) + Math.sin(tt * 113) * .5) * a;
-    cam.lookAt(cx, st.ct.y + 1.6 * Math.min(1, D / 12), cz); cam.translateX(sx); cam.translateY(sy);
+    cam.lookAt(cx, st.ct.y + 1.6 * Math.min(1, D / 12), cz); cam.translateX(sx); cam.translateY(sy); if (typeof LATERAL !== 'undefined') LATERAL.camara(dt);
   }
   return { golpe, herido, escala, tick, camara, st };
 })();

@@ -293,12 +293,12 @@ const MOBS = {
              desc: 'Vuela en enjambres por la cripta. Muy rápido, poca vida.' },
   esque:   { n: 'Esqueleto Errante',  tier: 'elite',    hab: 'cripta',  lv: 10, hp: 290,  atk: 26, xp: 98,   g: [8, 16],    sp: 70,  r: 15, agg: 190, undead: 1, drops: [['hueso', .5], ['hierro', .25], ['esencia', .15]], eq: .06,
              desc: 'Soldado del antiguo ejército de Varkh. No-muerto: débil a la luz.' },
-  dorado:  { n: 'Brotín Dorado',      tier: 'especial', hab: 'pradera', lv: 6,  hp: 320,  atk: 0,  xp: 500,  g: [80, 120],  sp: 120, r: 15, agg: 0,   flee: 1, rare: 1, drops: [['estrella', 1]], eq: 1, minR: 2,
+  dorado:  { n: 'Brotín Dorado',      tier: 'especial', hab: 'pradera', lv: 6,  hp: 320,  atk: 0,  xp: 500,  g: [80, 120],  sp: 120, r: 15, agg: 0,   flee: 1, rare: 1, respawn: 1e9, drops: [['estrella', 1]], eq: 1, minR: 2,
              desc: 'Monstruo de misión oculta. Huye de ti y se esconde si tardas. Siempre suelta equipo Épico o mejor.' },
   alfa:    { n: 'Colmillo Gris',      tier: 'campo',    hab: 'bosque',  lv: 11, hp: 1900, atk: 34, xp: 900,  g: [90, 140],  sp: 105, r: 26, agg: 230, boss: 1, respawn: 90, drops: [['corazon', 1], ['colmillo', 1], ['hierro', 1]], eq: 1, neq: 2,
              desc: 'Jefe de campo. El alfa de la manada: muerde en área y se enfurece a media vida, llamando a sus lobos.' },
   varkh:   { n: 'Varkh, el Rey Óseo', tier: 'mazmorra', hab: 'cripta',  lv: 15, hp: 7500, atk: 50, xp: 4000, g: [400, 600], sp: 75,  r: 34, agg: 260, boss: 2, undead: 1, respawn: 150, drops: [['corona', 1], ['esencia', 1], ['hueso', 1]], eq: 1, neq: 3,
-             desc: 'Jefe de mazmorra. Golpe Sepulcral en área, lluvia de huesos y levanta esqueletos al 66% y 33% de vida. Pensado para party.' },
+             desc: 'Jefe de mazmorra. Golpe Sepulcral en área, lluvia de huesos y levanta esqueletos al 66% y 33% de vida. Su golpe cargado se avisa en el suelo: sal del círculo.' },
   // ---- nuevos de la pradera y el bosque ----
   lanudo:  { n: 'Lanudo',             tier: 'basico',   hab: 'pradera', lv: 4,  hp: 140,  atk: 11, xp: 36,   g: [4, 9],     sp: 60,  r: 15, agg: 0,   drops: [['lana', .5], ['hoja', .2]], eq: .04,
              desc: 'Carnero de lana espesa. Pasta tranquilo, pero si lo golpeas embiste con los cuernos.' },
@@ -332,7 +332,7 @@ const MOBS = {
   tejedora:{ n: 'Tejedora de Cuarzo', tier: 'elite',    hab: 'gruta',    lv: 21, hp: 760,  atk: 52, xp: 300,  g: [14, 26],   sp: 90,  r: 16, agg: 200, drops: [['cuarzo', .4], ['seda', .3]], eq: .06,
              desc: 'Su seda se volvió cristal con los años. Deja púas de cuarzo en el suelo al morir.' },
   lyra:    { n: 'Lyra, Reina de Cristal', tier: 'mazmorra', hab: 'gruta', lv: 24, hp: 16000, atk: 70, xp: 9000, g: [700, 1000], sp: 60, r: 36, agg: 260, boss: 2, respawn: 180, drops: [['cuarzo', 1], ['estrella', 1], ['corona', 1]], eq: 1, neq: 3,
-             desc: 'Jefa de mazmorra. Canta y los cristales del suelo vibran: hay que romper 4 pilares para quitarle el escudo. A 30% encierra a un jugador en cristal y la party debe liberarlo.' },
+             desc: 'Jefa de mazmorra. Canta y los cristales del suelo vibran: cuando el círculo se llene, no estés dentro.' },
   // ---- Templo Sumergido (mazmorra, nivel 26-32) ----
   marea:   { n: 'Centinela de Marea', tier: 'elite',    hab: 'templo',   lv: 27, hp: 1500, atk: 66, xp: 420,  g: [18, 34],   sp: 55,  r: 17, agg: 200, drops: [['escama', .45], ['perla', .1]], eq: .06,
              desc: 'Armadura vacía llena de agua. Débil al rayo; inmune a la ralentización.' },
@@ -343,9 +343,9 @@ const MOBS = {
   cangrejo:{ n: 'Cangrejo Coral',     tier: 'medio',    hab: 'templo',   lv: 27, hp: 1300, atk: 60, xp: 380,  g: [16, 30],   sp: 55,  r: 17, agg: 150, drops: [['coral', .45], ['perla', .1]], eq: .05,
              desc: 'Lleva un arrecife en la espalda. Sus pinzas rompen escudos.' },
   thalass: { n: 'Thalass, Voz del Abismo', tier: 'mazmorra', hab: 'templo', lv: 32, hp: 30000, atk: 88, xp: 16000, g: [1200, 1600], sp: 55, r: 40, agg: 280, boss: 2, respawn: 240, drops: [['perla', 1], ['escama', 1], ['corona', 1]], eq: 1, neq: 3,
-             desc: 'Jefe final de la mazmorra. Inunda la sala por fases: la party sube a plataformas mientras el agua sube. Pensado para 5 jugadores con roles.' },
+             desc: 'Jefe final de la mazmorra. Su voz levanta la marea y golpea en área. Ven con el conjunto de Mithril completo.' },
   // ---- Evento de temporada ----
-  lunar:   { n: 'Conejo Lunar',       tier: 'especial', hab: 'pradera',  lv: 10, hp: 500,  atk: 0,  xp: 800,  g: [60, 100],  sp: 130, r: 13, agg: 0,   flee: 1, rare: 1, event: 'lunar', drops: [['luna', 1]], eq: .5,
+  lunar:   { n: 'Conejo Lunar',       tier: 'especial', hab: 'pradera',  lv: 10, hp: 500,  atk: 0,  xp: 800,  g: [60, 100],  sp: 130, r: 13, agg: 0,   flee: 1, rare: 1, respawn: 300, event: 'lunar', drops: [['luna', 1]], eq: .5,
              desc: 'Solo aparece durante el Festival de la Luna Llena. Suelta Pétalos Lunares para canjear el traje del evento.' },
   // ---- Ciénaga Brumosa (nivel 22-28) ----
   sapo:    { n: 'Sapo de Ciénaga',     tier: 'medio',    hab: 'pantano',  lv: 22, hp: 980,  atk: 52, xp: 300,  g: [14, 26],   sp: 50,  r: 15, agg: 0,   drops: [['lodo', .5], ['ancas', .3]], eq: .05,
@@ -373,18 +373,18 @@ const MOBS = {
   esque_hielo:{ n: 'Caballero Helado', tier: 'elite',    hab: 'fortaleza', lv: 36, hp: 3100, atk: 98, xp: 760, g: [24, 44],   sp: 65,  r: 16, agg: 210, undead: 1, drops: [['escarcha', .4], ['hueso', .3], ['esencia', .15]], eq: .06,
              desc: 'La guardia de la Reina del Invierno. No duermen, no comen y no olvidan.' },
   lyra_hielo:{ n: 'Ysolde, Reina del Invierno', tier: 'mazmorra', hab: 'fortaleza', lv: 40, hp: 42000, atk: 122, xp: 23000, g: [1600, 2200], sp: 60, r: 40, agg: 280, boss: 2, respawn: 240, drops: [['corazon_hielo', 1], ['estrella', 1], ['corona', 1]], eq: 1, neq: 3,
-             desc: 'Jefa de mazmorra. Congela la sala por turnos: hay que pararse en los braseros para no quedar de hielo. Pensada para party.' },
+             desc: 'Jefa de mazmorra. Su escarcha golpea en área; muévete apenas veas el aviso en el suelo.' },
   // ---- Tierras de Ceniza (nivel 38-44) ----
   salamandra:{ n: 'Salamandra Ígnea',  tier: 'medio',    hab: 'ceniza',   lv: 38, hp: 3000, atk: 108, xp: 820, g: [26, 46],   sp: 85,  r: 16, agg: 170, drops: [['ascua', .45], ['escama', .2]], eq: .05,
              desc: 'Nada en la lava como en agua. Su cresta arde más cuanto más se enoja.' },
-  diablillo:{ n: 'Diablillo de Ceniza', tier: 'elite',   hab: 'ceniza',   lv: 40, hp: 2700, atk: 116, xp: 870, g: [28, 50],   sp: 95,  r: 15, agg: 210, drops: [['cuerno_diablo', .4], ['ascua', .3]], eq: .06,
+  diablillo:{ n: 'Diablillo de Ceniza', tier: 'elite',   hab: 'ceniza',   lv: 40, hp: 2700, atk: 116, xp: 870, g: [28, 50],   sp: 95,  r: 15, agg: 210, drops: [['cuerno_diablo', .4], ['ascua', .3], ['estrella', .04]], eq: .06,
              desc: 'Travieso y cruel. Vuela bajo, pincha con su tridente y se ríe cuando fallas.' },
   murci_fuego:{ n: 'Murciélago Ígneo', tier: 'medio',    hab: 'ceniza',   lv: 39, hp: 2200, atk: 110, xp: 780, g: [24, 44],   sp: 125, r: 12, agg: 200, fly: 1, drops: [['ascua', .35], ['ala', .3]], eq: .05,
              desc: 'Duerme colgado sobre los ríos de lava. Sus alas sueltan chispas al batir.' },
-  golem_magma:{ n: 'Gólem de Magma',   tier: 'elite',    hab: 'ceniza',   lv: 42, hp: 5300, atk: 124, xp: 1100, g: [30, 54],  sp: 40,  r: 20, agg: 150, drops: [['ascua', .5], ['hierro', .4]], eq: .06,
+  golem_magma:{ n: 'Gólem de Magma',   tier: 'elite',    hab: 'ceniza',   lv: 42, hp: 5300, atk: 124, xp: 1100, g: [30, 54],  sp: 40,  r: 20, agg: 150, drops: [['ascua', .5], ['esencia', .4], ['escama_dragon', .06]], eq: .06,
              desc: 'Roca fundida que camina. Cada pisotón abre grietas de fuego en el suelo.' },
-  dragon:  { n: 'Ignar, Dragón de Ceniza', tier: 'mazmorra', hab: 'forja', lv: 50, hp: 70000, atk: 150, xp: 40000, g: [3000, 4000], sp: 70, r: 44, agg: 300, boss: 2, respawn: 300, drops: [['escama_dragon', 1], ['corazon_dragon', 1], ['estrella', 1]], eq: 1, neq: 4,
-             desc: 'Jefe final de la Forja. Escupe fuego en cono, bate las alas para empujar a la party y a 30% vuela y llueven brasas. Para 5 jugadores con roles.' },
+  dragon:  { n: 'Ignar, Dragón de Ceniza', tier: 'mazmorra', hab: 'forja', lv: 50, hp: 70000, atk: 150, xp: 40000, g: [3000, 4000], sp: 70, r: 44, agg: 300, boss: 2, respawn: 300, drops: [['escama_dragon', 1, 6], ['corazon_dragon', 1], ['estrella', 1, 3]], eq: 1, neq: 4,
+             desc: 'Jefe final de la Forja. Sus escamas y su corazón son el metal de la etapa Astral, la cima de la forja.' },
 };
 
 // ---------- Cartas ----------
@@ -450,7 +450,7 @@ const AURAS = {
   viento:   { n: 'Danza del Viento',    c: '#d8fff0', d: 'Recorre todas las zonas a pie y termina la Carrera de las Cumbres en primer lugar.' },
   sagrada:  { n: 'Luz Santa',           c: '#fff1a0', d: 'Revive a 500 aliados y cura 10.000.000 de vida en mazmorras.' },
   vacio:    { n: 'Horizonte del Vacío', c: '#b06bff', d: 'Derrota a Nyx, Rey de la Noche Eterna, en Pesadilla sin morir.' },
-  ascension:{ n: 'Ascensión Dorada',   c: '#ffe08a', d: 'Llega a nivel 120 y despierta tu clase. Flotas sobre un sello dorado entre rayos de luz y plumas que suben.' },
+  ascension:{ n: 'Ascensión Dorada',   c: '#ffe08a', d: 'Llega a nivel 60 y despierta tu clase. Flotas sobre un sello dorado entre rayos de luz y plumas que suben.' },
   abismo:   { n: 'Trono del Abismo',   c: '#9a5cff', d: 'Derrota a los 14 jefes de mazmorra en Pesadilla. Flotas sobre un vórtice negro con llamas violetas y oro.' },
   mariposas:{ n: 'Jardín de Mariposas', c: '#c8b8ff', d: 'Atrapa las 40 mariposas raras del mundo (aparecen de noche).' },
 };
@@ -625,7 +625,7 @@ const QUESTS = [
   { t: 'Brotes rebeldes', k: 'kill', m: 'brotin', n: 8, xp: 200, g: 60, pot: 3,
     d: 'Los Brotines están arrasando los huertos al este del pueblo. Derrota 8.' },
   { t: 'El arte de la forja', k: 'craft', n: 1, xp: 300, g: 80, pot: 2,
-    d: 'Aquí nadie sobrevive con equipo de tienda. Junta materiales y forja cualquier pieza con Mara, la herrera.' },
+    d: 'Aquí nadie sobrevive con equipo de tienda. Junta materiales y forja cualquier pieza con el Gran Maestro Torvald.' },
   { t: 'Colmillos en la niebla', k: 'kill', m: 'lobo', n: 10, xp: 900, g: 150, pot: 3,
     d: 'Los lobos del Bosque Umbrío atacan a los viajeros. Derrota 10 (sigue el camino al este y luego al norte).' },
   { t: 'Un nuevo camino', k: 'adv', n: 1, xp: 1200, g: 200, pot: 4,

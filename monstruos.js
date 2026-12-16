@@ -1,6 +1,6 @@
 // monstruos.js — carga los monstruos hechos en Blender (modelos/monstruos/<id>.glb, blender/build_monstruos.py)
 // y les da animación fluida: cada uno trae idle, walk, attack, skill, hit y die, y se mezclan con fundidos cortos.
-const MOB_VER = 23;  // súbelo al reconstruir monstruos en Blender para que el navegador no use la copia vieja
+const MOB_VER = 24;  // súbelo al reconstruir monstruos en Blender para que el navegador no use la copia vieja
 const MOBGLB = (() => {
   const T = THREE;
   const ids = ['brotin', 'dorado', 'grillon', 'lanudo', 'abejon', 'lunar',
@@ -60,6 +60,15 @@ const MOBGLB = (() => {
   reflectedLight.indirectSpecular += mix(vec3(.75, .85, 1.), vec3(1., .92, .78), mU) * mR * (.22 + .15 * mU); }`) };
     m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|estmob';
   }
+  // mismo acabado que los personajes: sombra dibujada de dos tonos y contorno fino (los de pelaje no llevan contorno, sus mechones ya lo hacen)
+  const PELO = ['lobo', 'alfa', 'yeti', 'yeti_rey', 'lanudo'];
+  function dibujado(m) { const t = new T.MeshToonMaterial({ name: m.name, color: m.color, map: m.map, vertexColors: m.vertexColors, gradientMap: gmap, side: m.side, skinning: m.skinning, morphTargets: m.morphTargets }); t.userData.prep = 1;
+    if (m.emissive) { t.emissive = m.emissive; t.emissiveIntensity = m.emissiveIntensity }
+    t.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{ float l = dot(diffuseColor.rgb, vec3(.3, .59, .11)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, .94); diffuseColor.rgb *= mix(1., .56, smoothstep(.12, .75, l)); }`) }; t.customProgramCacheKey = () => 'mobdib'; return t }
+  function contorno(n, uHL) { const m = new T.MeshBasicMaterial({ color: 0x1d1418, side: T.BackSide, skinning: !!n.isSkinnedMesh }); m.userData.prep = 1;
+    m.onBeforeCompile = s => { s.uniforms.uHL = { value: uHL }; s.vertexShader = 'uniform float uHL;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position+normalize(normal)*uHL;') };
+    let x; if (n.isSkinnedMesh) { x = new T.SkinnedMesh(n.geometry, m); x.bind(n.skeleton, n.bindMatrix) } else x = new T.Mesh(n.geometry, m); x.position.copy(n.position); x.quaternion.copy(n.quaternion); x.scale.copy(n.scale); x.frustumCulled = false; x.castShadow = false; x.userData.contorno = 1; return x }
   const cache = {}, loader = new T.GLTFLoader();
   function load(k) {
     const v = VAR[k];
@@ -78,10 +87,13 @@ const MOBGLB = (() => {
             if (m.metalness < .5) m.roughness = Math.max(m.roughness, .62);
             DETALLE(m, { bump: m.metalness > .5 ? .03 : .045, freq: m.metalness > .5 ? 12 : 5, rough: .25, col: .04, rim: '#000000' });
           }
-          if (!m.transparent) estiloMob(m);
           m.needsUpdate = true;
         }
       });
+      const base = v ? v.b : k, bb = new T.Box3().setFromObject(g.scene), hL = .0085 * Math.max(.1, bb.max.y - bb.min.y) / ((typeof MH !== 'undefined' && MH[k]) || 1.2), sale = [];
+      g.scene.traverse(n => { if (!n.isMesh) return; const dib = m => { if (!m || m.transparent || m.metalness > .6 || (m.emissive && m.emissive.getHex() && m.emissiveIntensity > 1.2)) return m; return m.userData.dib || (m.userData.dib = dibujado(m)) };
+        n.material = Array.isArray(n.material) ? n.material.map(dib) : dib(n.material); const m0 = Array.isArray(n.material) ? n.material[0] : n.material; if (!PELO.includes(base) && !m0.transparent) sale.push(n) });
+      for (const n of sale) { const e = n.matrixWorld.getMaxScaleOnAxis() || 1; n.parent.add(contorno(n, hL / e)) }
       g.tris = Math.round(tris); res(g);
     }, null, rej));
     return cache[k];

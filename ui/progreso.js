@@ -47,7 +47,12 @@ const PROG = (() => {
   }
   // Lee el texto de la pasiva («+3 % de vida máxima por nivel», «+2 % de esquiva y crítico por nivel»…) y lo vuelve números.
   function pasiva(fx, n, b) {
-    const i = fx.indexOf(' por nivel'); if (i < 0) return; let num = null;
+    const i = fx.indexOf(' por nivel'), f = fx.toLowerCase(); let num = null;
+    // pasivas con regla propia: se traducen a un bono parejo que sí se siente
+    if (/robo de vida/.test(f)) { b.regen += .25 * n; b.atkP += .01 * n; return } if (/cada golpe da/.test(f)) { b.aspd *= 1 - .02 * n; return } if (/runa que estalla/.test(f)) { b.spReg += .12 * n; return }
+    if (/control duran/.test(f)) { b.ctrl = (b.ctrl || 0) + .05 * n; return } if (/cada crítico reduce/.test(f)) { b.aspd *= 1 - .015 * n; b.crit += .005 * n; return } if (/tus bestias/.test(f)) { b.atkP += .015 * n; return }
+    if (/ki/.test(f) && /máximo|extra/.test(f)) { b.spP += .03 * n; b.spReg += .05 * n; return } if (/cada esquiva te da/.test(f)) { b.atkP += .012 * n; b.flee += .004 * n; return }
+    if (i < 0) return;
     for (let p of fx.slice(0, i).split(/ y /)) {
       p = p.trim(); const mm = p.match(/^\+(\d+(?:,\d+)?)\s*(%?)/); let pc = true;
       if (mm) { num = parseFloat(mm[1].replace(',', '.')); pc = mm[2] === '%' } else if (/\d/.test(p) || num == null) continue;
@@ -118,9 +123,10 @@ const PROG = (() => {
     for (const id in idx()) { const n = idx()[id]; if (cadena().includes(n.jid) && n.req > antes && n.req <= S.L) log('Ya puedes aprender: ' + n.s.n, 'sys') }
     avisos();
   }
+  const pend = () => { if (!S || !S.cls) return {}; ini(); return { a: libres() > 0, h: ptsHab() > 0 } };
   function avisos() {
-    if (!S || !S.cls) return; ini(); const a = libres() > 0, h = ptsHab() > 0;
-    document.querySelectorAll('#menu .mi').forEach(b => { const t = b.title; b.classList.toggle('pts', (t === 'Atributos' && a) || (t === 'Habilidades' && h)) });
+    const { a, h } = pend();
+    document.querySelectorAll('#menu .dot').forEach(d => { if (d.dataset.d === 'hab') d.hidden = !h; if (d.dataset.d === 'menu') d.hidden = !a });
   }
 
   // ---------------- panel ----------------
@@ -143,10 +149,11 @@ const PROG = (() => {
     if (k === 'c') toggle('attr'); else if (k === 'k') toggle('hab'); else if (k === 'm') { e.stopImmediatePropagation(); e.shiftKey ? toggle('mundo') : toggle('zona') }
   }, true);
   function toggle(t) { if (P && !P.hidden && st.tab === t) cerrar(); else abrir(t) }
-  function cerrar() { if (!P) return; P.hidden = true; clearInterval(mapT); st.asig = null; refrescar() }
+  let tel = false;
+  function cerrar() { if (!P) return; P.hidden = true; delete document.body.dataset.prog; if (tel) { tel = false; HEROE.cerrar() } clearInterval(mapT); st.asig = null; refrescar() }
   function abrir(t) {
     if (!S) return; ini(); panel(); st.tab = t || st.tab; P.hidden = false; $i('win').hidden = true; clearInterval(mapT);
-    P.querySelectorAll('.pg-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === st.tab)); P.dataset.t = st.tab;
+    P.querySelectorAll('.pg-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === st.tab)); P.dataset.t = st.tab; document.body.dataset.prog = st.tab; try { tel = HEROE.telon() || tel } catch (e) { console.warn('telón', e) }
     ({ attr: vAttr, hab: vHab, zona: vZona, mundo: vMundo })[st.tab]();
   }
   function refrescar() {
@@ -157,24 +164,30 @@ const PROG = (() => {
   const nf = n => Math.round(n).toLocaleString('es');
 
   // ----- Atributos -----
+  const EMB = { fue: 'guantelete', agi: 'bota', vit: 'escudo', int: 'libro', des: 'flecha', sue: 'gema' };
   function vAttr() {
-    const m = stats(), b = base0(), L = libres();
-    const filas = AT.map(a => { const x = val(a.k), c = costo(x), puede = x < MAXS && c <= L;
-      return `<div class="pg-at" style="--ac:${a.c}"><b class="pg-ab">${a.n}</b><div class="pg-an"><span>${a.l}</span><small>${a.d}</small></div>
-        <div class="pg-av"><i style="width:${Math.min(100, x / MAXS * 100).toFixed(1)}%"></i><em>${x}</em>${S.st[a.k] ? `<small>${b[a.k]} + ${S.st[a.k]}</small>` : ''}</div>
-        <span class="pg-ac" title="Puntos que cuesta subir 1">${x >= MAXS ? 'máx.' : c + ' pts'}</span>
-        <button class="pg-mas${puede ? '' : ' dis'}" data-k="${a.k}" data-n="1" title="Subir 1">+</button><button class="pg-mas x5${puede ? '' : ' dis'}" data-k="${a.k}" data-n="5" title="Subir 5">+5</button></div>` }).join('');
-    const der = [['ATQ', nf(m.atk)], ['DEF', nf(m.def)], ['Vida', nf(m.hp)], ['Maná', nf(m.sp)], ['Crítico', (m.crit * 100).toFixed(1) + ' %'],
-      ['Ataques por segundo', (1 / m.aspd).toFixed(2)], ['Esquiva', ((m.flee || 0) * 100).toFixed(1) + ' %'], ['Regeneración', '+' + Math.round((m.regen || 0) * 100) + ' %'],
-      ['Poder', typeof FORJA !== 'undefined' && FORJA.poderHeroe ? nf(FORJA.poderHeroe()) : '—']];
-    body().innerHTML = `<div class="pg-attr"><section class="pg-col"><div class="pg-pts"><span>Puntos libres</span><b>${L}</b><small>Cada nivel da ${ptsNivel(S.L)} puntos · subir un atributo cuesta más mientras más alto está</small></div>${filas}
-      <div class="pg-btns"><button data-a="reco">Repartir recomendado</button><button data-a="reset" class="sec">Reiniciar atributos</button></div></section>
-      <section class="pg-col pg-der"><h3>${esc((ADV[S.cls] || CL[S.cls]).n)} · Nivel ${S.L}</h3>${der.map(([k, v]) => `<div class="pg-dr"><span>${k}</span><b>${v}</b></div>`).join('')}
-      <p class="pg-nota">Tu atributo principal es <b>${principal()}</b>. Se suma al equipo, al refinado y a las pasivas que aprendas.</p></section></div>`;
+    const L = libres(), K = AT.map(a => a.k); if (!EMB[st.at]) st.at = { INT: 'int', DES: 'des' }[principal()] || 'fue';
+    const a = AT.find(q => q.k === st.at), x = val(a.k), c = costo(x), tope = x >= MAXS, puede = !tope && c <= L, m = stats();
+    // lo que cambiaría con un punto más: se calcula con el mismo stats() del juego
+    S.st[a.k] = (S.st[a.k] || 0) + 1; const m2 = tope ? m : stats(); S.st[a.k]--;
+    const cx = 98, cy = 98, R0 = 46, mx = Math.max(12, ...K.map(val)), pt = (i, r) => { const g = -Math.PI / 2 + i * Math.PI / 3; return [cx + Math.cos(g) * r, cy + Math.sin(g) * r] };
+    const poli = f => K.map((k, i) => pt(i, f(k, i)).map(n => n.toFixed(1)).join(',')).join(' '), radio = v => 8 + (R0 - 8) * Math.sqrt(v / mx);
+    const V = [['Ataque', 'atk', nf], ['Defensa', 'def', nf], ['Vida', 'hp', nf], ['Maná', 'sp', nf], ['Crítico', 'crit', v => (v * 100).toFixed(1) + '%'], ['Golpes/s', 'aspd', v => (1 / v).toFixed(2)], ['Esquiva', 'flee', v => ((v || 0) * 100).toFixed(1) + '%'], ['Regen.', 'regen', v => Math.round((v || 0) * 100) + '%']];
+    const pw = typeof FORJA !== 'undefined' && FORJA.poderHeroe ? nf(FORJA.poderHeroe()) : '';
+    const sube = V.filter(([, k, f]) => f(m[k]) !== f(m2[k])).slice(0, 3).map(([n, k, f]) => `${n} ${f(m2[k])}`);
+    body().innerHTML = `<div class="at"><div class="at-r"><svg viewBox="0 0 196 200"><polygon class="g f" points="${poli(() => R0)}"/><polygon class="g" points="${poli(() => R0 * .55)}"/>${puede ? `<polygon class="p" points="${poli(k => radio(val(k) + (k === a.k ? Math.max(1, mx * .12) : 0)))}"/>` : ''}<polygon class="v" points="${poli(k => radio(val(k)))}"/></svg>
+      ${AT.map((q, i) => { const [px, py] = pt(i, 74); return `<button class="at-n${q.k === a.k ? ' on' : ''}" data-at="${q.k}" style="left:${px.toFixed(0)}px;top:${(py + 4).toFixed(0)}px" aria-label="${q.l}: ${val(q.k)}"><img src="ui/ico/${EMB[q.k]}.png" alt=""><b>${val(q.k)}</b></button>` }).join('')}</div>
+      <div class="at-d"><h3>${a.l}${principal().includes(a.n) ? '<em>tu principal</em>' : ''}</h3><p>${a.d}</p>
+        <div class="at-c">${x}${tope ? '' : `<i>→ ${x + 1}</i>`}<small>${tope ? 'Al máximo' : c + (c > 1 ? ' puntos' : ' punto')}</small></div>
+        <p style="margin:4px 0 0;color:#127a4a;font-weight:600">${sube.join(' · ')}</p>
+        <div class="at-b"><button data-k="${a.k}" data-n="1" class="${puede ? '' : 'dis'}">+1</button><button data-k="${a.k}" data-n="5" class="${puede ? '' : 'dis'}">+5</button></div></div>
+      <div class="at-t">${V.map(([n, k, f]) => `<div class="${f(m[k]) !== f(m2[k]) ? 's' : ''}"><span>${n}</span><b>${f(m[k])}</b></div>`).join('')}<div><span>Poder</span><b>${pw}</b></div></div>
+      <div class="at-f"><button data-a="reco" class="${L ? '' : 'dis'}">Repartir por mí (${L} ${L === 1 ? 'punto' : 'puntos'})</button><button data-a="reset" class="no">Empezar de cero</button></div></div>`;
     body().onclick = e => { const t = e.target.closest('button'); if (!t) return;
-      if (t.dataset.k) { if (subir(t.dataset.k, +t.dataset.n)) { refrescar(); vAttr() } }
+      if (t.dataset.at) { st.at = t.dataset.at; vAttr() }
+      else if (t.dataset.k) { if (subir(t.dataset.k, +t.dataset.n)) { refrescar(); vAttr() } else toast(tope ? 'Ya está al máximo' : 'Te faltan puntos: sube de nivel') }
       else if (t.dataset.a === 'reco') { recomendado(); refrescar(); vAttr() }
-      else if (t.dataset.a === 'reset') { for (const k in S.st) S.st[k] = 0; refrescar(); vAttr() } };
+      else if (t.dataset.a === 'reset') { if (!t.dataset.ok) { t.dataset.ok = 1; t.textContent = '¿Seguro? Toca otra vez'; return } for (const k in S.st) S.st[k] = 0; refrescar(); vAttr() } };
   }
   function principal() { const j = jobOf(S.cls); return j.m === 'matk' ? 'INT' : styleOf(S.cls) === 'arco' ? 'DES' : j.m === 'both' ? 'FUE e INT' : 'FUE' }
 
@@ -195,22 +208,21 @@ const PROG = (() => {
       return `<button class="pg-n${L ? ' on' : ''}${lk ? ' lk' : ''}${e === 'ok' ? ' ok' : ''}${st.sel === n.id ? ' sel' : ''}${n.prev ? ' hp' : ''}" data-id="${n.id}" draggable="${L && activa(n) ? 'true' : 'false'}">
         ${icono(n, 52)}<span class="pg-nl">${L}/${n.mx}</span>${e === 'ok' ? '<b class="pg-up">+</b>' : ''}<span class="pg-nn">${esc(n.s.n)}</span>${why ? `<small>${esc(why)}</small>` : ''}</button>` };
     const tree = Object.keys(CAM).map(k => `<div class="pg-cam"><h4>${CAM[k][0]}</h4>${cc[k].map(nodoH).join('') || '<p class="pg-vac">—</p>'}</div>`).join('');
-    body().innerHTML = `<div class="pg-hab"><div class="pg-jt">${tabs.map(t => `<button data-j="${t.j}" class="${t.j === st.job ? 'on' : ''}${t.prev ? ' pv' : ''}">${esc(JOBS[t.j].n)}${t.prev ? ' <small>rama</small>' : ''}</button>`).join('')}
-        <span class="pg-hp">Puntos de habilidad <b>${ptsHab()}</b></span></div>
+    body().innerHTML = `<div class="pg-hab"><div class="pg-jt">${tabs.map(t => `<button data-j="${t.j}" class="${t.j === st.job ? 'on' : ''}${t.prev ? ' pv' : ''}">${esc(JOBS[t.j].n)}${t.prev ? ' <small>rama</small>' : ''}</button>`).join('')}</div>
       <div class="pg-hm"><section class="pg-tree"><p class="pg-jd">${esc(J.d)}${pv ? ' <em>Vista previa: elige esta rama con el Maestro Oren a nivel 10.</em>' : J.tier === 3 && S.L < 35 ? ' <em>Despiertas a nivel 35.</em>' : ''}</p><div class="pg-cams">${tree}</div></section>
       <aside class="pg-det">${detalle(nodo(st.sel))}</aside></div>
       <footer class="pg-bar"><span>Tu barra <small>arrastra una habilidad o toca «Asignar»</small></span>${[0, 1, 2, 3, 4, 5].map(i => { const id = S.barra[i], n = id && nodo(id) && lvH(id) ? nodo(id) : null;
-        return `<div class="pg-slot${st.asig ? ' asig' : ''}" data-s="${i}"><b>${i + 1}</b>${n ? icono(n, 44) + `<button class="pg-q" data-q="${i}" title="Quitar">✕</button>` : ''}</div>` }).join('')}
-        <button class="pg-reset" data-a="hreset">Reiniciar</button></footer></div>`;
+        return `<div class="pg-slot${st.asig ? ' asig' : ''}${st.qs === i && n ? ' sel' : ''}" data-s="${i}"><b>${i + 1}</b>${n ? icono(n, 44) + `<button class="pg-q" data-q="${i}" title="Quitar">✕</button>` : ''}</div>` }).join('')}
+        <span class="pg-hp"><b>${ptsHab()}</b></span><button class="pg-reset" data-a="hreset">Reiniciar</button></footer></div>`;
     const B = body();
     B.onclick = e => { const t = e.target.closest('button,[data-s]'); if (!t) return;
       if (t.dataset.j) { st.job = t.dataset.j; st.sel = null; return vHab() }
-      if (t.dataset.q != null) { S.barra[+t.dataset.q] = null; refrescar(); return vHab() }
-      if (t.dataset.s != null) { if (st.asig) { const o = S.barra.indexOf(st.asig); if (o >= 0) S.barra[o] = null; S.barra[+t.dataset.s] = st.asig; st.asig = null; refrescar() } return vHab() }
+      if (t.dataset.q != null) { S.barra[+t.dataset.q] = null; st.qs = null; refrescar(); return vHab() }
+      if (t.dataset.s != null) { if (st.asig) { const o = S.barra.indexOf(st.asig); if (o >= 0) S.barra[o] = null; S.barra[+t.dataset.s] = st.asig; st.asig = null; refrescar() } else { const i = +t.dataset.s, id = S.barra[i]; st.qs = st.qs === i ? null : i; if (id && nodo(id)) { st.sel = id; st.job = nodo(id).jid } } return vHab() }
       if (t.dataset.id) { if (st.sel === t.dataset.id && estado(nodo(t.dataset.id)) === 'ok') { aprender(t.dataset.id); refrescar() } st.sel = t.dataset.id; return vHab() }
       if (t.dataset.a === 'learn') { aprender(st.sel); refrescar(); return vHab() }
       if (t.dataset.a === 'asig') { st.asig = st.asig === st.sel ? null : st.sel; return vHab() }
-      if (t.dataset.a === 'hreset') { S.hab = {}; S.barra = []; refrescar(); return vHab() } };
+      if (t.dataset.a === 'hreset') { if (!t.dataset.ok) { t.dataset.ok = 1; t.textContent = '¿Borrar todo?'; return } S.hab = {}; S.barra = []; refrescar(); return vHab() } };
     B.ondragstart = e => { const t = e.target.closest('[data-id]'); if (t) e.dataTransfer.setData('text/plain', t.dataset.id) };
     B.ondragover = e => { if (e.target.closest('[data-s]')) e.preventDefault() };
     B.ondrop = e => { const s = e.target.closest('[data-s]'), id = e.dataTransfer.getData('text/plain'); if (!s || !nodo(id)) return; e.preventDefault();
@@ -228,7 +240,7 @@ const PROG = (() => {
       <div class="pg-ms">${n.s.t === 'pasiva' ? '<span>Pasiva: siempre activa</span>' : `<span>${spDe(r, Math.max(1, L))} SP</span><span>Recarga ${r.cd || 1} s</span>${r.cast ? `<span>Lanzamiento ${r.cast} s</span>` : ''}`}</div>
       ${motivo && e !== 'ok' ? `<p class="pg-mot">${esc(motivo)}</p>` : ''}
       <div class="pg-db"><button data-a="learn" class="${e === 'ok' ? '' : 'dis'}">${L ? 'Subir nivel' : 'Aprender'} <small>1 punto</small></button>
-      ${L && activa(n) ? `<button data-a="asig" class="sec${st.asig === n.id ? ' on' : ''}">${st.asig === n.id ? 'Elige una casilla…' : 'Asignar a la barra'}</button>` : ''}</div>`;
+      ${L && activa(n) ? `<button data-a="asig" class="sec${st.asig === n.id ? ' on' : ''}">${st.asig === n.id ? 'Elige una casilla…' : 'Poner en la barra'}</button>` : ''}</div>`;
   }
 
   // ----- Mapa de la zona -----
@@ -271,7 +283,7 @@ const PROG = (() => {
     pantano: '#5e6c3a', norte: '#dfe7ef', picos: '#e9eef4', fortaleza: '#c9d2dc', ceniza: '#6e4d40', forja: '#5e3a30' };
   function vMundo() {
     body().innerHTML = `<div class="pg-mundo"><div class="pg-mc"><div class="pg-mw"><div class="pg-pin"><i></i><b>Estás aquí</b></div></div></div><div class="pg-mi"><b>Reino de Elarion</b><small>Toca un lugar y tu personaje camina solo hasta allí, cruzando los portales.</small><div class="pg-ms2"></div></div></div>`;
-    const wrap = body().querySelector('.pg-mw'); wrap.prepend(lienzoMundo());
+    const wrap = body().querySelector('.pg-mw'); wrap.prepend(lienzoMundo(wrap.clientWidth / MW || 1));
     const here = SITIO[G.map] || SITIO.lumen, pin = body().querySelector('.pg-pin'); pin.style.left = here[0] / MW * 100 + '%'; pin.style.top = here[1] / MH2 * 100 + '%'; const mc = body().querySelector('.pg-mc'); mc.scrollTop = wrap.offsetHeight * here[1] / MH2 - mc.clientHeight / 2;
     const info = body().querySelector('.pg-ms2');
     wrap.onclick = e => { const r = wrap.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * MW, y = (e.clientY - r.top) / r.height * MH2;
@@ -287,8 +299,8 @@ const PROG = (() => {
     const a = hsh(xi, yi), b = hsh(xi + 1, yi), c = hsh(xi, yi + 1), d = hsh(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v }
   const fbm = (x, y) => vn(x, y) * .5 + vn(x * 2.03, y * 2.03) * .25 + vn(x * 4.1, y * 4.1) * .125 + vn(x * 8.3, y * 8.3) * .0625;
   const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
-  function lienzoMundo() {
-    const llave = Object.keys(S.seen || {}).join() + G.map; if (mundoCv && mundoCv._k === llave) return mundoCv;
+  function lienzoMundo(esc1 = 1) {
+    const llave = Object.keys(S.seen || {}).join() + G.map + esc1.toFixed(2); if (mundoCv && mundoCv._k === llave) return mundoCv;
     const cv = document.createElement('canvas'); cv.width = MW; cv.height = MH2; const g = cv.getContext('2d');
     const S2 = 2, w = MW / S2, h = MH2 / S2, ids = Object.keys(SITIO).filter(id => MAPAS[id]), tierra = ids.filter(id => id !== 'templo');
     const R = id => MAPAS[id].tipo === 'campo' ? 150 : MAPAS[id].tipo === 'ciudad' ? 100 : 92;
@@ -392,8 +404,10 @@ const PROG = (() => {
     // nombres: sin recuadros, con trazo oscuro como en los mapas pintados
     for (const id of ids) { const m = MAPAS[id], [x, y] = SITIO[id], vis = S.seen[id] || G.map === id, dy = m.tipo === 'ciudad' ? 56 : m.tipo === 'mazmorra' ? 44 : 0;
       g.textAlign = 'center'; g.lineJoin = 'round'; g.globalAlpha = vis ? 1 : .72;
-      g.font = (m.tipo === 'ciudad' ? '800 27px' : '800 24px') + ' Asap,sans-serif'; g.lineWidth = 6; g.strokeStyle = 'rgba(16,10,4,.85)'; g.strokeText(m.n, x, y + dy); g.fillStyle = m.tipo === 'mazmorra' ? '#ffd2c8' : '#fff6de'; g.fillText(m.n, x, y + dy);
-      const sub = m.tipo === 'ciudad' ? 'Ciudad' : 'Nivel ' + m.lv; g.font = '700 15px Asap,sans-serif'; g.lineWidth = 4; g.strokeText(sub, x, y + dy + 19); g.fillStyle = '#ffd77a'; g.fillText(sub, x, y + dy + 19); g.globalAlpha = 1 }
+      // en el celular el mapa mide un tercio: nombre en dos renglones y letra más grande para que se lea
+      const ch = esc1 < .62, pal = m.n.split(' '), c = ch && pal.length > 1 ? [pal.slice(0, -1).join(' '), pal[pal.length - 1]] : [m.n], tam = ch ? Math.round(12 / esc1) : m.tipo === 'ciudad' ? 27 : 24; let yy = y + dy + (ch ? 4 : 0);
+      for (const t of c) { g.font = `800 ${tam}px Asap,sans-serif`; g.lineWidth = ch ? 8 : 6; g.strokeStyle = 'rgba(16,10,4,.85)'; g.strokeText(t, x, yy); g.fillStyle = m.tipo === 'mazmorra' ? '#ffd2c8' : '#fff6de'; g.fillText(t, x, yy); yy += tam * .94 }
+      const sub = m.tipo === 'ciudad' ? 'Ciudad' : (ch ? 'Nv ' : 'Nivel ') + m.lv; if (!ch) yy = y + dy + 19; if (!ch || m.tipo !== 'ciudad') { g.font = `700 ${ch ? Math.round(11 / esc1) : 15}px Asap,sans-serif`; g.lineWidth = ch ? 7 : 4; g.strokeText(sub, x, yy); g.fillStyle = '#ffd77a'; g.fillText(sub, x, yy) } g.globalAlpha = 1 }
     // rosa de los vientos y marco
     { const x = 860, y = 120; g.save(); g.translate(x, y); g.fillStyle = 'rgba(250,236,200,.9)'; for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -42); g.lineTo(7, 0); g.lineTo(-7, 0); g.closePath(); g.fill() }
       g.rotate(Math.PI / 4); g.fillStyle = 'rgba(250,236,200,.55)'; for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -26); g.lineTo(5, 0); g.lineTo(-5, 0); g.closePath(); g.fill() } g.restore();
@@ -403,5 +417,5 @@ const PROG = (() => {
     cv._k = llave; mundoCv = cv; return cv;
   }
 
-  return { ini, bono, barra, subioNivel, avisos, abrir, cerrar, toggle, mapa: () => abrir('zona'), mundo: () => abrir('mundo'), habilidades: () => abrir('hab'), atributos: () => abrir('attr'), _t: { ptsTotal, costo, libres, ptsHab, estado, nodo, cadena, aprender } };
+  return { ini, bono, barra, subioNivel, avisos, pend, abrir, cerrar, toggle, mapa: () => abrir('zona'), mundo: () => abrir('mundo'), habilidades: () => abrir('hab'), atributos: () => abrir('attr'), _t: { ptsTotal, costo, libres, ptsHab, estado, nodo, cadena, aprender } };
 })();

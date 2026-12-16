@@ -11,13 +11,13 @@ const HAZ = (() => {
   Object.assign(AURAS.forjador, { d: 'Forja 3 piezas Legendarias y llega a maestría de forja 10.' });
   Object.assign(AURAS.astral, { d: 'Lleva un arma de etapa Astral, Legendaria, refinada a +10.' });
   Object.assign(AURAS.leyenda, { d: 'Despierta una clase oculta y refina un arma oculta a +10.' });
-  Object.assign(AURAS.ascension, { d: 'Llega a nivel 120 con tu segunda clase.' });
+  Object.assign(AURAS.ascension, { d: 'Llega a nivel 60 con tu segunda clase.' });
   const META = {
     forjador: () => [['Legendarias forjadas', datos().leg, 3], ['Maestría de forja', maest(), 10]],
     astral: () => { const w = S.eq && S.eq.arma, ok = w && w.q !== 4 && w.t === 7; return [['Arma Astral equipada', ok ? 1 : 0, 1], ['Legendaria', ok && w.q === 3 ? 1 : 0, 1], ['Refinado', ok ? w.r : 0, 10]] },
     cazador: () => [['Jefes derrotados', datos().jefes, 100]],
     leyenda: () => { const w = S.eq && S.eq.arma, ok = w && w.q === 4; return [['Clase oculta', ADV[S.cls] && ADV[S.cls].hidden ? 1 : 0, 1], ['Arma oculta equipada', ok ? 1 : 0, 1], ['Refinado', ok ? w.r : 0, 10]] },
-    ascension: () => [['Nivel', S.L, 120], ['Segunda clase', ADV[S.cls] ? 1 : 0, 1]],
+    ascension: () => [['Nivel', S.L, 60], ['Segunda clase', ADV[S.cls] ? 1 : 0, 1]],
   };
   // las que piden cosas que el juego aún no tiene quedan anunciadas, sin prometer que ya se pueden ganar
   for (const k in AURAS) if (k !== 'none' && !META[k] && !/^(c|oc)_/.test(k)) AURAS[k].src = 'pronto';

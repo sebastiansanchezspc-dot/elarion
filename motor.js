@@ -1415,7 +1415,7 @@ function buildTrajes2(g,o,HK){const t=k=>o['t_'+k]||'none';const ol2=.005;
   if(tb==='pan'){const h=HK([0,-.03,.155],[.2,0,.15]);add(h,box(.1,.09,.012),M('#e8b86a'),[0,-.03,0],[0,0,0],[1,1,1],ol2);add(h,box(.085,.075,.013),M('#f6e3b8'),[0,-.03,0],[0,0,0],[1,1,1],0)}
   // ---- espalda ----
   const wingPair=(b,mk,flap,spd,amp)=>{for(const s of[-1,1]){const w=grp(b,[s*.05,0,0]);mk(w,s);ticks.push(tt=>{w.rotation.y=s*(flap+Math.sin(tt*spd)*amp);w.rotation.z=s*Math.sin(tt*spd)*amp*.25})}};
-  if(te==='angel'){const b=OB('upperChest',[0,.05,-.14]);b.scale.setScalar(1.5);const fm=M('#fbf8f2');wingPair(b,(w,s)=>{for(let r=0;r<3;r++)for(let i=0;i<7;i++){const a=.2+i*.17,L=.2+r*.1-i*.012;add(w,sph(.05,10,6),r?M('#e8e2f0'):fm,[s*(.06+Math.cos(a)*L*(1+r*.25)),.02+Math.sin(a)*L*.9-r*.04,-.01-r*.006],[0,0,s*(a-Math.PI/2)],[.45,1.8-r*.3,.12],r?0:ol2)}},.35,1.1,.2);glow(b,'#fff6d0',.6,[0,0,-.05],.25)}
+  if(te==='angel'){const b=OB('upperChest',[0,.05,-.14]);b.scale.setScalar(1.5);const fm=M('#fbf8f2');wingPair(b,(w,s)=>{for(let i=0;i<5;i++)add(w,sph(.05,10,6),M('#efe9f4'),[s*(.03+i*.026),.02+i*.026,-.004],[0,0,s*(-1-i*.06)],[.42,1.5,.14],ol2);for(let r=0;r<3;r++)for(let i=0;i<7;i++){const a=.2+i*.17,L=.2+r*.1-i*.012;add(w,sph(.05,10,6),r?M('#e8e2f0'):fm,[s*(.06+Math.cos(a)*L*(1+r*.25)),.02+Math.sin(a)*L*.9-r*.04,-.01-r*.006],[0,0,s*(a-Math.PI/2)],[.45,1.8-r*.3,.12],r?0:ol2)}},.35,1.1,.2);glow(b,'#fff6d0',.6,[0,0,-.05],.25)}
   if(te==='demonio'||te==='dragon_alas'){const big=te==='dragon_alas',col=big?'#2a8f86':'#3a1830',b=OB('upperChest',[0,.05,-.13]);b.scale.setScalar(1.4);const mm=matT(texMembrane(col),{side:T.DoubleSide});const k=big?1.7:1.1;
     wingPair(b,(w,s)=>{const pts=[[0,0],[.22,.2],[.32,.12],[.27,.0],[.22,-.05],[.16,-.02],[.11,-.09],[.06,-.03]].map(([x,y])=>[s*x*k,y*k]);const geo=wingGeo(pts,.006);const uv=geo.attributes.uv,ps=geo.attributes.position;for(let q=0;q<uv.count;q++)uv.setXY(q,Math.abs(ps.getX(q))/(.32*k),ps.getY(q)/(.32*k)+.5);
       add(w,geo,mm,[0,0,0],[0,0,0],[1,1,1],ol2);for(const[x,y]of[[.32,.12],[.22,-.05],[.11,-.09]]){const l=Math.hypot(x,y)*k;add(w,cyl(.005,.008,l,5),M(shade(col,.6)),[s*x*k/2,y*k/2,.004],[0,0,-Math.atan2(s*x,y)],[1,1,1],0)}add(w,cone(.01,.035,5),M('#e8e0cc'),[s*.22*k,.21*k,0],[0,0,-s*.8],[1,1,1],0)},.3,big?1.4:2.2,big?.35:.28)}
@@ -1496,7 +1496,9 @@ function buildTrajes2(g,o,HK){const t=k=>o['t_'+k]||'none';const ol2=.005;
 function buildTrajes(g,o){const t=k=>o['t_'+k]||'none';const ol2=.006;
   // Cabeza: medidas del modelo base; el grupo se escala con el tamaño real de la cabeza.
   // en los héroes de una pieza los ojos van más arriba y la cara menos salida que en el cuerpo base
-  const HK=(pos,rot)=>{const q=pos.map(v=>v*VHK);if(VB&&VB.__heroe&&pos[1]<.12){q[1]+=.022;if(pos[2]>.07)q[2]-=.02}const h=OB('head',q,rot);h.scale.setScalar(VHK);return h};
+  // tocados en los héroes de una pieza: el pelo abulta más que el cráneo base, así que cada uno crece y sube lo justo [escala, alza, hacia adelante]
+  const AJ={corona:[1.55,.085,.01],gato:[1.45,.06,0],lobo:[1.45,.06,0],lazo:[1.5,.085,0],laurel:[1.3,.03,.015],diadema:[1.3,.03,.02],cuernos:[1.5,.04,.01],flor:[1.45,.04,.05],conejo:[1.3,.05,0],pollito:[1.55,.07,.01],brotin:[1.35,.07,.01],tricornio:[1.12,.045,0],paja:[1.08,.05,0],halo:[1.25,.05,0],seton:[1.05,.03,0]};
+  const HK=(pos,rot)=>{const q=pos.map(v=>v*VHK),hr=VB&&VB.__heroe,a=hr&&pos[1]>=.13&&AJ[t('cabeza')];let k=1;if(a){k=a[0];q[0]*=1+(k-1)*.7;q[1]+=a[1]*VHK;q[2]=q[2]*(1+(k-1)*.5)+a[2]}else if(hr&&pos[1]<.12){q[1]+=.022;if(pos[2]>.07)q[2]-=t('cara')==='monoculo'||t('cara')==='rubor'?-.012:.02}const h=OB('head',q,rot);h.scale.setScalar(VHK*k);return h};
   const tc=t('cabeza'),tf=t('cara'),tb=t('boca'),te=t('espalda'),tl=t('cola'),tm=t('mascota');
   if(tc==='brotin'){const h=HK([0,.235,-.01],[-.12,0,0]);const fm=matT(texFelt('#6cc24a'));
     add(h,sph(.13,32,20),fm,[0,0,0],[0,0,0],[1.15,.75,1.1],ol2);add(h,sph(.092,24,14),matT(texFelt('#b6e88a')),[0,-.012,.088],[0,0,0],[1,.62,.5],0);
@@ -1618,7 +1620,7 @@ function setPBR(on){const enc=on?T.sRGBEncoding:T.LinearEncoding,tm=on?T.ACESFil
 const HERO_VER=2;
 /* Héroes de una pieza (modelados en Meshy, CC BY 4.0, montados con ia3d/monta_heroe.py): reemplazan cuerpo y conjunto, salvo con un traje completo. HEROE_VER: súbelo al rehacerlos. */
 const HEROES={guardian:'guardian',arcanista:'arcanista',rastreador:'rastreador',clerigo:'clerigo',luchador:'dragon',dragon:'dragon'},HEROE_VER=3;
-function heroeOf(id,o){const k=HEROES[id];return k&&!SET_FULL.includes(o.traje)?'modelos/heroes/'+k+'.glb':null}
+function heroeOf(id,o){const z=typeof DISFRAZ!=='undefined'&&DISFRAZ[o.traje],k=z?z.b:HEROES[id];return k&&(z||!SET_FULL.includes(o.traje))?'modelos/heroes/'+k+'.glb':null}
 // tono de los héroes de una pieza: blancos sin quemar y colores algo apagados, como la pintura a mano de los RO
 function heroeTono(m){m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.8);diffuseColor.rgb*=mix(1.,.40,smoothstep(.1,.62,l));}')}}
 const heroeHL={value:.0042};// grosor del contorno (unidades del modelo)
@@ -1661,7 +1663,7 @@ const EARMS={guardian:[['espada_guardian','R'],['escudo_redondo','escudo']],pala
   franco:[['arco_rastreador','arco']],bestias:[['arco_rastreador','arco']],sombra:[['daga_sombra','R'],['daga_sombra','L']],monje:[],luchador:[],campeon:[],danzante:[],dragon:[]};
 function earms(id){return EARMS[id]||(DES[id]&&DES[id].wpn==='fists'?[]:EARMS[BASE_OF(id)])||[]}
 function setOf(id,o){return SET_FULL.includes(o.traje)?o.traje:SET_OWN.includes(id)?id:BASE_OF(id)}
-const HELM_GLB=k=>k&&k!=='none'&&TRAJES.cabeza.items[k]&&TRAJES.cabeza.items[k].glb?'modelos/sets/acc_'+k+'.glb':null;
+const HELM_GLB=k=>k&&k!=='none'&&!YELMO_ORO[k]&&TRAJES.cabeza.items[k]&&TRAJES.cabeza.items[k].glb?'modelos/sets/acc_'+k+'.glb':null;
 // Las ramas usan el conjunto de su clase base teñido con sus colores (tela, metal y capa).
 function tintSet(meshes,id){const d=DES[id];for(const n of meshes){if(!n.userData.mat0)n.userData.mat0=n.material;n.material=n.userData.mat0}if(!ADV[id])return;
   for(const n of meshes){const arr=Array.isArray(n.material)?n.material:[n.material];
@@ -1718,7 +1720,7 @@ function attachWeapon(E,ws,kind,P,id){const env=envMap(),w=ws.scene.clone();w.tr
   w.position.copy(hb.worldToLocal(p));w.scale.setScalar(E.sc.getWorldScale(new T.Vector3()).x/hb.getWorldScale(new T.Vector3()).x*(E.heroe&&HARM[kind]||1));
   if(E.heroe&&kind==='escudo'&&HESC[id]&&!w.userData.oc&&w.userData.et==null)w.traverse(n=>{if(!n.isMesh)return;const f=m=>{if(m.metalness>.5||m.color.b<m.color.r*1.4)return m;const k=m.clone();k.onBeforeCompile=m.onBeforeCompile;k.customProgramCacheKey=m.customProgramCacheKey;k.userData.done=1;k.color=new T.Color(HESC[id]).convertSRGBToLinear();return k};n.material=Array.isArray(n.material)?n.material.map(f):f(n.material)});const propia=w.userData.oc||w.userData.et!=null;if(E.heroe&&CL[id]&&!propia)armaNovata(w);if(E.heroe&&!propia&&typeof pintaArma==='function')pintaArma(w);{const k=w.userData.mango;if(k)w.position.sub(new T.Vector3(0,k,0).applyQuaternion(w.quaternion).multiply(w.scale))}hb.add(w);E.extra.push(w);if(kind==='arco'||kind==='baculo'){w.userData.kind=kind;w.userData.q0=w.quaternion.clone();P.arma=w}
   if(kind==='R'||kind==='baculo')P.weapon=P.weapon||w}
-function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(),P={epic:true},sc=E.sc,rama=E.heroe&&typeof PIEZAS!=='undefined'&&PIEZAS[id],d=rama?Object.assign({},DES[id],{orbit:0,clock:0,runes:0,halo:0,pet:0}):DES[id]||{};if(E.heroe&&typeof ponPiel==='function')ponPiel(E,id);
+function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(),P={epic:true},sc=E.sc,rama=E.heroe&&typeof PIEZAS!=='undefined'&&PIEZAS[id],d=rama?Object.assign({},DES[id],{orbit:0,clock:0,runes:0,halo:0,pet:0}):DES[id]||{};if(E.heroe&&typeof ponPiel==='function')ponPiel(E,typeof pielDe==='function'?pielDe(id,o):id);
   for(const x of E.extra)x.parent&&x.parent.remove(x);E.extra=[];if(!E.heroe)for(const k in E.bones)if(k.startsWith('Tela_'))delete E.bones[k];
   sc.rotation.set(0,0,0);sc.position.set(0,0,0);sc.scale.set(1,1,1);if(sc.parent)sc.parent.remove(sc);
   for(const b of Object.values(E.bones))b.quaternion.copy(b.userData.q0);sc.updateMatrixWorld(true);
@@ -1732,7 +1734,7 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
   E.sc.traverse(n=>{if(!n.isMesh||!/^Body/.test(n.name))return;(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m.userData.cloth){if(!m.userData.map0)m.userData.map0=m.map||1;m.map=null;m.color=new T.Color(SET_COL[sid]||'#222').convertSRGBToLinear();m.needsUpdate=true}})});
   const ms=setGl?dressSet(E,setGl):[];for(const m of ms){m.userData.set=1;E.extra.push(m);m.visible=!(o.t_cabeza&&o.t_cabeza!=='none'&&/^(Sombrero|Capucha|Casco|Ala|Cuerno|Mitra|Corona|Diadema|Cinta)/.test(m.name))}
   tintSet(ms,SET_FULL.includes(sid)||sid===id?'':id);
-  if(helmGl)for(const m of dressSet(E,helmGl,E.heroe?.74:0)){m.userData.set=1;E.extra.push(m)}
+  if(helmGl)for(const m of dressSet(E,helmGl,E.heroe?.82:0)){m.userData.set=1;E.extra.push(m)}
   sc.updateMatrixWorld(true);
   (typeof armasOcultas==='function'&&armasOcultas(id,o)||typeof armasEtapa==='function'&&armasEtapa(id,o)||wgl||[]).forEach(([ws,kind])=>ws&&attachWeapon(E,ws,kind,P,id));
   P.ua={L:E.bones.J_Bip_L_UpperArm,R:E.bones.J_Bip_R_UpperArm};P.la={L:E.bones.J_Bip_L_LowerArm,R:E.bones.J_Bip_R_LowerArm};
@@ -1757,7 +1759,7 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
   if(d.pet){const w=buildWolf({c:d.pet,eye:'#ffffff',ghost:true,s:.5});w.position.set(.9,0,.35);w.rotation.y=-.5;fx.add(w);glow(w,d.pet,1.5,[0,.5,0],.35)}
   if(typeof vistArma==='function')vistArma(E,P,g,o,id);
   if(o.aura!=='none'&&!/^c_/.test(o.aura)&&!(typeof AURA_HAZ!=='undefined'&&AURA_HAZ[o.aura])){const a=grp(g);a.scale.setScalar(1/1.15*.85*SD_H);buildAura(a,o.aura)}
-  if(typeof vistePiezas==='function')vistePiezas(g,P,id,o);if(typeof visteEquipo==='function'){try{visteEquipo(g,P,id,o)}catch(e){console.error('equipo',e)}}buildTrajes(g,o);linearize(g);window.EDBG={E,VB,VHK,g};
+  if(typeof vistePiezas==='function')vistePiezas(g,P,id,o);if(E.heroe&&typeof visteDisfraz==='function')visteDisfraz(P,g,id,o);if(typeof visteEquipo==='function'){try{visteEquipo(g,P,id,o)}catch(e){console.error('equipo',e)}}buildTrajes(g,o);linearize(g);window.EDBG={E,VB,VHK,g};
   return{g,P}}
 // Reposo vivo: respiración, peso de un pie al otro, cabeza que mira; el ataque usa el brazo del arma.
 // ================= Animación épica: poses en el marco del personaje (+x izquierda, +y arriba, +z frente) =================

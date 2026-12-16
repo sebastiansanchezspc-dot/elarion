@@ -10,10 +10,10 @@ const FORJA = (() => {
     { id: 'hierro',    n: 'Hierro',    suf: 'de Hierro',    lv: 7,  c: '#a9b8c8', p: 1.9, z: 150,  rar: 0, mats: ['colmillo', 'hierro', 'espora', 'savia', 'seda'], key: null,             set: 'del Centinela',         d: 'Hierro del Bosque Umbrío, templado con savia antigua.' },
     { id: 'acero',     n: 'Acero',     suf: 'de Acero',     lv: 12, c: '#e3ebf6', p: 3,   z: 400,  rar: 1, mats: ['hueso', 'hierro', 'esencia', 'ectoplasma'],      key: 'corazon',        set: 'del Caballero Óseo',    d: 'Acero forjado con huesos de la cripta y el corazón del alfa.' },
     { id: 'mithril',   n: 'Mithril',   suf: 'de Mithril',   lv: 17, c: '#7fe6ff', p: 4.4, z: 900,  rar: 1, mats: ['ambar', 'arenisca', 'cuarzo', 'muda'],           key: 'sol',            set: 'del Sol Errante',       d: 'Plata élfica de las dunas: liviana como la seda, dura como el cuarzo cantor.' },
-    { id: 'adamantio', n: 'Adamantio', suf: 'de Adamantio', lv: 24, c: '#b993ff', p: 6.2, z: 1800, rar: 2, mats: ['escama', 'coral', 'lodo', 'ancas'],              key: 'perla',          set: 'de la Marea Profunda',  d: 'Metal del templo sumergido. Sólo se dobla bajo presión abisal.' },
+    { id: 'adamantio', n: 'Adamantio', suf: 'de Adamantio', lv: 24, c: '#b993ff', p: 6.2, z: 1800, rar: 2, mats: ['lodo', 'escama', 'ancas', 'coral', 'veneno'],    key: 'corazon_cienaga',          set: 'de la Marea Profunda',  d: 'Metal del templo sumergido. Sólo se dobla bajo presión abisal.' },
     { id: 'runico',    n: 'Rúnico',    suf: 'de Runas',     lv: 32, c: '#5fd2ff', p: 8.4, z: 3200, rar: 2, mats: ['colmillo_hielo', 'pelo_yeti', 'escarcha'],       key: 'corazon_hielo',  set: 'del Herrero Legendario', d: 'Hierro de las cumbres grabado con runas vivas. Un herrero legendario forjó así su primera obra.' },
-    { id: 'abisal',    n: 'Abisal',    suf: 'del Abismo',   lv: 40, c: '#ff5b82', p: 11,  z: 5500, rar: 3, mats: ['ascua', 'cuerno_diablo', 'escarcha'],           key: 'escama_dragon',  set: 'del Soberano Umbrío',   d: 'Templado en ascuas que no se apagan. Dicen que las sombras obedecen a quien lo viste.' },
-    { id: 'astral',    n: 'Astral',    suf: 'Astral',       lv: 48, c: '#ffe27a', p: 14,  z: 9000, rar: 3, mats: ['escama_dragon', 'estrella', 'luna', 'corona'],   key: 'corazon_dragon', set: 'del Espadachín Estelar', d: 'Polvo de estrella fundido en el corazón de un dragón. La cima de la forja.' },
+    { id: 'abisal',    n: 'Abisal',    suf: 'del Abismo',   lv: 40, c: '#ff5b82', p: 11,  z: 5500, rar: 3, mats: ['ascua', 'cuerno_diablo', 'esencia'],            key: 'corazon_hielo',  set: 'del Soberano Umbrío',   d: 'Templado en ascuas que no se apagan. Dicen que las sombras obedecen a quien lo viste.' },
+    { id: 'astral',    n: 'Astral',    suf: 'Astral',       lv: 48, c: '#ffe27a', p: 14,  z: 9000, rar: 3, mats: ['escama_dragon', 'ascua', 'estrella', 'cuerno_diablo'],   key: 'corazon_dragon', set: 'del Espadachín Estelar', d: 'Polvo de estrella fundido en el corazón de un dragón. La cima de la forja.' },
   ];
   const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
   const SLOT_K = ['arma', 'cabeza', 'cuerpo', 'manos', 'pies', 'espalda', 'anillo', 'colgante'];
@@ -39,6 +39,9 @@ const FORJA = (() => {
   // materiales nuevos de forja
   MATS.temple = { n: 'Piedra de Temple', c: '#9fd8ff', ico: 'piedra_temple', d: 'Se usa para refinar. La sueltan los monstruos y la vende el Mercader Pim.' };
   MATS.polvo = { n: 'Polvo Arcano', c: '#d59bff', ico: 'estrella', d: 'Tinta de los grimorios: Selene la usa para encantar.' };
+
+  // cada material de los monstruos tiene su dibujo (ui/ico/mat, hechos con ia3d/materiales.js)
+  for (const k in MATS) if (!MATS[k].ico) MATS[k].ico = 'mat/' + k;
 
   const ui = { t: 0, s: 'arma', sel: null, tab: 'eq', prot: false, busy: false, shop: 'eq', res: null };
   let ver = 1, cache = null, cacheV = 0;
@@ -144,7 +147,8 @@ const FORJA = (() => {
   function sync(dress) {
     const w = S.eq.arma, { ref, rar } = aspecto(w);
     const ala = VISIBLE.map(s => S.eq[s] ? S.eq[s].t : '-').join();   // todo lo que te equipas se ve puesto
-    S.own = S.own || {}; for (const it of [...S.inv, ...Object.values(S.eq)]) if (it && VISIBLE.includes(it.s)) S.own[it.s + ':' + (it.x ? 'x_' + it.x : 'e' + it.t)] = 1;   // y queda en tu ropero
+    S.own = S.own || {}; S.cam = S.cam || {}; for (const it of [...S.inv, ...Object.values(S.eq)]) if (it) { const c = S.cam[it.t] = S.cam[it.t] || {}; c[it.s] = Math.max(c[it.s] || 0, it.r + 1) }   // piezas que has tenido: las cuenta el Camino
+    for (const it of [...S.inv, ...Object.values(S.eq)]) if (it && VISIBLE.includes(it.s)) S.own[it.s + ':' + (it.x ? 'x_' + it.x : 'e' + it.t)] = 1;   // y queda en tu ropero
     const oc = w && w.x || ''; const ch = (S.o.oc || '') !== oc || S.o.ref !== ref || S.o.rar !== rar || sync.ala !== ala; sync.ala = ala; S.o.ref = ref; S.o.rar = rar; S.o.oc = oc; ver++;
     if (ch && dress !== false && G.me && G.me.P) dressMe(); if (typeof updHud === 'function' && G.me) updHud(true); save();
   }
@@ -181,7 +185,7 @@ const FORJA = (() => {
     if (boss || Math.random() < .05) add('temple', boss ? 2 + (d.boss > 1 ? 2 : 0) : 1);
     if (boss || Math.random() < .025 + lv * .0005) add('polvo', boss ? 1 + (d.boss > 1 ? 1 : 0) : 1);
     // equipo suelto: la etapa sale del nivel del monstruo
-    const n = boss ? (d.neq || 1) : Math.random() < (d.eq || .03) * .7 ? 1 : 0;
+    const n = boss ? (d.neq || 1) : Math.random() < (d.eq || .03) * (d.minR ? 1 : .7) ? 1 : 0;
     let t = 0; for (let i = 0; i < ETAPAS.length; i++) if (ETAPAS[i].lv <= lv + 1) t = i;
     for (let i = 0; i < n; i++) { let q = rollQ([.6, .29, .09, .02], 0); q = Math.max(q, d.minR || 0, boss ? 1 : 0);
       const it = nuevo(SLOT_K[Math.floor(Math.random() * SLOT_K.length)], t, q); guardar(it, true);
@@ -192,6 +196,10 @@ const FORJA = (() => {
   function rollQ(odds, bonus) { const o = odds.slice(); o[3] += bonus * .4; o[2] += bonus; o[1] += bonus * 2; o[0] = Math.max(.05, 1 - o[1] - o[2] - o[3]);
     let r = Math.random() * (o[0] + o[1] + o[2] + o[3]); for (let i = 0; i < 4; i++) { r -= o[i]; if (r <= 0) return i } return 0 }
   function guardar(it, loot) {
+    if (S.inv.length >= BAG) { // bolsa llena: se vende lo menos valioso, nunca lo bueno que acaba de salir
+      const peor = S.inv.filter(x => !x.x && !x.r && !x.e.some(Boolean) && (x.q < it.q || x.q === it.q && x.t < it.t)).sort((a, b) => a.q - b.q || a.t - b.t)[0];
+      if (peor) { const z = precio(peor); S.z += z; S.inv.splice(S.inv.indexOf(peor), 1); log('Bolsa llena: se vendió ' + nombre(peor) + ' por ' + z + 'z para hacer espacio.', 'bad') } }
+    else if (S.inv.length === BAG - 5) toast('Te quedan 5 espacios en la bolsa.');
     if (S.inv.length >= BAG) { const z = precio(it); S.z += z; log('Bolsa llena: ' + nombre(it) + ' se vendió sola por ' + z + 'z.', 'bad'); return false }
     S.inv.push(it); ver++; if (loot) log('Botín: ' + nombre(it) + ' · ' + RAR[it.q].n, 'loot'); return true;
   }
@@ -253,7 +261,7 @@ const FORJA = (() => {
     if (!puede(R)) return null; const E = ETAPAS[R.t]; if (R.prev == null && S.inv.length >= BAG) { toast('Tu bolsa está llena.'); return null }
     S.z -= R.z; for (const [k, n] of Object.entries(R.m)) S.mats[k] -= n;
     const pr = R.prev != null ? previo(R.s, R.prev) : null, ml = maest();
-    const oc = HAZ.tira(R.s, R.t), q = oc ? 4 : rollQ(RAR_ODDS, ml * .01), it = nuevo(R.s, oc ? Math.max(R.t, HAZ.etapaDe(S.L)) : R.t, q, oc ? { x: oc } : null); if (pr) it.r = Math.floor(pr.it.r / 2);
+    const oc = HAZ.tira(R.s, R.t); let q = oc ? 4 : rollQ(RAR_ODDS, ml * .01), it = nuevo(R.s, oc ? Math.max(R.t, HAZ.etapaDe(S.L)) : R.t, q, oc ? { x: oc } : null); if (pr) { it.r = Math.max(Math.floor(pr.it.r / 2), pr.it.r - 3); if (!oc) it.q = q = Math.max(q, Math.min(3, pr.it.q) - 1); pr.it.e.forEach((e, i) => { if (e && i < ranuras(it)) it.e[i] = e }) }   // la pieza hereda lo que ya habías logrado
     if (pr) { if (pr.eq) S.eq[R.s] = it; else { S.inv.splice(S.inv.indexOf(pr.it), 1); S.inv.push(it) } } else S.inv.push(it);
     if (oc && S.eq.arma !== it) { S.inv.splice(S.inv.indexOf(it), 1); if (S.eq.arma) S.inv.push(S.eq.arma); S.eq.arma = it }
     if (q === 3) HAZ.datos().leg++;
@@ -261,6 +269,7 @@ const FORJA = (() => {
     log('Forjaste ' + nombre(it) + ' · ' + RAR[q].n + (it.r ? ' (+' + it.r + ')' : ''), 'sys');
     if (!oc && q >= 3) log('[Mundo] ' + S.name + ' forjó una obra maestra: ' + nombre(it) + '!', 'wd');
     if (R.t >= 5) log('[Mundo] ' + S.name + ' forjó equipo ' + E.n + '.', 'wd');
+    const qf = QUESTS[S.q]; if (qf && qf.k === 'craft') { S.qn = qf.n; updQuest() }
     sync(); return { it, oc: !!oc };
   }
 
@@ -282,7 +291,7 @@ const FORJA = (() => {
   function encantarPieza(it, i) {
     const c = encCosto(it); if (has('polvo') < c.p || S.z < c.z) return null; S.mats.polvo -= c.p; S.z -= c.z;
     const g = rollQ([.6, .28, .1, .02], 0), [k, v] = afijo(it.t, g), old = it.e[i] || null; it.e[i] = [k, v, g];
-    if (g >= 3) S.divino = 1; log('Encantamiento ' + GRADO[g].n + ': ' + NOMK(k) + ' ' + fmtK(k, v) + ' en ' + nombre(it), g >= 2 ? 'sys' : 'loot'); if (g >= 3) log('[Mundo] ' + S.name + ' despertó un encantamiento Divino!', 'wd');
+    HAZ.datos().enc = (HAZ.datos().enc || 0) + 1; if (g >= 3) S.divino = 1; log('Encantamiento ' + GRADO[g].n + ': ' + NOMK(k) + ' ' + fmtK(k, v) + ' en ' + nombre(it), g >= 2 ? 'sys' : 'loot'); if (g >= 3) log('[Mundo] ' + S.name + ' despertó un encantamiento Divino!', 'wd');
     ver++; sync(); return { i, old, nuevo: it.e[i] };
   }
   function revertirEnc(it, i, old) { it.e[i] = old; ver++; sync() }
@@ -299,10 +308,10 @@ const FORJA = (() => {
     else { const L = S.inv.filter(i => !i.x); const com = L.filter(i => i.q === 0 && !i.r && !i.e.some(Boolean));
       body = L.length ? `<div class="fj-row" style="justify-content:space-between"><p class="fj-desc">Vende lo que no uses. El equipo puesto y las armas ocultas no se venden.</p><button class="fj-btn sec${com.length ? '' : ' dis'}" data-a="sellcom">Vender lo común (${com.length})</button></div>
         <div class="fj-shop">${L.map(it => `<div class="fj-it">${card(it)}<span><b>${esc(nombre(it))}${it.r ? ' +' + it.r : ''}</b><small style="color:${RAR[it.q].c}">${RAR[it.q].n}</small></span><button class="fj-btn sec" data-a="sell" data-v="${it.u}">+${precio(it)}z</button></div>`).join('')}</div>` : '<p class="fj-vacio">Tu bolsa no tiene equipo para vender.</p>' }
-    abrir('Bazar del Mercader Pim', `<div class="fj"><div class="fj-tabs">${[['eq', 'Equipo'], ['mat', 'Forja y consumibles'], ['sell', 'Vender']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${n}</button>`).join('')}<span class="fj-z">${ico('moneda', '#ffd34a')} ${S.z.toLocaleString('es')}z</span></div>${body}</div>`,
+    abrir('Bazar de Pim', `<div class="fj"><div class="fj-tabs">${[['eq', 'Equipo'], ['mat', 'Materiales'], ['sell', 'Vender']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${n}</button>`).join('')}<span class="fj-z">${ico('moneda', '#ffd34a')} ${S.z.toLocaleString('es')}z</span></div>${body}</div>`,
       ev => { const b = ev.target.closest('[data-a]'); if (!b || ev.type !== 'click') return; const a = b.dataset.a, v = b.dataset.v;
-        if (a === 'tab') ui.shop = v;
-        else if (a === 'buyeq') { const z = ETAPAS[0].z * 3; if (S.z < z) return; const it = nuevo(v, 0, 0, { shop: 1 }); if (guardar(it)) { S.z -= z; log('Compraste ' + nombre(it) + '.', 'loot') } }
+        if (a === 'tab') { ui.shop = v; $i('wb').scrollTop = 0 }
+        else if (a === 'buyeq') { const z = ETAPAS[0].z * 3; if (S.z < z) return; if (S.inv.length >= BAG) return toast('Tu bolsa está llena: vende algo primero.'); const it = nuevo(v, 0, 0, { shop: 1 }); if (guardar(it)) { S.z -= z; log('Compraste ' + nombre(it) + '.', 'loot') } }
         else if (a === 'buy') { const c = CONS.find(c => c[0] === v); if (!c || S.z < c[3]) return; S.z -= c[3]; c[5](); log('Compraste ' + c[1] + '.', 'loot') }
         else if (a === 'sell') { const i = S.inv.findIndex(x => x.u === v); if (i < 0) return; const it = S.inv[i]; S.z += precio(it); S.inv.splice(i, 1); log('Vendiste ' + nombre(it) + ' por ' + precio(it) + 'z.', 'loot') }
         else if (a === 'sellcom') { let z = 0; S.inv = S.inv.filter(it => { if (it.q === 0 && !it.r && !it.e.some(Boolean)) { z += precio(it); return false } return true }); S.z += z; log('Vendiste el equipo común por ' + z + 'z.', 'loot') }

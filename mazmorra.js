@@ -116,12 +116,12 @@ vec4 sillar(vec2 p, vec2 tam){ float fila = floor(p.y / tam.y); p.x += mod(fila,
         vec2 p = vert > .5 ? vec2(abs(wn.x) > abs(wn.z) ? vDW.z : vDW.x, vDW.y) : vDW.xz;
         vec4 s = sillar(p, vert > .5 ? vec2(1.15, .52) : vec2(.9, .9));
         float jh = smoothstep(.015, .07, s.z);
-        diffuseColor.rgb *= mix(.6, 1., jh) * (.84 + s.w * .3);
+        diffuseColor.rgb *= mix(mix(.6, .82, smoothstep(14., 34., length(vViewPosition))), 1., jh) * (.86 + s.w * .24);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.78, .95, .62), (1. - jh) * smoothstep(1.6, .2, vDW.y) * .8);
         diffuseColor.rgb *= mix(.62, 1., smoothstep(0., 1.7, vDW.y));
         vec3 mqX = dFdx(-vViewPosition), mqY = dFdy(-vViewPosition); float mhX = dFdx(jh), mhY = dFdy(jh);
         vec3 mR1 = cross(mqY, normal), mR2 = cross(normal, mqX); float mDt = dot(mqX, mR1);
-        normal = normalize(abs(mDt) * normal - sign(mDt) * (mhX * mR1 + mhY * mR2) * 0.9 * clamp(1.4 - length(vViewPosition) * 0.02, 0.3, 1.0)); }`);
+        normal = normalize(abs(mDt) * normal - sign(mDt) * (mhX * mR1 + mhY * mR2) * 0.7 * clamp(1.25 - length(vViewPosition) * 0.042, 0.0, 1.0)); }`);
       sh.fragmentShader = f };
     c.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|mamp'; if (c.extensions) c.extensions.derivatives = true;
     mampCache.set(m, c); return c;
@@ -259,7 +259,7 @@ vec4 sillar(vec2 p, vec2 tam){ float fila = floor(p.y / tam.y); p.x += mod(fila,
     // alfombra procesional por el eje central (sólo donde no hay muros)
     if (estilo === 'cripta') { const aM = new T.MeshStandardMaterial({ map: texAlfombra(), roughness: 1 }); aM.color.setScalar(.75); aM.userData.done = 1; aM.map.repeat.set(1, 1);
       let z0 = null; const tramo = (za, zb) => { const L = za - zb; if (L < 6) return; const t = aM.map.clone(); t.needsUpdate = true; t.repeat.set(1, L / 9); const m2 = aM.clone(); m2.map = t; const m = new T.Mesh(new T.PlaneGeometry(3, L), m2); m.rotation.x = -Math.PI / 2; m.position.set(0, .07, (za + zb) / 2); m.receiveShadow = true; g.add(m) };
-      for (let z = Hh / 2 - 8; z > -Hh / 2 + 14; z -= 1) { const bloq = obs.some(o => o.hw != null && Math.abs(o.x) < o.hw + 1.7 && Math.abs(z - o.z) < o.hd + .5); if (!bloq && z0 == null) z0 = z; if ((bloq || z <= -Hh / 2 + 15) && z0 != null) { tramo(z0, z); z0 = null } } }
+      for (let z = Hh / 2 - 8; z > -Hh / 2 + 15.4; z -= 1) { const bloq = obs.some(o => o.hw != null && Math.abs(o.x) < o.hw + 1.7 && Math.abs(z - o.z) < o.hd + .5); if (!bloq && z0 == null) z0 = z; if ((bloq || z <= -Hh / 2 + 16.4) && z0 != null) { tramo(z0, z); z0 = null } } }
 
     // braseros: pares a lo largo del camino central y alrededor del jefe
     const braseroG = new T.CylinderGeometry(.75, .45, .55, 10, 1, true), pataG = new T.CylinderGeometry(.06, .08, 1.1, 5);
@@ -276,8 +276,9 @@ vec4 sillar(vec2 p, vec2 tam){ float fila = floor(p.y / tam.y); p.x += mod(fila,
     for (let z = Hh / 2 - 16; z > -Hh / 2 + 24; z -= 18) for (const sx of [-1, 1]) brasero(sx * 6.5, z);
 
     // altar del jefe: tarima escalonada, círculo de runas y dos braseros grandes
-    const bz = -Hh / 2 + 17; const tar = new T.Group(); g.add(tar);
-    for (let i = 0; i < 3; i++) { const m = new T.Mesh(new T.BoxGeometry(18 - i * 4, .35, 9 - i * 2), piedraM); m.position.set(0, .17 + i * .35, bz - 3 + i * .5); m.receiveShadow = m.castShadow = true; tar.add(m) }
+    const bz = -Hh / 2 + 17;
+    if (estilo !== 'gruta') { const tar = new T.Group(); g.add(tar); const losa = mamposteria(Object.assign(new T.MeshStandardMaterial({ color: lin(estilo === 'templo' ? '#86b4ac' : mp.piedra || '#7a7068'), roughness: .85 }), { userData: { done: 1, lin: 1 } })), filo = new T.MeshStandardMaterial({ color: lin('#c89a4a'), roughness: .35, metalness: .85 }); filo.userData.done = 1; filo.userData.lin = 1; filo.envMap = envMap();
+      for (let i = 0; i < 3; i++) { const r = 7.2 - i * 1.3, m = new T.Mesh(new T.CylinderGeometry(r, r + .12, .32, 48), losa), f = new T.Mesh(new T.TorusGeometry(r - .03, .05, 6, 64), filo); m.position.set(0, .16 + i * .32, -Hh / 2 + 8.4); f.rotation.x = Math.PI / 2; f.position.set(0, .32 + i * .32, -Hh / 2 + 8.4); m.receiveShadow = m.castShadow = true; tar.add(m, f) } obs.push({ x: 0, z: -Hh / 2 + 8.4, r: 6.9 }) }
     const ru = runePlane(13, estilo === 'templo' ? lin('#5ad8c8') : lin(mp.luz === '#7fd8ff' ? '#7fd8ff' : '#ff5a3a'), .55); ru.position.set(0, .09, bz + 8); g.add(ru); porTick.push(t => { ru.rotation.z = t * .15; ru.material.opacity = .4 + Math.sin(t * 1.6) * .12 });
     brasero(-10, bz + 2, 1.35); brasero(10, bz + 2, 1.35);
 

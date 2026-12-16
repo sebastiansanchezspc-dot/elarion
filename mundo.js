@@ -18,12 +18,12 @@ const MAPAS = {
     lago: { x: 48, z: 52, r: 16 },
     portales: [{ x: -116, z: 0, a: 'lumen', tx: 64, tz: 0, n: 'Ciudad de Lumen' }, { x: 0, z: -116, a: 'bosque', tx: 0, tz: 110, n: 'Bosque Umbrío' },
       { x: 116, z: 30, a: 'dunas', tx: -108, tz: 0, n: 'Dunas de Sal-Ámbar' }],
-    mobs: [['brotin', 24], ['grillon', 12], ['lanudo', 12], ['abejon', 8], ['dorado', 1], ['lunar', 1]],
+    mobs: [['brotin', 24], ['grillon', 12], ['lanudo', 12], ['abejon', 8], ['lunar', 1]],
     deco: { roble: 140, pino: 40, arbusto: 160, roca: 60, flor: 2200, tronco: 10 },
     spawn: [-108, 0] },
   bosque: { n: 'Bosque Umbrío', tipo: 'campo', w: 240, h: 240, seed: 23, amp: 3.2, lv: '5–12',
     cielo: ['#5a98c4', '#bcdad6'], niebla: ['#94b8b0', 22, 120], sol: .8,
-    suelo: ['#2f5e3c', '#3e7348'], camino: '#7a6a4e',
+    suelo: ['#466038', '#6a7a3e'], camino: '#8a7450',
     caminos: [[[0, 120], [8, 60], [-10, 0], [6, -60], [0, -120]], [[-10, 0], [60, -40], [82, -82]], [[-10, 0], [-60, 6], [-120, 0]]],
     claro: { x: 84, z: -84, r: 20 },
     portales: [{ x: 0, z: 116, a: 'pradera', tx: 0, tz: -108, n: 'Praderas de Lumen' }, { x: 0, z: -116, a: 'cripta', tx: 0, tz: 64, n: 'Cripta de Varkh' },
@@ -73,7 +73,7 @@ const MAPAS = {
     spawn: [0, 62] },
   pantano: { n: 'Ciénaga Brumosa', tipo: 'campo', w: 240, h: 240, seed: 61, amp: 1.4, lv: '22–28',
     cielo: ['#6a8c98', '#c4d0bc'], niebla: ['#9aaa92', 18, 115], sol: .7,
-    suelo: ['#3a4628', '#4a5630'], camino: '#5a4e36',
+    suelo: ['#48542e', '#66703a'], camino: '#6e6044',
     caminos: [[[120, 0], [40, 10], [0, -10], [-10, -60], [0, -120]], [[0, -10], [-50, 40], [-78, 78]]],
     claro: { x: -78, z: 78, r: 20 }, lago: { x: 46, z: -52, r: 18, c: '#44543a' },
     portales: [{ x: 116, z: 0, a: 'bosque', tx: -108, tz: 0, n: 'Bosque Umbrío' }, { x: 0, z: -116, a: 'norte', tx: -62, tz: 0, n: 'Bastión del Norte' }],
@@ -97,7 +97,7 @@ const MAPAS = {
     mobs: [['lobo_hielo', 16], ['yeti', 10], ['espectro_nieve', 10], ['golem_hielo', 6], ['yeti_rey', 1, { x: -76, z: 76 }]],
     deco: { pino_osc: 320, roca: 90, arbusto_osc: 120, cristal_hielo: 50, roca_nieve: 60 },
     spawn: [-108, 0] },
-  fortaleza: { n: 'Fortaleza de Hielo', tipo: 'mazmorra', estilo: 'cripta', w: 90, h: 150, seed: 73, amp: 0, lv: '34–40', nieve: .55,
+  fortaleza: { n: 'Fortaleza de Hielo', tipo: 'mazmorra', estilo: 'cripta', w: 90, h: 150, seed: 73, amp: 0, lv: '34–40', nieve: .16,
     cielo: ['#1a2a44', '#3a5478'], niebla: ['#2a3c5a', 14, 85], sol: .6, piedra: '#7a8aa8', luz: '#7fd8ff',
     suelo: ['#6a7a90', '#7a8aa0'], camino: '#8a9ab0',
     caminos: [[[0, 75], [0, -75]]],
@@ -243,9 +243,9 @@ const KIT = (() => {
     if (!/luz|agua|cristal/.test(m.name)) { const prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
       m.onBeforeCompile = (sh, r) => { prev && prev.call(m, sh, r); sh.uniforms.uSnow = SNOW; sh.uniforms.uSnowC = SNOWC;
         sh.fragmentShader = 'uniform float uSnow; uniform vec3 uSnowC;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + (capVC ? '\n{ float lw = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb *= min(1., .4 / max(lw, 1e-3)); }' : '')).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{ float sk = uSnow * smoothstep(.22, .62, dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz))); diffuseColor.rgb = mix(diffuseColor.rgb, uSnowC, sk); }`) };
-      m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|nieve' + (capVC ? 'c' : '') }
-    if (typeof DETALLE === 'function' && !/luz|agua|copa/.test(m.name)) {
+{ float sk = ${/follaje|hoja/.test(m.name) ? 'uSnow * (.52 + .34 * smoothstep(-.2, .9, dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz))))' : 'uSnow * smoothstep(.22, .62, dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)))'}; diffuseColor.rgb = mix(diffuseColor.rgb, uSnowC, sk); }`) };
+      const fo = /follaje|hoja/.test(m.name) ? 'f' : ''; m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|nieve' + fo + (capVC ? 'c' : '') }
+    if (typeof DETALLE === 'function' && !/luz|agua|copa|follaje/.test(m.name)) {
       // follaje sin microrrelieve: tarjetas con transparencia, lo que más píxeles pinta (el color ya varía por vértice e instancia)
       if (/hoja/.test(m.name)) DETALLE(m, { bump: .45, freq: 4.5, col: .2, rough: .2 });
       else if (/cristal/.test(m.name)) DETALLE(m, { bump: .15, freq: 3, col: .05, rough: .1 });
@@ -288,7 +288,7 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   }
   async function load() {
     await Promise.all(NAMES.map(k => kits[k] ? 0 : new Promise(res => loader.load('modelos/mundo/kit_' + k + '.glb?v=' + KIT_VER, g => {
-      const o = {}; for (const n of g.scene.children) { n.updateMatrixWorld(true); n.traverse(c => { if (c.isMesh) { c.geometry.userData.kit = 1; mats(c).forEach(prepMat); if (mats(c).some(m => /copa/.test(m.name))) alisar(c.geometry) } }); o[n.name] = n }
+      const o = {}; for (const n of g.scene.children) { n.updateMatrixWorld(true); n.traverse(c => { if (c.isMesh) { c.geometry.userData.kit = 1; mats(c).forEach(prepMat); if (mats(c).some(m => /copa/.test(m.name)) || /palmera/.test(n.name) && mats(c).some(m => /tela/.test(m.name))) alisar(c.geometry) } }); o[n.name] = n }
       kits[k] = o; res() }, null, e => { console.warn('kit', k, e); kits[k] = {}; res() }))));
   }
   function get(kit, name) { return (kits[kit] || {})[name] }
@@ -333,7 +333,7 @@ const DECO = {
   pasto: ['natura', ['pasto'], 0, [.8, 1.6], null, 0, 0],
   pasto_osc: ['natura', ['pasto_oscuro'], 0, [.8, 1.7], null, 0, 0],
   pasto_seco: ['natura', ['pasto'], 0, [.6, 1.2], '#f0c068', 0, 0],
-  hongo: ['natura', ['hongo'], 0, [.7, 1.8], '#b890ff', 0, 0],
+  hongo: ['natura', ['hongo'], 0, [.7, 1.8], '#7a4ad8', 0, 0],
   tronco: ['natura', ['tronco'], .6, [.8, 1.2], null, 0, 1],
   ruina: ['natura', ['ruina1', 'ruina2'], .9, [.9, 1.3], null, 0, 1],
   palmera: ['desierto', ['palmera1', 'palmera2'], .35, [.8, 1.2], null, 1, 1],
@@ -351,7 +351,7 @@ const DECO = {
   lapida: ['cripta', ['lapida'], .4, [.9, 1.2], null, 0, 1],
   roble_cien: ['natura', ['roble_oscuro'], .55, [.8, 1.3], '#8a9a68', 1, 1],
   junco: ['natura', ['pasto_oscuro'], 0, [1.5, 2.6], '#9aa858', 0, 0],
-  hongo_cien: ['natura', ['hongo'], 0, [.8, 2.4], '#c8ff6a', 0, 0],
+  hongo_cien: ['natura', ['hongo'], 0, [.8, 2.4], '#86b82e', 0, 0],
   cristal_hielo: ['gruta', ['cristal1', 'cristal2'], .5, [.6, 1.4], '#bfeaff', 0, 1],
   roca_nieve: ['natura', ['roca1', 'roca2', 'roca3'], .5, [.3, .8], '#c8d4e0', 0, 1],
   roca_ceniza: ['natura', ['roca1', 'roca2', 'roca3'], .8, [.6, 2], '#5a4a46', 0, 1],
@@ -530,9 +530,9 @@ function ciudadAmbar(g, obs, R0) {
 }
 
 // muro de mazmorra hecho de tramos de 10 m (con nichos y calaveras)
-function muroCripta(g, obs, x, z, w, d, ry) {
+function muroCripta(g, obs, x, z, w, d, ry, vc) {
   const alongX = w >= d, L = alongX ? w : d, n = Math.max(1, Math.round(L / 10)), sl = L / n;
-  for (let i = 0; i < n; i++) { const t = -L / 2 + (i + .5) * sl; KIT.put(g, 'cripta', i % 3 === 1 ? 'muro_cripta' : 'muro_cripta_liso', alongX ? x + t : x, alongX ? z : z + t, ry ?? (alongX ? 0 : Math.PI / 2), { s: [sl / 10, 1, 1] }) }
+  for (let i = 0; i < n; i++) { const t = -L / 2 + (i + .5) * sl; KIT.put(g, 'cripta', i % 3 === 1 ? 'muro_cripta' : 'muro_cripta_liso', alongX ? x + t : x, alongX ? z : z + t, ry ?? (alongX ? 0 : Math.PI / 2), { s: [sl / 10, 1, 1], vc }) }
   obs.push({ x, z, hw: w / 2 + .5, hd: d / 2 + .5 });
 }
 function mazCripta(g, obs, mp, R0, W, Hh, D) {
@@ -542,7 +542,7 @@ function mazCripta(g, obs, mp, R0, W, Hh, D) {
   for (let i = 0; i < (D.pilar || 0); i++) { const x = (i % 2 ? 1 : -1) * (14 + (i % 4 > 1 ? 14 : 0)), z = 60 - Math.floor(i / 4) * 18; KIT.put(g, 'cripta', 'pilar_cripta', x, z, R0() * 4); obs.push({ x, z, r: 1.4 }) }
   for (let i = 0; i < (D.vela || 0); i++) { const x = (R0() - .5) * (W - 10), z = (R0() - .5) * (Hh - 10); if (Math.abs(x) < 3) continue; KIT.put(g, 'cripta', 'candelabro', x, z, R0() * 6, { sombra: false }); luzAt(g, x, 1.95, z, mp.luz || '#b06bff', 1.6, .8, 9) }
   for (let i = 0; i < (D.sarcofago || 0); i++) { const x = (i % 2 ? 1 : -1) * (30 + R0() * 6), z = 50 - i * 9; if (Math.abs(z - 30) < 4 || Math.abs(z + 20) < 4) continue; const ry = Math.PI / 2 * (R0() < .5 ? 1 : 0); KIT.put(g, 'cripta', 'sarcofago', x, z, ry); obs.push({ x, z, r: 1.3 }) }
-  KIT.put(g, 'cripta', 'trono', 0, -66); obs.push({ x: 0, z: -66, hw: 3, hd: 2 }); luzAt(g, 0, 5.6, -65.3, mp.luz || '#b06bff', 9, .35, 2);
+  KIT.put(g, 'cripta', 'trono', 0, -67, 0, { y: .9 }); obs.push({ x: 0, z: -66, hw: 3, hd: 2 }); luzAt(g, 0, 5.6, -65.3, mp.luz || '#b06bff', 9, .35, 2);
 }
 function mazGruta(g, obs, mp, R0, W, Hh) {
   // paredes de roca: bloques grandes en el borde y en las cámaras
@@ -560,10 +560,10 @@ function mazTemplo(g, obs, mp, R0, W, Hh) {
   // columnatas en el borde y arcos en el camino procesional
   for (const sx of [-1, 1]) for (let z = -Hh / 2 + 4; z <= Hh / 2 - 4; z += 7) { const rota = R0() < .35; KIT.put(g, 'templo', rota ? 'columna_rota' : 'columna_templo', sx * (W / 2 - 3), z, R0() * 6); obs.push({ x: sx * (W / 2 - 3), z, r: 1.1 }) }
   for (const sz of [-1, 1]) for (let x = -W / 2 + 4; x <= W / 2 - 4; x += 7) { if (sz > 0 && Math.abs(x) < 6) continue; KIT.put(g, 'templo', R0() < .35 ? 'columna_rota' : 'columna_templo', x, sz * (Hh / 2 - 3), R0() * 6); obs.push({ x, z: sz * (Hh / 2 - 3), r: 1.1 }) }
-  for (const [x, z, w, d] of [[-W / 2, 0, 3, Hh], [W / 2, 0, 3, Hh], [0, -Hh / 2, W, 3], [-W / 4 - 3, Hh / 2, W / 2 - 6, 3], [W / 4 + 3, Hh / 2, W / 2 - 6, 3]]) obs.push({ x, z, hw: w / 2, hd: d / 2 });
+  for (const [x, z, w, d, ry] of [[-W / 2, 0, 3, Hh, Math.PI / 2], [W / 2, 0, 3, Hh, -Math.PI / 2], [0, -Hh / 2, W, 3, 0], [-W / 4 - 3, Hh / 2, W / 2 - 6, 3, Math.PI], [W / 4 + 3, Hh / 2, W / 2 - 6, 3, Math.PI]]) muroCripta(g, obs, x, z, w, d, ry, '#d8fff6');
   for (const z of [40, 10, -20, -45]) { KIT.put(g, 'templo', 'arco_templo', 0, z, 0, { s: 1.1 }); obs.push({ x: -3.5, z, r: 1.1 }, { x: 3.5, z, r: 1.1 }); luzAt(g, 2.4, 9.2, z - .8, '#5ad8c8', 3, .5, 1.5) }
   for (const sx of [-1, 1]) for (const z of [-30, 0, 30]) { const x = sx * 24; KIT.put(g, 'templo', 'columna_templo', x, z, 0, { s: 1.25 }); obs.push({ x, z, r: 1.2 }) }
-  KIT.put(g, 'gruta', 'cristal3', 0, -66, 0, { s: 2.5 }); luzAt(g, 0, 3, -66, '#5ad8c8', 12, .4, 1.2); obs.push({ x: 0, z: -66, r: 2 });
+  KIT.put(g, 'gruta', 'cristal3', 0, -67, 0, { s: 2.5, y: .9 }); luzAt(g, 0, 3, -66, '#5ad8c8', 12, .4, 1.2); obs.push({ x: 0, z: -66, r: 2 });
   for (let i = 0; i < 6; i++) emitter(grp(g, [(R0() - .5) * (W - 20), 0, (R0() - .5) * (Hh - 20)]), { n: 16, color: '#c8f4ff', size: .12, area: 6, h: 12, sp: .9, sway: .15 });
   for (let i = 0; i < 18; i++) luzAt(g, (R0() - .5) * (W - 10), 6 + R0() * 4, (R0() - .5) * (Hh - 10), '#7ae8ff', 14 + R0() * 8, .08, .6);
 }
@@ -605,12 +605,13 @@ function buildMap(id) {
   const dune = (x, z) => desierto ? Math.pow(Math.abs(Math.sin(x * .035 + Math.sin(z * .02) * 2 + mp.seed)), 1.5) * 1.6 - .5 : 0;
   const H = (x, z) => { if (!amp) return 0; const dp = distCaminos(mp, x, z); let k = Math.max(.12, Math.min(1, (dp - 3) / 14)); if (mp.lago) { const dl = Math.hypot(x - mp.lago.x, z - mp.lago.z); if (dl < mp.lago.r + 6) k *= Math.max(0, (dl - mp.lago.r) / 6) } for (const p of mp.portales) { const d = Math.hypot(p.x - x, p.z - z); if (d < 12) k *= d / 12 }
     const e = Math.max(Math.abs(x) - W / 2 + 18, Math.abs(z) - Hh / 2 + 18, 0); return (noise(x, z) + dune(x, z)) * amp * k + e * e * .03 };
+  const plan = mp.tipo === 'campo' && typeof PAISAJE !== 'undefined' ? PAISAJE.planear(id, mp) : [];
   // terreno con color por vértice (más fino que antes) y manchas de ruido en el sombreado
   const sx = Math.round(W / 1.5), sz = Math.round(Hh / 1.5), geo = new T.PlaneGeometry(W, Hh, sx, sz); geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), cam = new Float32Array(pos.count); const c0 = new T.Color(mp.suelo[0]), c1 = new T.Color(mp.suelo[1]), cp = new T.Color(mp.camino), cs = new T.Color('#d8c898'), tmp = new T.Color(), cdk = new T.Color(mp.suelo[0]).multiplyScalar(.75);
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); pos.setY(i, H(x, z)); const n = (noise(x * 2.3, z * 2.1) + 1.8) / 3.6;
     tmp.copy(c0).lerp(c1, Math.max(0, Math.min(1, n))); if (desierto) tmp.lerp(cdk, Math.max(0, -dune(x, z)) * .5);
-    const dp = distCaminos(mp, x, z); cam[i] = mp.tipo === 'ciudad' ? 0 : Math.max(0, Math.min(1, (5.4 - dp) / 2.6)); if (dp < 4.4) tmp.lerp(cp, Math.min(1, (4.4 - dp) / 1.6) * (mp.tipo === 'ciudad' ? 0 : 1)); else if (dp < 6) tmp.lerp(cp, (6 - dp) / 1.6 * .25 * (mp.tipo === 'ciudad' ? 0 : 1));
+    const dp = distCaminos(mp, x, z); cam[i] = mp.tipo === 'ciudad' ? 0 : Math.max(0, Math.min(1, (5.4 - dp) / 2.6)); for (const q of plan) if (q.tierra) { const d = Math.hypot(q.x - x, q.z - z); if (d < q.tierra) cam[i] = Math.max(cam[i], Math.min(.8, (q.tierra - d) / 2.2)) } if (dp < 4.4) tmp.lerp(cp, Math.min(1, (4.4 - dp) / 1.6) * (mp.tipo === 'ciudad' ? 0 : 1)); else if (dp < 6) tmp.lerp(cp, (6 - dp) / 1.6 * .25 * (mp.tipo === 'ciudad' ? 0 : 1));
     if (mp.lago) { const dl = Math.hypot(x - mp.lago.x, z - mp.lago.z); if (dl < mp.lago.r + 3) tmp.lerp(cs, Math.min(1, (mp.lago.r + 3 - dl) / 3)) }
     tmp.convertSRGBToLinear(); col.set([tmp.r, tmp.g, tmp.b], i * 3) }
   geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setAttribute('aCam', new T.BufferAttribute(cam, 1)); geo.computeVertexNormals();
@@ -619,7 +620,8 @@ function buildMap(id) {
   if (mp.lago) { const w = new T.Mesh(new T.CircleGeometry(mp.lago.r + 1, 64), mp.lago.lava ? new T.MeshStandardMaterial({ color: '#ffffff', map: texLava(), emissive: '#ffffff', emissiveMap: texLava(), emissiveIntensity: 1.5, roughness: .85 }) : aguaMat(mp)); w.material.userData.done = 1; w.rotation.x = -Math.PI / 2; w.position.set(mp.lago.x, .25, mp.lago.z); g.add(w); obs.push({ x: mp.lago.x, z: mp.lago.z, r: mp.lago.r + .7 }); ticks.push(mp.lago.lava ? (t => { w.material.emissiveIntensity = 1.35 + Math.sin(t * 1.7) * .3; w.material.map.offset.set(t * .006, t * .004) }) : (t => w.material.uniforms.uT.value = t)); if (mp.lago.lava) { luzAt(g, mp.lago.x, 3, mp.lago.z, mp.lago.c, 14, .5, 1.2); emitter(grp(g, [mp.lago.x, .4, mp.lago.z]), { n: 50, color: '#ffb05a', size: .14, area: mp.lago.r, h: 5, sp: .8, sway: .3 }) }
     for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + R0() * .2, r = mp.lago.r + .6 + R0() * 1.4; KIT.put(g, 'natura', ['roca1', 'roca2', 'roca3'][i % 3], mp.lago.x + Math.cos(a) * r, mp.lago.z + Math.sin(a) * r, R0() * 6, { s: .35 + R0() * .5, y: -.1 }) } }
   ticks.push(t => KIT.WIND.value = t);
-  if (mp.tipo === 'campo') PASTO(g, id, mp, H, (x, z) => Math.abs(x) < W / 2 - 3 && Math.abs(z) < Hh / 2 - 3 && distCaminos(mp, x, z) > 3.6 && !(mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 1.5) && !(mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r * .6));
+  if (mp.tipo === 'campo') PASTO(g, id, mp, H, (x, z) => Math.abs(x) < W / 2 - 3 && Math.abs(z) < Hh / 2 - 3 && distCaminos(mp, x, z) > 3.6 && !(mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 1.5) && !(mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r * .6) && !plan.some(q => q.tierra && Math.hypot(x - q.x, z - q.z) < q.tierra - 1.4));
+  if (plan.length) { const pg = new T.Group(); pg.userData.libre = 1; g.add(pg); PAISAJE.armar(id, mp, plan, pg, obs, H) }
 
   KIT.SNOW.value = mp.nieve || 0; KIT.SNOWC.value.set(mp.nieveC || '#dfe8f4').convertSRGBToLinear();
   if (mp.tipo === 'ciudad') (mp.estilo === 'desierto' ? ciudadAmbar : ciudadLumen)(g, obs, R0, mp);
@@ -633,13 +635,15 @@ function buildMap(id) {
   const D = mp.deco || {};
   const inObs = (x, z, r) => obs.some(o => o.hw ? Math.abs(x - o.x) < o.hw + r && Math.abs(z - o.z) < o.hd + r : Math.hypot(x - o.x, z - o.z) < (o.r || 0) + r);
   const free = (x, z, r) => { if (Math.abs(x) > W / 2 - 4 || Math.abs(z) > Hh / 2 - 4) return false; if (distCaminos(mp, x, z) < 4.5 + r) return false; if (near(x, z, 9)) return false;
-    if (mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 2 + r) return false; if (mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r) return false; if (mp.tipo !== 'campo' && inObs(x, z, r + .5)) return false; return true };
+    if (mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 2 + r) return false; if (mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r) return false; if (mp.tipo !== 'campo' && inObs(x, z, r + .5)) return false; if (plan.some(q => Math.hypot(x - q.x, z - q.z) < q.r + r)) return false; return true };
   const tmpM = new T.Matrix4(), tc = new T.Color();
   for (const [key, n] of Object.entries(D)) {
     const spec = DECO[key]; if (!spec || !n) continue; const [kit, names, collide, sr, tint, tall, shadow] = spec; const per = names.map(() => []);
     let k = 0, tries = 0;
-    while (k < n && tries < n * 6) { tries++; const x = (R0() - .5) * W, z = (R0() - .5) * Hh, s = sr[0] + R0() * (sr[1] - sr[0]); if (!free(x, z, collide ? s * collide : 0)) continue;
-      const vi = Math.floor(R0() * names.length), m = MX(x, H(x, z) - .05, z, s, s * (.88 + R0() * .24), s, R0() * TAU);
+    const campo = mp.tipo === 'campo', junta = tall || /arbusto|tronco/.test(key);
+    while (k < n && tries < n * 14) { tries++; const x = (R0() - .5) * W, z = (R0() - .5) * Hh, s = sr[0] + R0() * (sr[1] - sr[0]); if (!free(x, z, collide ? s * collide : 0)) continue;
+      if (campo && junta && R0() > .08 + Math.pow(PAISAJE.arboleda(mp, x, z), 1.5)) continue;   // en bosquecillos, con claros entre medio
+      const vi = campo && /flor/.test(key) ? Math.min(names.length - 1, Math.floor((.5 + .5 * Math.sin(x * .13 + z * .09 + mp.seed)) * names.length)) : Math.floor(R0() * names.length), m = MX(x, H(x, z) - .05, z, s, s * (.88 + R0() * .24), s, R0() * TAU);
       tc.set(tint || '#ffffff').convertSRGBToLinear().multiplyScalar(.86 + R0() * .26); per[vi].push({ x, z, m, c: tc.clone() });
       if (collide) obs.push({ x, z, r: collide * s }); k++ }
     // rendimiento: cada tipo se parte en celdas de CELDA m con su propia esfera; así lo que queda fuera de cámara no se dibuja,

@@ -9,7 +9,7 @@ const HEROE = (() => {
   const AL = ['cabeza', 'cuerpo', 'manos', 'pies'], AR = ['arma', 'espalda', 'full', 'aura'], AX = ['cara', 'boca', 'cola', 'mascota'];
   const SRC = { tienda: 'Tienda', evento: 'Evento', mazmorra: 'Mazmorra', logro: 'Logro', clase: 'Clase', oculta: 'Arma oculta', forja: 'Forja', pronto: 'Próximamente' };
   const CY = '#e6c27a';
-  const st = { on: false, modo: 'eq', tab: 'attr', bf: 'eq', flt: null, sel: null, op: null, res: null, enc: null, busy: false, cat: 'cuerpo', prev: null, pw: null };
+  const st = { on: false, modo: 'eq', tab: 'bag', bf: 'eq', flt: null, sel: null, op: null, res: null, enc: null, busy: false, cat: 'cuerpo', prev: null, pw: null };
   let H = null;
   const esc2 = s => typeof esc === 'function' ? esc(s) : String(s);
   const nf = n => Math.round(n).toLocaleString('es');
@@ -85,7 +85,7 @@ const HEROE = (() => {
     if (st.bf === 'eq') {
       const L = S.inv.filter(it => !st.flt || it.s === st.flt);
       h += `<div class="hx-tools">${st.flt ? `<button class="hx-flt" data-a="flt">${F.SLOT_N[st.flt]} ✕</button>` : '<small>Toca una pieza para verla y compararla.</small>'}<button class="hx-mini" data-a="ord">Ordenar</button></div>`;
-      h += `<div class="hx-bag">${L.map(it => tile(it, 'sel', st.sel === it.u)).join('')}${Array.from({ length: Math.max(0, 20 - L.length) }, () => '<i class="hx-tile vac"></i>').join('')}</div>`;
+      h += `<div class="hx-bag">${L.map(it => tile(it, 'sel', st.sel === it.u)).join('')}${Array.from({ length: Math.max(0, (st.flt ? 28 : F.BAG) - L.length) }, () => '<i class="hx-tile vac"></i>').join('')}</div>`;
       if (!L.length) h += `<p class="hx-p">${st.flt ? 'No tienes piezas de ' + F.SLOT_N[st.flt].toLowerCase() + ' en la bolsa. Fórjalas con Torvald o cázalas.' : 'Tu bolsa no tiene equipo.'}</p>`;
     } else if (st.bf === 'obj') {
       h += `<div class="hx-list">${[['pocion', 'Poción Roja', S.pots, 'cura 35% · tecla F', 'pot', '#ff6a6a'], ['alas', 'Pluma de Regreso', S.plR, 'vuelve a ' + MAPAS[S.save].n, 'plr', '#9fdcff'], ['alas', 'Pluma Errante', S.plE, 'salto al azar en este mapa', 'ple', '#c9b6ff']]
@@ -106,13 +106,13 @@ const HEROE = (() => {
     return h;
   }
   function pApariencia() {
-    const c = st.cat, L = items(c), k0 = actual(c), pv = st.prev && st.prev.c === c ? st.prev.k : null;
-    let h = `<div class="hx-chipsc">${AX.map(x => `<button class="${c === x ? 'on' : ''}" data-a="cat" data-v="${x}">${CAT[x].n}</button>`).join('')}</div><div class="hx-h">${CAT[c].n} <small>${c === 'aura' ? 'se gana jugando' : 'apariencia'}</small></div>
+    const c = st.cat, chips = `<div class="hx-chipsc">${AX.map(x => `<button class="${c === x ? 'on' : ''}" data-a="cat" data-v="${x}">${CAT[x].n}</button>`).join('')}<button class="${c === 'fondo' ? 'on' : ''}" data-a="cat" data-v="fondo">Fondo${Object.keys(S.fnv || {}).length ? '<i class="dot"></i>' : ''}</button></div>`; if (c === 'fondo') return chips + pFondos(); const L = items(c), k0 = actual(c), pv = st.prev && st.prev.c === c ? st.prev.k : null;
+    let h = chips + `<div class="hx-h">${CAT[c].n} <small>${c === 'aura' ? 'se gana jugando' : 'apariencia'}</small></div>
       <p class="hx-p">${VISIBLE.includes(c) ? 'Luce cualquier pieza que hayas tenido y conserva el poder de la que llevas.' : 'Lo de la tienda es sólo apariencia: no brilla ni da poder.'} Toca algo para probártelo.</p>
       ${detalleAp(c, L, k0, pv)}<div class="hx-aps">${Object.entries(L).map(([k, it]) => { const o = origen(c, it), mio = tuyo(c, k), on = k0 === k, pr = pv === k;
         return `<button class="hx-ap${on ? ' on' : ''}${pr ? ' pr' : ''}${mio ? '' : ' lk'} o-${k === 'none' ? 'none' : o}" data-a="ap" data-v="${k}" aria-label="${esc2(it.n)}" style="${it.c ? '--ac:' + it.c : ''}">
-          <span class="hx-ai">${it.ic ? F.ico(it.ic, it.c || '#fff') : k === 'none' || k === 'no' ? '' : `<b>${esc2(it.n)}</b>`}${mio || o === 'tienda' ? '' : '<i class="hx-lk"></i>'}</span><small>${k === 'none' ? VISIBLE.includes(c) ? 'Tu equipo' : 'Nada' : k === 'no' ? 'Ocultar' : on ? 'Puesto' : mio ? 'Tuyo' : o === 'tienda' ? '300 ✦' : o === 'clase' ? ADV[deClase(k)].n : SRC[o]}</small></button>` }).join('')}</div>`;
-    h += `<label class="hx-chk"><input type="checkbox" data-a="prueba" ${G.prueba ? 'checked' : ''}> Modo prueba: ver todo</label>`;
+          <span class="hx-ai">${it.ic ? F.ico(it.ic, it.c || '#fff') : k === 'none' || k === 'no' ? '' : `<img class="hx-af" src="ui/ico/ap/${c}_${k}.webp?v=1" alt="" loading="lazy" draggable="false" onerror="this.outerHTML='<b>'+this.closest('button').getAttribute('aria-label')+'</b>'">`}${mio || o === 'tienda' ? '' : '<i class="hx-lk"></i>'}</span><small>${k === 'none' ? VISIBLE.includes(c) ? 'Tu equipo' : 'Nada' : k === 'no' ? 'Ocultar' : on ? 'Puesto' : mio ? 'Tuyo' : o === 'tienda' ? '300 ✦' : o === 'clase' ? ADV[deClase(k)].n : SRC[o]}</small></button>` }).join('')}</div>`;
+    if (/[?&]prueba\b/.test(location.search)) h += `<label class="hx-chk"><input type="checkbox" data-a="prueba" ${G.prueba ? 'checked' : ''}> Modo prueba: ver todo</label>`;
     return h;
   }
   function detalleAp(c, L, k0, pv) {
@@ -120,7 +120,7 @@ const HEROE = (() => {
     if (it && sk !== 'none' && sk !== 'no') {
       const o = origen(c, it), mio = tuyo(c, sk);
       h += `<div class="hx-apd"><b>${esc2(it.n)}</b><span class="hx-src s-${o}">${SRC[o]}</span><p>${esc2(it.d || '')}</p>`;
-      const av = c === 'aura' && !mio && typeof HAZ !== 'undefined' && HAZ.avance(sk); if (av) h += `<div class="hx-av">${av.map(([n, a, b]) => `<div class="${a >= b ? 'ok' : ''}"><span>${n}</span><b>${a}/${b}</b><i style="--p:${a / b * 100}%"></i></div>`).join('')}</div>`;
+      const av = !mio && typeof HAZ !== 'undefined' && HAZ.avance(c === 'aura' ? sk : c + ':' + sk); if (av) h += `<div class="hx-av">${av.map(([n, a, b]) => `<div class="${a >= b ? 'ok' : ''}"><span>${n}</span><b>${a}/${b}</b><i style="--p:${a / b * 100}%"></i></div>`).join('')}</div>`;
       if (pv) h += mio ? `<button class="hx-btn xl" data-a="aput">Ponérmelo</button>` : o === 'tienda'
         ? `<button class="hx-btn xl${S.cris >= 300 ? '' : ' dis'}" data-a="abuy">Comprar por 300 ✦ <small>(tienes ${S.cris})</small></button>` : `<p class="hx-lock">${o === 'pronto' ? 'Todavía no se puede ganar: llegará con una próxima actualización.' : o === 'forja' ? '🔒 Fórjala con Torvald o consíguela de los monstruos.' : '🔒 Se gana jugando.'} Te la estás probando.</p>`;
       h += '</div>';
@@ -130,9 +130,9 @@ const HEROE = (() => {
 
   // ---------------- fondos que se ganan ----------------
   function pFondos() {
-    const v = st.fpv || FONDOS.actual(), V = FONDOS.lista[v], mio = FONDOS.gano(v), av = FONDOS.avance(v), K = Object.keys(FONDOS.lista), n = K.filter(FONDOS.gano).length;
-    return `<div class="hx-fondos"><div class="hx-fcab"><div><b>${esc2(V.n)}</b><span>${esc2(V.d)}</span></div>${mio ? `<small>${n} de ${K.length} ganados</small>` : av.map(([t, a, b]) => `<div class="hx-fmeta" style="--p:${a / b * 100}%"><span>${esc2(t)}</span><b>${nf(a)}/${nf(b)}</b><i></i></div>`).join('')}<button class="hx-x" data-a="fondos" aria-label="Cerrar fondos"><i>×</i></button></div>
-      <div class="hx-ftira">${K.map(k => { const F0 = FONDOS.lista[k], g = FONDOS.gano(k); return `<button class="${k === v ? 'on' : ''}${g ? '' : ' lk'}${F0.epico ? ' ep' : ''}" data-a="fondo" data-v="${k}" style="background-image:url(${FONDOS.mini(k)})"><span>${esc2(F0.n)}</span>${(S.fnv || {})[k] ? '<em>Nuevo</em>' : ''}</button>` }).join('')}</div></div>`;
+    const v = st.fpv || FONDOS.actual(), V = FONDOS.lista[v], mio = FONDOS.gano(v), K = Object.keys(FONDOS.lista), n = K.filter(FONDOS.gano).length;
+    return `<div class="hx-fcab"><b>${esc2(V.n)}</b><span>${esc2(V.d)}</span>${mio ? '' : FONDOS.avance(v).map(([t, a, b]) => `<div class="hx-fmeta" style="--p:${a / b * 100}%"><span>${esc2(t)}</span><b>${nf(a)}/${nf(b)}</b><i></i></div>`).join('')}</div>
+      <div class="hx-fgr">${K.map(k => { const F0 = FONDOS.lista[k], g = FONDOS.gano(k); return `<button class="${k === v ? 'on' : ''}${g ? '' : ' lk'}${F0.epico ? ' ep' : ''}" data-a="fondo" data-v="${k}" style="background-image:url(${FONDOS.mini(k)})"><span>${esc2(F0.n)}</span>${(S.fnv || {})[k] ? '<em>Nuevo</em>' : ''}</button>` }).join('')}</div><p class="hx-p">${n} de ${K.length} ganados. Se consiguen jugando.</p>`;
   }
 
   // ---------------- pintar ----------------
@@ -143,7 +143,7 @@ const HEROE = (() => {
     const sk = st.modo + st.tab + st.cat + st.bf + (st.sel || '');
     H.dataset.modo = st.modo; pintaEn(H, `
       <div class="hx-top">
-        <div class="hx-brand"><span class="hx-logo">${F.ico(eq ? 'armadura' : 'tunica', CY)}</span><div><b>${eq ? 'Equipamiento' : 'Apariencia'}</b><small>Héroe · ${esc2(S.name)}</small></div></div>
+        <div class="hx-brand"></div>
         <div class="hx-modos"><button class="${eq ? 'on' : ''}" data-a="modo" data-v="eq">Equipo</button><button class="${eq ? '' : 'on'}" data-a="modo" data-v="ap">Apariencia</button></div>
         <div class="hx-cur"><span>${F.ico('moneda', '#ffd34a')}<b>${nf(S.z)}</b></span><span class="cr"><i>✦</i><b>${nf(S.cris)}</b></span><span>${F.orb('temple')}<b>${F.has('temple')}</b></span><span>${F.orb('polvo')}<b>${F.has('polvo')}</b></span></div>
         <button class="hx-x" data-a="x" aria-label="Cerrar"><i>×</i></button></div>
@@ -153,14 +153,14 @@ const HEROE = (() => {
           <div class="hx-id"><span class="hx-lv"><small>Nv</small><b>${S.L}</b></span><div><b>${esc2(S.name)}</b><small>${esc2(cls)}</small></div></div>
           <div class="hx-pow"><small>Poder de combate</small><b id="hxPow">${nf(st.pw == null ? pw : st.pw)}</b><i id="hxDelta"></i></div>
           ${st.prev ? '<div class="hx-prueba">Probándote · no está puesto</div>' : ''}
-          <button class="hx-fbt" data-a="fondos" aria-expanded="${!!st.fon}"><i style="background-image:url(${FONDOS.mini(FONDOS.actual())})"></i><span>Fondo</span>${Object.keys(S.fnv || {}).length ? '<em>Nuevo</em>' : ''}</button>${st.fon ? pFondos() : ''}
+
           <div class="hx-hint"><i></i>Arrastra para girar<i></i></div>
         </div>
         <div class="hx-col der">${(eq ? GR : AR).map((s, i) => (eq ? slotEq(s, 1) : slotAp(s, 1)).replace('class="hx-slot', `style="--i:${i}" class="hx-slot`)).join('')}</div>
-        <aside class="hx-side">${eq ? `<div class="hx-tabs"><button class="${st.tab === 'attr' ? 'on' : ''}" data-a="tab" data-v="attr">Atributos</button><button class="${st.tab === 'bag' ? 'on' : ''}" data-a="tab" data-v="bag">Bolsa <small>${S.inv.length}</small></button></div>` : `<div class="hx-tabs"><button class="on">Ropero</button></div>`}
+        <aside class="hx-side">${eq ? `<div class="hx-tabs"><button class="${st.tab === 'bag' ? 'on' : ''}" data-a="tab" data-v="bag">Bolsa <small>${S.inv.length}</small></button><button class="${st.tab === 'attr' ? 'on' : ''}" data-a="tab" data-v="attr">Atributos</button></div>` : `<div class="hx-tabs"><button class="on">Ropero</button></div>`}
           <div class="hx-body">${side}</div></aside>
       </div>`);
-    const tf = H.querySelector('.hx-ftira'); if (tf) { if (st.fsx == null) { const on = tf.querySelector('.on'); st.fsx = on ? Math.max(0, on.offsetLeft - 60) : 0 } if (tf.scrollLeft !== st.fsx) tf.scrollLeft = st.fsx; tf.onscroll = () => st.fsx = tf.scrollLeft } if (sk !== st.sk) { const nb = H.querySelector('.hx-body'); if (nb) nb.scrollTop = 0 } st.sk = sk;
+    if (sk !== st.sk) { const nb = H.querySelector('.hx-body'); if (nb) nb.scrollTop = 0 } st.sk = sk;
     poder(pw);
   }
   // el número de poder sube contando (y muestra cuánto cambió)
@@ -197,9 +197,8 @@ const HEROE = (() => {
     else if (a === 'pot') drink();
     else if (a === 'plr' && S.plR) { S.plR--; const p = MAPAS[S.save].spawn; cerrar(); travel(S.save, p[0], p[1]); return }
     else if (a === 'ple' && S.plE) { S.plE--; const p = freeSpot(5); G.me.x = p.x; G.me.z = p.z; G.me.dest = null; G.tgt = null; cerrar(); heroFxEvent('blink', G.me.P, '#bfe4ff'); return }
-    else if (a === 'fondos') { st.fon = !st.fon; st.fpv = null; st.fsx = null; if (!st.fon) { S.fnv = {}; FONDOS.monta(E3) } }
     else if (a === 'fondo') { if (S.fnv) delete S.fnv[v]; if (FONDOS.gano(v)) FONDOS.elige(v); st.fpv = v; FONDOS.monta(E3, v); destello('#ffffff') }
-    else if (a === 'cat') { st.cat = v; st.prev = null; modelo() }
+    else if (a === 'cat') { if (st.cat === 'fondo') { S.fnv = {}; st.fpv = null; FONDOS.monta(E3) } st.cat = v; st.prev = null; modelo() }
     else if (a === 'ap') {
       const c = st.cat;
       if (tuyo(c, v)) { st.prev = null; poner(c, v); destello(); escanear() } else { st.prev = { c, k: v }; escanear('#ffd77a') }
@@ -274,7 +273,7 @@ const HEROE = (() => {
     const E = estudio(), st0 = H && H.querySelector('#hxStage'); if (!st0) return R.render(scene, cam);
     const rc = st0.getBoundingClientRect(), W = innerWidth, Hh = innerHeight, cx = rc.left + rc.width / 2, cy = rc.top + rc.height * .5;
     t3 += dt; E.intro = Math.min(1, E.intro + dt * .9); const IN = ez(E.intro);
-    if (!drag) { yaw += vYaw * dt; vYaw *= Math.pow(.04, dt); idle += dt; if (idle > 3) yaw += dt * .22 * Math.min(1, (idle - 3) / 2) }
+    if (!drag) { yaw += vYaw * dt; vYaw *= Math.pow(.04, dt); idle += dt; if (idle > 3) { yaw = ((yaw + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI; yaw += (.4 + Math.sin(t3 * .4) * .35 - yaw) * Math.min(1, dt * .9) } }
     E.hold.rotation.y = yaw + (1 - IN) * -1.6;
     // encuadre: el personaje ocupa ~78% del alto del escenario; al abrir, la cámara se acerca
     const tn = Math.tan(T.MathUtils.degToRad(E.cam.fov / 2)), hgt = E.box.h + .55;
@@ -311,9 +310,11 @@ const HEROE = (() => {
   }
   function abrir(modo) {
     if (!S || !G.started) return; if (!S.eq) F.init(); crear(); try { $i('win').hidden = true; closeDlg() } catch (e) {}
-    if (modo) st.modo = modo; st.prev = null; st.enc = null; st.busy = false; st.res = null; st.pw = null; idle = 9; zf = 1;
-    st.on = true; H.hidden = false; document.body.classList.add('heroe-on'); st.fon = false; st.fpv = null; estudio(); FONDOS.monta(E3); E3.intro = 0; pintar(); entrada(); modelo(); setTimeout(() => escanear(), 450);
+    if (modo) st.modo = modo; st.prev = null; st.enc = null; st.busy = false; st.res = null; st.pw = null; idle = 9; yaw = .4; zf = 1;
+    st.on = true; H.hidden = false; document.body.classList.add('heroe-on'); st.fpv = null; estudio(); FONDOS.monta(E3); E3.intro = 0; pintar(); entrada(); modelo(); setTimeout(() => escanear(), 450);
   }
+  // sólo el héroe y su fondo, de telón para otras pantallas (atributos, habilidades, mapa)
+  function telon() { if (st.on) return false; abrir('eq'); return true }
   function cerrar() {
     if (!st.on) return; st.on = false; if (H) H.hidden = true; document.body.classList.remove('heroe-on'); st.prev = null; st.enc = null; drag = null; tira(PRE); PRE = null;
     try { updHud(true) } catch (e) {}
@@ -327,5 +328,5 @@ const HEROE = (() => {
   vestir = () => abrir('ap');
   vestidor = () => { try { closeDlg() } catch (e) {} abrir('ap') };
 
-  return { abrir, cerrar, render, get abierto() { return st.on }, st, get E3() { return E3 }, fijar(y, z) { yaw = y; vYaw = 0; idle = -1e9; if (z) zf = z } };
+  return { telon, abrir, cerrar, render, get abierto() { return st.on }, st, get E3() { return E3 }, fijar(y, z) { yaw = y; vYaw = 0; idle = -1e9; if (z) zf = z } };
 })();
