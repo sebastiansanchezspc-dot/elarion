@@ -43,7 +43,9 @@ float H(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1.,0.)),f.x),mix(H(i+vec2(0.,1.)),H(i+vec2(1.,1.)),f.x),f.y);}
 void main(){float v=vU.y,x=(vU.x-.5)*2.,k=0.,m=0.;
  if(modo<.5){float n=N(vec2(x*3.2,v*2.6-t*1.5))*.6+N(vec2(x*7.5,v*5.-t*2.5))*.4;float xx=x+(n-.5)*.55*v;float an=mix(.86,.12,pow(v,1.35));float d=abs(xx)/an;
-  float e=1.-smoothstep(.18,1.,d);k=e*smoothstep(v*1.02-.28,v*1.02+.22,n+.12)*smoothstep(0.,.2,v-.22*x*x)*(1.-smoothstep(.72,1.,v));m=smoothstep(.25,1.,n*e*1.7);}
+  float e=1.-smoothstep(.18,1.,d);k=e*smoothstep(v*1.02-.28,v*1.02+.22,n+.12)*smoothstep(0.,.2,v-.22*x*x)*(1.-smoothstep(.72,1.,v));m=smoothstep(.25,1.,n*e*1.7);
+  // llama dibujada: tres tonos de borde duro y línea clara en el contorno
+  float n2=N(vec2(x*8.+7.,v*1.9-t*1.7))*.68+N(vec2(x*17.+3.,v*3.6-t*2.9))*.32,z=k*mix(1.,.15+1.9*n2,smoothstep(0.,.45,v+abs(x)*.5)),w=.025;float c1=smoothstep(.16-w,.16+w,z),c2=smoothstep(.36-w,.36+w,z),c3=smoothstep(.6-w,.6+w,z);float li=c1*(1.-smoothstep(.2-w,.2+w,z));k=c1*.5+c2*.22+c3*.18+li*.12;m=clamp(c2*.3+c3*.5+li*.3,0.,1.);}
  else if(modo<1.5){float y=x/(.55+.45*v);float r=N(vec2(y*7.,t*.35))*.6+N(vec2(y*17.+3.,t*.55))*.4;k=smoothstep(.34,.8,r)*pow(1.-v,1.25)*(1.-smoothstep(.45,1.,abs(y)))*smoothstep(0.,.12,v-.14*y*y);m=smoothstep(.45,.9,r);}
  else{float u=vU.x,s=fract(u*2.+v*1.15-t*.6),q=fract(u*3.+v*.8-t*.42+.4);k=(pow(s,7.)*1.1*smoothstep(1.,.96,s)+pow(q,11.)*.8*smoothstep(1.,.96,q))*sin(3.1416*v);m=s;float f=1.-abs(dot(normalize(vN),normalize(vV)));k*=mix(.45,1.,smoothstep(.1,.75,f));}
  gl_FragColor=vec4(mix(a,b,clamp(m,0.,1.)),clamp(k*op,0.,1.));}` };
