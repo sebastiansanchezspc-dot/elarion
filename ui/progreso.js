@@ -428,7 +428,7 @@ const PROG = (() => {
       for (const dx of [-18, -6, 6, 18]) { const hh = 22 - Math.abs(dx) * .4; g.fillStyle = '#d8e6e0'; g.fillRect(x + dx - 3.5, y + 10 - hh, 7, hh); g.fillStyle = 'rgba(0,60,70,.35)'; g.fillRect(x + dx, y + 10 - hh, 3.5, hh) }
       g.fillStyle = '#d8e6e0'; g.fillRect(x - 24, y - 16, 48, 5) }
     // rosa de los vientos y marco
-    { const x = 110, y = 110; g.save(); g.translate(x, y); g.fillStyle = 'rgba(250,236,200,.9)'; for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -42); g.lineTo(7, 0); g.lineTo(-7, 0); g.closePath(); g.fill() }
+    { const x = 110, y = 160; g.save(); g.translate(x, y); g.fillStyle = 'rgba(250,236,200,.9)'; for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -42); g.lineTo(7, 0); g.lineTo(-7, 0); g.closePath(); g.fill() }
       g.rotate(Math.PI / 4); g.fillStyle = 'rgba(250,236,200,.55)'; for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -26); g.lineTo(5, 0); g.lineTo(-5, 0); g.closePath(); g.fill() } g.restore();
       g.font = '800 18px Asap,sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(16,10,4,.8)'; g.strokeText('N', x, y - 50); g.fillStyle = '#fff6de'; g.fillText('N', x, y - 50) }
     cv._k = llave; mundoCv = cv; return cv;
