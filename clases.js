@@ -213,5 +213,5 @@ function dragonEspiritu(g) {
 // objetos del vestidor (c_<clase>): los regala el cambio de clase y cada quien decide si los lleva.
 const deClase = v => /^c_/.test(v || '') ? v.slice(2) : null;
 function vistePiezas(g, P, id, o) { g.updateMatrixWorld(true);
-  if (P.E.heroe) { const c = deClase(o.t_cabeza) || (id === 'luchador' && (!o.t_cabeza || o.t_cabeza === 'none') ? id : null), e = deClase(o.t_espalda); if (c && PIEZAS[c] && PIEZAS[c].cab) PIEZAS[c].cab(P, g); if (e && PIEZAS[e] && PIEZAS[e].esp) PIEZAS[e].esp(P, g) }
+  if (P.E.heroe) { const c = deClase(o.t_cabeza) || (id === 'luchador' && !(o.eq && o.eq.cabeza != null) && (!o.t_cabeza || o.t_cabeza === 'none') ? id : null), e = deClase(o.t_espalda); if (c && PIEZAS[c] && PIEZAS[c].cab) PIEZAS[c].cab(P, g); if (e && PIEZAS[e] && PIEZAS[e].esp) PIEZAS[e].esp(P, g) }
   const a = deClase(o.aura) || (typeof AURA_HAZ !== 'undefined' && AURA_HAZ[o.aura]); if (a && typeof auraClase === 'function') auraClase(a, P, g) }

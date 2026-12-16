@@ -75,7 +75,7 @@ const FORMA_OC = {
 };
 const OC_PARTES = { espada: [['espada', 'R']], pesada: [['hacha', 'R']], dagas: [['daga', 'R'], ['daga', 'L']], arco: [['arco', 'arco']], baculo: [['baculo', 'baculo']], escudo: [['maza', 'R'], ['escudo', 'escudo']], punos: [['garra', 'R'], ['garra', 'L']] };
 // lo que buildEpic cuelga de las manos cuando llevas un arma oculta
-function armasOcultas(id, o) { const k = o && o.oc; if (!k || !OCULTAS[k]) return null; return OC_PARTES[styleOf(id)].map(([f, mano]) => { const G = FORMA_OC[f](k); G.clone = () => G; G.userData.oc = k; return [{ scene: G }, mano] }) }
+function armasOcultas(id, o) { const k = o && o.oc; if (!k || !OCULTAS[k]) return null; return OC_PARTES[styleOf(id)].map(([f, mano]) => { const G = FORMA_OC[f](k); G.clone = () => G; G.userData.oc = k; G.userData.mango = MANGO_OC[f] || 0; return [{ scene: G }, mano] }) }
 
 // ---------- brillo de cualquier arma ----------
 const _LIS = new WeakMap(), _HM = {};

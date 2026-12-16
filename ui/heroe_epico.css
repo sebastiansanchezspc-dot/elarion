@@ -8,7 +8,7 @@
 
 /* barra superior */
 #heroe .hx-brand{text-shadow:0 2px 8px rgba(0,0,0,.8)!important}
-#heroe .hx-brand b{color:#f6e7c4;letter-spacing:1.5px;font-weight:800}
+#heroe .hx-brand b{color:#f6e7c4;font-weight:800}
 #heroe .hx-brand small{color:rgba(230,194,122,.8)!important}
 #heroe .hx-logo{background:radial-gradient(circle at 50% 35%,#2a2440,#0e0c18)!important;box-shadow:0 0 0 1.5px var(--oro2),0 0 0 3px rgba(0,0,0,.6),0 4px 14px rgba(0,0,0,.6)!important}
 #heroe .hx-logo::before{background:none!important}
@@ -29,7 +29,7 @@
 #heroe .hx-pow b{background:linear-gradient(180deg,#fff4d6,#f0c46a 55%,#b9822e)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;filter:drop-shadow(0 2px 6px rgba(0,0,0,.8))}
 #heroe .hx-pow small{color:var(--oro)!important}
 #heroe .hx-pow small::after{background:linear-gradient(90deg,var(--oro),transparent)!important}
-#heroe .hx-hint{color:rgba(230,194,122,.55)!important;letter-spacing:3px}
+#heroe .hx-hint{color:rgba(230,194,122,.55)!important;}
 
 /* ranuras laterales: medallones de cristal oscuro con aro de oro */
 #heroe .hx-slot,#heroe .hx-slot.der{background:linear-gradient(180deg,rgba(28,26,48,.82),rgba(10,10,20,.88))!important;
@@ -61,7 +61,7 @@
 #heroe .hx-body::-webkit-scrollbar-thumb{background:rgba(214,178,110,.45)}
 
 /* títulos de sección: versalitas doradas con un rombo y filete que se desvanece */
-#heroe .hx-body .hx-h{color:var(--oro)!important;letter-spacing:2.5px;text-shadow:0 1px 0 rgba(0,0,0,.8)!important}
+#heroe .hx-body .hx-h{color:var(--oro)!important;text-shadow:0 1px 0 rgba(0,0,0,.8)!important}
 #heroe .hx-body .hx-h::before{background:var(--oro)!important;box-shadow:0 0 6px rgba(230,194,122,.7)!important}
 #heroe .hx-body .hx-h::after{background:linear-gradient(90deg,rgba(214,178,110,.6),transparent)!important}
 #heroe .hx-body .hx-h small,#heroe .hx-body .hx-p,#heroe .hx-body small{color:var(--nv2)!important}
@@ -97,7 +97,7 @@
 #heroe .hx-body .hx-mini,#heroe .hx-body .hx-flt,#heroe .hx-body .hx-back{background:rgba(255,236,200,.05)!important;color:var(--nv)!important;box-shadow:inset 0 0 0 1px var(--ln)!important}
 
 /* botones: oro forjado (principal) y bronce oscuro (secundario) */
-#heroe .hx-body .hx-btn{border-radius:4px!important;color:#2a1a06!important;background:linear-gradient(180deg,#f8e2a6,#dcaa52 50%,#a8762a)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 1px #5a3a10,0 4px 12px rgba(0,0,0,.5)!important;font-weight:800;letter-spacing:1px}
+#heroe .hx-body .hx-btn{border-radius:4px!important;color:#2a1a06!important;background:linear-gradient(180deg,#f8e2a6,#dcaa52 50%,#a8762a)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 1px #5a3a10,0 4px 12px rgba(0,0,0,.5)!important;font-weight:800;}
 #heroe .hx-body .hx-btn.sec{color:var(--oro)!important;background:linear-gradient(180deg,rgba(40,34,52,.9),rgba(16,14,24,.95))!important;box-shadow:inset 0 0 0 1px rgba(214,178,110,.5),0 3px 8px rgba(0,0,0,.4)!important}
 #heroe .hx-body .hx-btn.big{background:linear-gradient(180deg,#fff0b8,#f0b84a 45%,#b8761c)!important;color:#2a1604!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 1px #6a420e,0 0 18px rgba(255,190,70,.45)!important}
 
@@ -145,8 +145,8 @@
   #heroe .hx-main{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(250px,1fr) 46%;min-width:0}
   #heroe .hx-side{grid-column:1/-1;grid-template-columns:minmax(0,1fr) 72px;min-width:0}
   #heroe .hx-id{left:4px;right:4px;top:4px}#heroe .hx-id>div{min-width:0}#heroe .hx-id>div b{font-size:17px}
-  #heroe .hx-id>div small{font-size:10px;letter-spacing:.5px;line-height:1.15;display:block}
-  #heroe .hx-pow{top:62px;left:4px}#heroe .hx-pow b{font-size:26px}#heroe .hx-pow small{font-size:9px;letter-spacing:1px}#heroe .hx-pow small::after,#heroe .hx-hint{display:none}
+  #heroe .hx-id>div small{font-size:10px;line-height:1.15;display:block}
+  #heroe .hx-pow{top:62px;left:4px}#heroe .hx-pow b{font-size:26px}#heroe .hx-pow small{font-size:9px;}#heroe .hx-pow small::after,#heroe .hx-hint{display:none}
 }
 /* la tarjeta sólo se desplaza hacia abajo */
 #heroe .hx-body{overflow-x:hidden!important}

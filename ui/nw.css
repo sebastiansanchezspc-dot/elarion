@@ -13,7 +13,7 @@ body.enjuego #me .port .lv{display:none!important}
 body.enjuego #me .info{display:flex!important;flex-direction:column;gap:3px;width:176px!important;padding:0!important;margin:0!important;background:none!important}
 body.enjuego #me .nm{display:flex!important;align-items:baseline;gap:6px;font:800 13px/1 var(--f-ui)!important;color:#fff!important;text-shadow:var(--nw-sh);margin:0!important}
 body.enjuego #me .nm::before{content:"Lv " attr(data-lv);font:800 14px/1 var(--f-ui);color:#fff}
-body.enjuego #me .nm small{font:700 10px/1 var(--f-ui)!important;color:var(--nw-mu)!important;background:none!important;border:0!important;padding:0!important;text-transform:none!important;letter-spacing:0!important}
+body.enjuego #me .nm small{font:700 10px/1 var(--f-ui)!important;color:var(--nw-mu)!important;background:none!important;border:0!important;padding:0!important;text-transform:none!important;}
 body.enjuego #me .bar{height:9px!important;border-radius:5px!important;margin:0!important;background:rgba(10,14,24,.55)!important;border:1px solid rgba(255,255,255,.35)!important;box-shadow:none!important;overflow:hidden}
 body.enjuego #me .bar.hp i{background:linear-gradient(180deg,#9cf27a,#3fbf3a)!important}
 body.enjuego #me .bar.sp{height:6px!important}
@@ -40,7 +40,7 @@ body.enjuego #quest .go{margin-top:3px!important;padding:3px 8px!important;font:
 body.enjuego #menu{right:calc(150px + var(--sr,0px))!important;top:calc(6px + var(--st,0px))!important;left:auto!important;width:auto!important;max-width:440px;display:flex!important;flex-wrap:wrap;justify-content:flex-end;gap:2px 4px!important;
   background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
 body.enjuego #menu .mi{width:46px!important;height:auto!important;padding:0!important;display:flex!important;flex-direction:column;align-items:center;gap:1px;background:none!important;border:0!important;box-shadow:none!important;
-  font:700 9.5px/1.1 var(--f-ui)!important;color:#fff!important;text-shadow:var(--nw-sh);letter-spacing:0!important;text-transform:none!important}
+  font:700 9.5px/1.1 var(--f-ui)!important;color:#fff!important;text-shadow:var(--nw-sh);text-transform:none!important}
 body.enjuego #menu .mi .ico{width:32px!important;height:32px!important;margin:0!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 body.enjuego #menu .mi:hover .ico{transform:translateY(-1px) scale(1.06)}
 
@@ -50,7 +50,7 @@ body.enjuego #mapbox .mmring{width:122px!important;height:122px!important;border
 body.enjuego #mapbox .mmring::before,body.enjuego #mapbox .mmring::after{display:none!important}
 body.enjuego #mapbox #mm{width:100%!important;height:100%!important;border-radius:50%!important}
 body.enjuego #mapbox .mmring .n{font:800 9px/1 var(--f-ui)!important;width:14px!important;height:14px!important;line-height:14px!important}
-body.enjuego #mapname{order:1;margin:0 0 3px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;font:800 11px/1.1 var(--f-ui)!important;color:#fff!important;text-shadow:var(--nw-sh);letter-spacing:.2px!important;text-transform:none!important;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.enjuego #mapname{order:1;margin:0 0 3px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;font:800 11px/1.1 var(--f-ui)!important;color:#fff!important;text-shadow:var(--nw-sh);text-transform:none!important;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.enjuego #coords{order:3;margin:2px 0 0!important;font:700 10px var(--f-ui)!important;color:#fff!important;text-shadow:var(--nw-sh);background:none!important;padding:0!important}
 body.enjuego #clock{order:4;font:600 9.5px var(--f-ui)!important;color:var(--nw-mu)!important;text-shadow:var(--nw-sh);background:none!important;padding:0!important;margin:0!important}
 

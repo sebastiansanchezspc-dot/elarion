@@ -15,7 +15,7 @@
   box-shadow:inset 0 1px 0 rgba(255,255,255,.35)!important;transition:transform .12s,background .12s;color:#fff}
 .opt:hover{background:linear-gradient(rgba(255,255,255,.24),rgba(255,255,255,.1))!important;border-color:rgba(255,255,255,.55)!important;transform:translateY(-1px)}
 .opt span{font:700 13.5px var(--f-ui)}.opt small{color:#cfe0ff!important;font-weight:700}
-.lbl{font:800 12.5px var(--f-num)!important;color:#fff!important;border:0!important;letter-spacing:.3px;padding:3px 12px!important;border-radius:99px;display:inline-block;
+.lbl{font:800 12.5px var(--f-num)!important;color:#fff!important;border:0!important;padding:3px 12px!important;border-radius:99px;display:inline-block;
   background:linear-gradient(90deg,rgba(255,255,255,.2),rgba(255,255,255,.03))}
 .chip{border-radius:99px!important;background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.2)!important;color:#fff}
 .chip.on{background:linear-gradient(#ffd77a,#f0a13a)!important;color:#3a2200!important;border-color:#fff!important}
@@ -27,7 +27,7 @@
   box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 18px 44px rgba(4,8,20,.5)!important;-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);animation:dlgIn .22s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes dlgIn{from{opacity:0;transform:translate(-50%,14px) scale(.98)}}
 #dlg::before,#dlg::after{display:none!important}
-#dlg h4{position:absolute;top:-15px;left:18px;margin:0!important;padding:4px 16px!important;border-radius:99px;font:800 14px var(--f-num)!important;color:#fff!important;letter-spacing:.3px;
+#dlg h4{position:absolute;top:-15px;left:18px;margin:0!important;padding:4px 16px!important;border-radius:99px;font:800 14px var(--f-num)!important;color:#fff!important;
   background:linear-gradient(#ffcf6a,#f29a2e);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 6px 14px rgba(240,140,40,.35);text-shadow:0 1px 1px rgba(120,60,0,.55)}
 #dlg p{font:600 14px/1.5 var(--f-ui);color:#f2f6ff;margin-top:6px!important}
 #dlg .opts{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px!important;margin-top:12px!important}
@@ -37,7 +37,7 @@
 .fj{font:600 13px var(--f-ui);color:#f4f7ff}
 .fj b{font-family:var(--f-num);font-weight:800}
 .fj small{color:#c5d3ee}
-.fj-h{display:flex;align-items:center;gap:8px;font:800 13px var(--f-num);color:#fff;letter-spacing:.3px;margin:2px 0 8px}
+.fj-h{display:flex;align-items:center;gap:8px;font:800 13px var(--f-num);color:#fff;margin:2px 0 8px}
 .fj-h small{font-weight:700;color:#bcd0f4}
 .fj-desc{margin:4px 0 8px;color:#cfdcf6;font-size:12.5px;line-height:1.45}
 .fj-vacio{padding:20px;text-align:center;color:#c5d3ee;border:1px dashed rgba(255,255,255,.2);border-radius:16px}
@@ -204,7 +204,7 @@
 
 /* ===================== armas ocultas ===================== */
 .fj-oculta{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;margin:6px 0 8px;padding:7px 12px;border-radius:10px;border:1px solid rgba(255,59,107,.6);background:linear-gradient(100deg,rgba(60,6,30,.92),rgba(22,8,34,.92));color:#f6dbe6}
-.fj-oculta b{grid-row:1/3;font:800 17px var(--f-num);color:#ff7a9a;letter-spacing:1px}.fj-oculta span{font-size:12.5px}.fj-oculta em{font:800 14px var(--f-num);color:#ffd7e2}.fj-oculta small{font-size:10.5px;color:#c79fb2}
+.fj-oculta b{grid-row:1/3;font:800 17px var(--f-num);color:#ff7a9a;}.fj-oculta span{font-size:12.5px}.fj-oculta em{font:800 14px var(--f-num);color:#ffd7e2}.fj-oculta small{font-size:10.5px;color:#c79fb2}
 .fj-card.q4{border-width:2px;border-color:#ff5c84;background:radial-gradient(circle at 50% 40%,#5a1030,#14060f 75%);box-shadow:0 0 0 1px #ffd7e2 inset,0 0 22px rgba(255,59,107,.9)}
 .fj-card.q4 .fj-tier{background:#ff5c84}
 .hx-poder{margin:8px 0;padding:8px 11px;border-radius:8px;border:1px solid color-mix(in srgb,var(--c) 70%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--c) 26%,#0c0812),#0c0812);color:#f3e9ee}.hx-poder b{font-size:14px;color:color-mix(in srgb,var(--c) 60%,#fff)}.hx-poder p{margin:2px 0;font-size:12px;line-height:1.35}.hx-poder small{font-size:11px;opacity:.75}

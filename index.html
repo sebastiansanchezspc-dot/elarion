@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crónicas de Elarion</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,500;0,600;0,700;0,800;1,700&family=Barlow+Semi+Condensed:wght@500;600;700;800&family=Barlow+Condensed:ital,wght@1,700;1,800;1,900&family=Cinzel:wght@800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,500;0,700;0,800;1,500&family=Grenze:ital,wght@0,500;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
 <style>
 /* Interfaz al estilo de los MMORPG móviles modernos: marcos azul noche con filo dorado, retratos circulares,
    habilidades en arco abajo a la derecha, minimapa redondo arriba a la derecha y nombres bajo los pies. */
@@ -31,7 +31,7 @@ svg.ic{width:100%;height:100%;display:block;overflow:visible}
 .bar i{position:absolute;inset:0;transform-origin:left;transition:transform .18s ease-out}
 .bar i::after{content:"";position:absolute;inset:0 0 50% 0;background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.04))}
 .bar b.lag{position:absolute;inset:0;transform-origin:left;background:#fff3d6;opacity:.55;transition:transform .7s .25s ease-out}
-.bar span{position:absolute;inset:0;font:900 10px/14px var(--f-ui),sans-serif;text-align:center;text-shadow:0 1px 1px #000,0 0 3px #000;letter-spacing:.3px}
+.bar span{position:absolute;inset:0;font:900 10px/14px var(--f-ui),sans-serif;text-align:center;text-shadow:0 1px 1px #000,0 0 3px #000;}
 .hp i{background:linear-gradient(90deg,#9a1622,#e53a43 60%,#ff7a7a)}.sp i{background:linear-gradient(90deg,#173c9c,#2f7af0 60%,#76b6ff)}
 .xp i{background:linear-gradient(90deg,#a3741c,#f2c14e 70%,#fff0a6)}
 
@@ -46,7 +46,7 @@ svg.ic{width:100%;height:100%;display:block;overflow:visible}
 #me .info{width:min(250px,calc(100vw - 420px));min-width:170px;padding:7px 10px 7px 16px;margin-left:-22px;border-radius:0 10px 10px 0;display:grid;gap:4px;
   background:linear-gradient(90deg,rgba(9,12,28,.0),var(--bg2) 14%,var(--bg1));border:1px solid var(--line);border-left:0;box-shadow:0 8px 22px rgba(0,0,0,.45)}
 #me .nm{font:800 14px var(--f-tit);display:flex;justify-content:space-between;align-items:baseline;gap:6px;white-space:nowrap;text-shadow:0 1px 2px #000}
-#me .nm small{font:800 10.5px var(--f-ui),sans-serif;color:var(--gold);letter-spacing:.4px;text-transform:uppercase}
+#me .nm small{font:800 10.5px var(--f-ui),sans-serif;color:var(--gold);}
 #me .cur{display:flex;gap:10px;font-size:11px;font-weight:800;color:#e9dfc2}
 #me .cur span{display:flex;align-items:center;gap:3px}
 #me .cur i{display:inline-block;width:10px;height:10px;border-radius:50%}
@@ -149,13 +149,13 @@ body.touch #log{height:84px}
 
 /* ---------- nombres bajo los pies ---------- */
 #ov{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-.tag{position:absolute;transform:translate(-50%,3px);text-align:center;white-space:nowrap;font:800 11.5px/1.15 var(--f-ui),sans-serif;letter-spacing:.2px;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 1px #000}
+.tag{position:absolute;transform:translate(-50%,3px);text-align:center;white-space:nowrap;font:800 11.5px/1.15 var(--f-ui),sans-serif;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 1px #000}
 .tag .nm{display:inline-flex;align-items:center;gap:4px}
 .tag .lvc{display:inline-block;padding:0 4px;border-radius:3px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.22);font-size:9.5px;line-height:13px;color:#ffeec0;text-shadow:none}
 .tag .hb{position:relative;width:64px;height:6px;margin:3px auto 0;background:rgba(0,0,0,.75);border:1px solid rgba(0,0,0,.9);border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
 .tag .hb i{position:absolute;inset:0;right:auto;background:linear-gradient(#ff7a7a,#c4242c)}
 .tag.boss .hb{width:96px;height:8px}
-.tag.pl{color:#fff}.tag.pl small{display:block;font-size:9.5px;color:#f2c14e;letter-spacing:.6px;text-transform:uppercase}
+.tag.pl{color:#fff}.tag.pl small{display:block;font-size:9.5px;color:#f2c14e;}
 .tag.fk{color:#d9e6ff}.tag.fk small{display:block;font-size:9.5px;color:#9fb6e0}
 .tag.npc{color:#8fe0ff}.tag.npc small{display:block;font-size:10px;color:#ffe08a}
 .tag.mob{color:#fff}.tag.mob.gr{color:#a8acb4}.tag.mob.hi{color:#ffb35a}.tag.mob.vh{color:#ff6a5a}
@@ -169,7 +169,7 @@ body.touch #log{height:84px}
 @keyframes bob{to{transform:translateY(-5px)}}
 .dmg{position:absolute;transform:translate(-50%,-50%);font:900 20px var(--f-ui),sans-serif;color:#fff;-webkit-text-stroke:1px rgba(0,0,0,.55);text-shadow:0 2px 0 #3a0c0c,0 0 6px rgba(0,0,0,.8)}
 .dmg.crit{color:#ffd34a;font-size:30px;-webkit-text-stroke:1.2px #5a2a00}
-.dmg.crit::before{content:"CRÍTICO";display:block;font-size:11px;letter-spacing:2px;color:#ffe9a8;-webkit-text-stroke:0}
+.dmg.crit::before{content:"CRÍTICO";display:block;font-size:11px;color:#ffe9a8;-webkit-text-stroke:0}
 .dmg.weak{color:#ff9a4a}.dmg.weak::after{content:" ▲";font-size:12px}
 .dmg.res{color:#b8c0d0;font-size:16px}
 .dmg.hurt{color:#ff5a5a;font-size:18px}.dmg.heal{color:#7fe08a}.dmg.xp{color:#ffe08a;font-size:14px;-webkit-text-stroke:0}.dmg.miss{color:#c9c4b8;font-size:14px}
@@ -187,7 +187,7 @@ body.touch #log{height:84px}
 .wm.ciudad{background:linear-gradient(rgba(70,62,30,.95),rgba(30,26,14,.95))}.wm.mazmorra{background:linear-gradient(rgba(54,30,52,.95),rgba(22,12,22,.95));border-color:rgba(200,120,255,.5)}
 .wm.aqui{outline:2px solid #f2c14e;box-shadow:0 0 14px rgba(242,193,78,.6)}
 .win header{position:relative;display:flex;justify-content:center;align-items:center;padding:9px 44px;border-bottom:1px solid var(--line);background:linear-gradient(rgba(242,193,78,.18),rgba(242,193,78,0));border-radius:10px 10px 0 0}
-.win header h3{margin:0;font:800 17px var(--f-tit);color:#ffe9a8;letter-spacing:1px;text-shadow:0 2px 4px #000}
+.win header h3{margin:0;font:800 17px var(--f-tit);color:#ffe9a8;text-shadow:0 2px 4px #000}
 .win header h3::before,.win header h3::after{content:"◆";font-size:9px;color:var(--gold2);margin:0 10px;vertical-align:3px}
 .win header button{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:18px;width:30px;height:30px;border-radius:50%;background:linear-gradient(#5a1a1a,#2a0808);border:1px solid var(--gold2);line-height:1}
 .win .body{padding:12px 14px;overflow:auto}
@@ -232,7 +232,7 @@ body.touch #log{height:84px}
 @keyframes kb{from{background-position:35% 50%}to{background-position:65% 40%}}
 #start::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,7,15,.15),rgba(5,7,15,.55) 50%,rgba(5,7,15,.85)),radial-gradient(ellipse at 50% 120%,rgba(5,7,15,.9),transparent 60%)}
 #start .box{position:relative;width:min(760px,calc(100vw - 24px));max-height:92vh;overflow:auto;padding:22px;margin-left:auto;margin-right:4vw}
-#start h1{margin:0;font:900 clamp(28px,5vw,48px) Cinzel,serif;text-align:center;background:linear-gradient(#fff6d0,#f2c14e 55%,#a8761c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 6px rgba(0,0,0,.8))}
+#start h1{margin:0;font:900 clamp(28px,5vw,48px) var(--f-tit);text-align:center;background:linear-gradient(#fff6d0,#f2c14e 55%,#a8761c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 6px rgba(0,0,0,.8))}
 #start .sub{text-align:center;color:var(--mut);margin:4px 0 16px}
 .cls{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .cls button{padding:10px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);text-align:left}
@@ -246,11 +246,11 @@ body.touch #log{height:84px}
 #load.out{opacity:0;pointer-events:none}
 #load::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(5,7,15,.55),rgba(5,7,15,0) 22%,rgba(5,7,15,0) 62%,rgba(5,7,15,.92))}
 #load .logo{position:absolute;left:50%;top:5%;transform:translateX(-50%);text-align:center}
-#load .logo b{display:block;font:900 clamp(26px,4.5vw,44px) Cinzel,serif;background:linear-gradient(#fff6d0,#f2c14e 55%,#a8761c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 6px rgba(0,0,0,.9))}
-#load .logo small{font:800 12px var(--f-tit);letter-spacing:5px;color:#e9dfc2;text-shadow:0 2px 4px #000}
+#load .logo b{display:block;font:900 clamp(26px,4.5vw,44px) var(--f-tit);background:linear-gradient(#fff6d0,#f2c14e 55%,#a8761c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 6px rgba(0,0,0,.9))}
+#load .logo small{font:800 12px var(--f-tit);color:#e9dfc2;text-shadow:0 2px 4px #000}
 #load .lb{position:absolute;left:50%;bottom:calc(26px + var(--sb));transform:translateX(-50%);width:min(760px,calc(100vw - 40px));display:grid;gap:8px}
 #load .where{font:800 22px var(--f-tit);color:#fff;text-shadow:0 2px 8px #000}
-#load .where small{display:block;font:800 12px var(--f-ui);color:var(--gold);letter-spacing:1px}
+#load .where small{display:block;font:800 12px var(--f-ui);color:var(--gold);}
 #load .tip{font-size:13px;color:#e8e2d2;text-shadow:0 1px 3px #000}
 #load .tip b{color:var(--gold)}
 #load .bar{height:12px;border-radius:7px;box-shadow:0 0 0 1px var(--gold2),0 0 0 3px rgba(0,0,0,.7),inset 0 1px 2px #000}
@@ -258,8 +258,8 @@ body.touch #log{height:84px}
 #load .row{display:flex;justify-content:space-between;font:800 11px var(--f-ui);color:var(--mut)}
 #lvup{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);font:900 48px var(--f-tit);background:linear-gradient(#fff6d0,#f2c14e 55%,#a8761c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(255,200,80,.8)) drop-shadow(0 3px 3px #000);pointer-events:none;opacity:0;transition:opacity .4s}
 #maparea{position:fixed;left:50%;top:24%;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity .6s;text-align:center;padding:8px 60px;background:radial-gradient(ellipse,rgba(0,0,0,.55),transparent 70%)}
-#maparea b{display:block;font:900 34px var(--f-tit);color:#fff;letter-spacing:2px;text-shadow:0 3px 14px #000}
-#maparea small{display:block;font:800 13px var(--f-ui),sans-serif;color:var(--gold);letter-spacing:3px;text-transform:uppercase}
+#maparea b{display:block;font:900 34px var(--f-tit);color:#fff;text-shadow:0 3px 14px #000}
+#maparea small{display:block;font:800 13px var(--f-ui),sans-serif;color:var(--gold);}
 #maparea::before,#maparea::after{content:"";display:block;height:1px;margin:4px auto;width:70%;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
 #toast{position:fixed;left:50%;top:calc(92px + var(--st));transform:translateX(-50%);padding:6px 18px;border-radius:20px;background:linear-gradient(90deg,rgba(60,24,4,0),rgba(60,24,4,.95) 18%,rgba(60,24,4,.95) 82%,rgba(60,24,4,0));border-top:1px solid rgba(242,193,78,.55);border-bottom:1px solid rgba(242,193,78,.55);border-radius:2px;padding:7px 34px;font:800 14px var(--f-ui);color:#ffe9a8;z-index:6;text-shadow:0 1px 2px #000;pointer-events:none;opacity:0;transition:opacity .4s;white-space:nowrap}
 @media (min-width:1400px){#tgt{top:calc(10px + var(--st))}}
@@ -301,7 +301,7 @@ body.touch #log{height:84px}
 .mi .ico{width:44px;height:44px;padding:4px;border:3px solid transparent;background:radial-gradient(circle at 50% 28%,#34437a,#0e1228 72%) padding-box,var(--gr) border-box;
   box-shadow:0 0 0 1px #0b0804,0 4px 10px rgba(0,0,0,.65),inset 0 -6px 10px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.7)}
 .mi .ico svg{filter:drop-shadow(0 1.5px 1px rgba(0,0,0,.9))}
-.mi{font-family:var(--f-tit);font-weight:800;letter-spacing:.2px}
+.mi{font-family:var(--f-tit);font-weight:800;}
 /* habilidades: aro forjado, cara grabada, reflejo de vidrio y destello que pasa */
 .sk,#auto{padding:5px;background:var(--rv),var(--gr);box-shadow:var(--ring),0 5px 12px rgba(0,0,0,.7)}
 .sk .face,#auto .face{position:relative;padding:5px;box-shadow:inset 0 0 0 1.5px #0b0804,inset 0 0 0 2.5px rgba(255,230,160,.32),inset 0 -10px 16px rgba(0,0,0,.6)}
@@ -330,7 +330,7 @@ body.touch #log{height:84px}
 #auto{position:absolute}
 #auto .face{padding:8px;background:radial-gradient(circle at 50% 30%,#34437a,#0e1228 75%)}
 #auto .lbl{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);padding:0 7px;border-radius:7px;background:linear-gradient(#3a2a0a,#120c02);border:1px solid #e3b452;box-shadow:0 0 0 1px #0b0804;
-  font:800 9px/13px var(--f-tit);color:#ffe9a8;letter-spacing:.8px;text-transform:uppercase;pointer-events:none}
+  font:800 9px/13px var(--f-tit);color:#ffe9a8;pointer-events:none}
 #auto.on .face{background:radial-gradient(circle at 50% 30%,#3ad28a,#0b3a22 75%)}
 #auto.on .face svg{animation:spin 2.6s linear infinite}
 #auto.on .lbl{color:#9dffcb;border-color:#6af0a8}
@@ -341,16 +341,17 @@ body.touch #log{height:84px}
 #quest .qh{background:linear-gradient(90deg,rgba(150,100,25,.95),rgba(90,60,15,.6) 60%,rgba(90,60,15,0));border-left:3px solid #fff0b8;box-shadow:inset 0 1px 0 rgba(255,240,200,.35);text-shadow:0 1px 2px #000}
 #quest .go{background:linear-gradient(#fff0b0,#e3b452 45%,#9a6a1c);border:1px solid #0b0804;box-shadow:0 2px 6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.7);font-family:var(--f-tit);font-weight:800}
 </style>
-<link rel="stylesheet" href="ui/cristal.css?v=20261215b">
-<link rel="stylesheet" href="ui/forja.css?v=20261224f">
-<link rel="stylesheet" href="ui/tipo.css?v=20261205a">
-<link rel="stylesheet" href="ui/era.css?v=20261207a">
-<link rel="stylesheet" href="ui/heroe.css?v=20261224f">
-<link rel="stylesheet" href="ui/heroe_nw.css?v=20261212d">
-<link rel="stylesheet" href="ui/heroe_epico.css?v=20261219b">
-<link rel="stylesheet" href="ui/vista.css?v=20261209a">
-<link rel="stylesheet" href="ui/progreso.css?v=20261215a">
-<link rel="stylesheet" href="ui/nw.css?v=20261212d">
+<link rel="stylesheet" href="ui/cristal.css?v=20261225p">
+<link rel="stylesheet" href="ui/forja.css?v=20261225p">
+<link rel="stylesheet" href="ui/tipo.css?v=20261225p">
+<link rel="stylesheet" href="ui/era.css?v=20261225p">
+<link rel="stylesheet" href="ui/heroe.css?v=20261225p">
+<link rel="stylesheet" href="ui/heroe_nw.css?v=20261225p">
+<link rel="stylesheet" href="ui/heroe_epico.css?v=20261225p">
+<link rel="stylesheet" href="ui/vista.css?v=20261225p">
+<link rel="stylesheet" href="ui/progreso.css?v=20261225p">
+<link rel="stylesheet" href="ui/nw.css?v=20261225p">
+<link rel="stylesheet" href="ui/tinta.css?v=20261225p">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -389,19 +390,15 @@ body.touch #log{height:84px}
 <div id="lvup"></div><div id="maparea"></div><div id="toast"></div>
 
 <div id="start">
-  <script>document.getElementById('start').style.backgroundImage = 'url(arte/carga' + (1 + Math.floor(Math.random() * 8)) + '.jpg?v=2)'</script>
-  <div class="box pan orn">
-    <h1>Crónicas de Elarion</h1>
-    <p class="sub">Un mundo abierto de fantasía. Elige tu clase y entra a la Ciudad de Lumen.</p>
-    <div class="lbl">Nombre</div><input id="nameIn" maxlength="14" placeholder="Tu nombre" value="Aventurero">
-    <div class="lbl">Clase</div><div class="cls" id="clsList"></div>
-    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:var(--mut)"><input type="checkbox" id="showAdv" style="width:auto;margin:0"> Mostrar también las segundas clases (para probar)</label>
-    <button class="big" id="go">Entrar al mundo</button>
-    <p class="sub" style="margin-top:10px;font-size:12px">Clic en el suelo para caminar · clic en un monstruo para atacar · 1–6 habilidades · espacio ataque · F poción · T AUTO · Tab siguiente objetivo · Q/E o clic derecho para girar · rueda para acercar.<br><small style="opacity:.75">Personajes 3D generados con <a href="https://www.meshy.ai" target="_blank" rel="noopener" style="color:inherit">Meshy</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>), adaptados para Elarion.</small></p>
-  </div>
+  <script>document.getElementById('start').style.backgroundImage = 'url(arte/carga' + [1, 2, 3, 6, 7, 9][Math.floor(Math.random() * 6)] + '.jpg?v=3)'</script>
+  <h1><small>Crónicas de</small>Elarion</h1>
+  <div class="desc" id="clsDesc"></div>
+  <div class="cls" id="clsList"></div>
+  <div class="pie"><input id="nameIn" maxlength="14" placeholder="Tu nombre" value="Aventurero" aria-label="Tu nombre"><button class="big" id="go">Entrar al mundo</button></div>
+  <div class="mini"><label><input type="checkbox" id="showAdv"> Probar también las segundas clases</label><span>Personajes 3D generados con <a href="https://www.meshy.ai" target="_blank" rel="noopener">Meshy</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">CC BY 4.0</a>), adaptados para Elarion</span></div>
 </div>
 <div id="load" hidden>
-  <div class="logo"><b>Crónicas de Elarion</b><small>MUNDO ABIERTO</small></div>
+  <div class="logo"><small>Crónicas de</small><b>Elarion</b></div>
   <div class="lb"><div class="where" id="ldw"></div><div class="tip" id="ldtip"></div><div class="bar xp"><i id="ldb" style="transform:scaleX(0)"></i></div><div class="row"><span id="ldt"></span><span id="ldp"></span></div></div>
 </div>
 
@@ -419,11 +416,13 @@ body.touch #log{height:84px}
 <script src="data.js?v=20261205m"></script>
 <script src="progresion.js?v=20261205m"></script>
 <script>var R,scene,cam,root,ticks=[],model=null,parts={epic:true};</script>
-<script src="motor.js?v=20261224f"></script>
-<script src="clases.js?v=20261224f"></script>
-<script src="pintura.js?v=20261224f"></script>
-<script src="ascenso.js?v=20261224f"></script>
-<script src="armas.js?v=20261224f"></script>
+<script src="motor.js?v=20261225p"></script>
+<script src="clases.js?v=20261225p"></script>
+<script src="pintura.js?v=20261225p"></script>
+<script src="ascenso.js?v=20261225p"></script>
+<script src="armas.js?v=20261225p"></script>
+<script src="arsenal.js?v=20261225p"></script>
+<script src="ui/tinta.js?v=20261225p"></script>
 <script src="anima.js?v=20261218a"></script>
 <script src="graficos.js?v=20261216a"></script>
 <script src="monstruos.js?v=20261215e"></script>
@@ -433,16 +432,17 @@ body.touch #log{height:84px}
 <script src="ui/ico/eq/lista.js?v=20261214a"></script>
 <script src="ui/glifos.js?v=20261205c"></script>
 <script src="ui/emblemas.js?v=20261205i"></script>
-<script src="ui/emblemas2.js?v=20261205k"></script>
+<script src="ui/emblemas2.js?v=20261225p"></script>
 <script src="ui/emblemas_menu.js?v=20261211a"></script>
 <script src="iconos.js?v=20261205z"></script>
-<script src="ui.js?v=20261211a"></script>
-<script src="ui/progreso.js?v=20261211b"></script>
-<script src="juego.js?v=20261224f"></script>
+<script src="ui.js?v=20261225p"></script>
+<script src="ui/progreso.js?v=20261225p"></script>
+<script src="ui/inicio.js?v=20261225p"></script>
+<script src="juego.js?v=20261225p"></script>
 <script src="jugo.js?v=20261218a"></script>
-<script src="forja.js?v=20261224f"></script>
-<script src="hazanas.js?v=20261224f"></script>
-<script src="ui/heroe.js?v=20261224f"></script>
+<script src="forja.js?v=20261225p"></script>
+<script src="hazanas.js?v=20261225p"></script>
+<script src="ui/heroe.js?v=20261225p"></script>
 <script src="ui/misiones.js?v=20261208a"></script>
 <script src="ui/vista.js?v=20261209b"></script>
 </body>

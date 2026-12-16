@@ -206,7 +206,7 @@ function joystick() {
 
 // ---------------- anillo del objetivo (en el suelo, bajo el monstruo) ----------------
 // ---------------- pantallas de carga ----------------
-const ARTE = [1, 2, 3, 4, 5, 6, 7, 8].map(n => 'arte/carga' + n + '.jpg');
+const ARTE = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => 'arte/carga' + n + '.jpg?v=3');
 const TIPS = [
   'Toca el marco del monstruo arriba para ver su <b>ficha</b>: elemento, debilidad, botín y carta.',
   'Las habilidades del elemento contrario hacen <b>+50% de daño</b>. Fuego vence a Tierra, Agua a Fuego, Viento a Agua, Tierra a Viento.',
@@ -220,14 +220,14 @@ const TIPS = [
   'Tab elige el monstruo más cercano. Espacio ataca.',
 ];
 let ldTipT = null;
-// cada zona muestra la ilustración de su región (las ciudades y mapas sin ilustración propia sacan una al azar)
-const ARTE_MAPA = { bosque: 1, pantano: 1, cripta: 2, dunas: 3, ambar: 3, gruta: 4, templo: 5, pradera: 6, lumen: 6, picos: 7, norte: 7, fortaleza: 7, ceniza: 8, forja: 8 };
+// cada viaje muestra una foto del lugar al que vas (ia3d/fondos.js las saca del juego)
+const ARTE_MAPA = { pradera: 1, bosque: 2, pantano: 2, dunas: 3, ceniza: 4, forja: 4, gruta: 5, cripta: 5, templo: 5, lumen: 6, norte: 7, picos: 8, fortaleza: 8, ambar: 9 };
 function showLoad(title, sub, mapId) {
   const ld = $i('load'); ld.classList.remove('out'); ld.hidden = false;
-  const n = ARTE_MAPA[mapId] && Math.random() < .75 ? ARTE_MAPA[mapId] - 1 : Math.floor(Math.random() * ARTE.length);
+  const n = ARTE_MAPA[mapId] ? ARTE_MAPA[mapId] - 1 : Math.floor(Math.random() * ARTE.length);
   ld.style.backgroundImage = `url(${ARTE[n]})`;
   $i('ldw').innerHTML = esc(title || '') + (sub ? `<small>${esc(sub)}</small>` : '');
-  const tip = () => $i('ldtip').innerHTML = '💡 ' + TIPS[Math.floor(Math.random() * TIPS.length)]; tip(); clearInterval(ldTipT); ldTipT = setInterval(tip, 4000);
+  const tip = () => $i('ldtip').innerHTML = TIPS[Math.floor(Math.random() * TIPS.length)]; tip(); clearInterval(ldTipT); ldTipT = setInterval(tip, 4000);
 }
 function loadStep(k, txt) { $i('ldb').style.transform = `scaleX(${k})`; if (txt != null) $i('ldt').textContent = txt; $i('ldp').textContent = Math.round(k * 100) + '%' }
 function hideLoad() { const ld = $i('load'); loadStep(1); ld.classList.add('out'); clearInterval(ldTipT); setTimeout(() => { if (ld.classList.contains('out')) ld.hidden = true }, 500) }

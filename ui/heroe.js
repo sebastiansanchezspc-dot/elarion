@@ -4,27 +4,33 @@
 const HEROE = (() => {
   const F = FORJA;
   const GL = ['cabeza', 'cuerpo', 'manos', 'pies'], GR = ['arma', 'espalda', 'anillo', 'colgante'];
-  const CAT = { full: { n: 'Traje', ico: 'tunica' }, cabeza: { n: 'Sombrero', ico: 'yelmo' }, cara: { n: 'Cara', ico: 'gema' }, boca: { n: 'Boca', ico: 'sello' },
+  const CAT = { full: { n: 'Traje', ico: 'tunica' }, arma: { n: 'Arma', ico: 'espada' }, cuerpo: { n: 'Cuerpo', ico: 'armadura' }, manos: { n: 'Manos', ico: 'guantelete' }, pies: { n: 'Pies', ico: 'bota' }, cabeza: { n: 'Cabeza', ico: 'yelmo' }, cara: { n: 'Cara', ico: 'gema' }, boca: { n: 'Boca', ico: 'sello' },
     espalda: { n: 'Espalda', ico: 'alas' }, cola: { n: 'Cola', ico: 'espiritu' }, mascota: { n: 'Mascota', ico: 'garra' }, aura: { n: 'Aura', ico: 'halo' } };
-  const AL = ['full', 'cabeza', 'cara', 'boca'], AR = ['espalda', 'cola', 'mascota', 'aura'];
+  const AL = ['cabeza', 'cuerpo', 'manos', 'pies'], AR = ['arma', 'espalda', 'full', 'aura'], AX = ['cara', 'boca', 'cola', 'mascota'];
   // a qué altura del cuerpo apunta la línea de luz de cada ranura (fracción del escenario)
   const ANC = { cabeza: .13, cuerpo: .33, manos: .5, pies: .8, arma: .5, espalda: .3, anillo: .55, colgante: .25,
     full: .38, cara: .17, boca: .22, cola: .6, mascota: .82, aura: .45 };
-  const SRC = { tienda: 'Tienda', evento: 'Evento', mazmorra: 'Mazmorra', logro: 'Logro', clase: 'Clase', oculta: 'Arma oculta', pronto: 'Próximamente' };
+  const SRC = { tienda: 'Tienda', evento: 'Evento', mazmorra: 'Mazmorra', logro: 'Logro', clase: 'Clase', oculta: 'Arma oculta', forja: 'Forja', pronto: 'Próximamente' };
   const CY = '#e6c27a';
-  const st = { on: false, modo: 'eq', tab: 'attr', bf: 'eq', flt: null, sel: null, op: null, res: null, enc: null, busy: false, cat: 'full', prev: null, pw: null };
+  const st = { on: false, modo: 'eq', tab: 'attr', bf: 'eq', flt: null, sel: null, op: null, res: null, enc: null, busy: false, cat: 'cuerpo', prev: null, pw: null };
   let H = null;
   const esc2 = s => typeof esc === 'function' ? esc(s) : String(s);
   const nf = n => Math.round(n).toLocaleString('es');
   const estilo = () => { try { return styleOf(S.cls) } catch (e) { return 'espada' } };
 
   // ---------------- apariencia (costume) ----------------
-  const pri = k => k === 'none' ? 0 : deClase(k) ? 1 : !AURAS[k] ? 3 : S.own['aura:' + k] ? 1.5 : AURAS[k].src === 'pronto' ? 4 : AURAS[k].src === 'oculta' ? 2 : 3;   // lo de tu clase va primero
-  const items = c => Object.fromEntries(Object.entries(c === 'full' ? TRAJE_FULL : c === 'aura' ? AURAS : TRAJES[c].items).filter(([k]) => veRegalo(k)).sort(([a], [b]) => pri(a) - pri(b)));
-  const actual = c => (c === 'full' ? S.o.traje : c === 'aura' ? S.o.aura : S.o['t_' + c]) || 'none';
-  const origen = (c, it) => c === 'aura' ? it.src || 'logro' : it.src || 'tienda';
-  const tuyo = (c, k) => k === 'none' || !!S.own[c + ':' + k] || G.prueba;
-  function poner(c, k) { if (c === 'full') S.o.traje = k; else if (c === 'aura') S.o.aura = k; else S.o['t_' + c] = k; dressMe(); save() }
+  const pri = k => k === 'none' ? 0 : k === 'no' ? .1 : /^x_/.test(k) ? .5 : /^e\d$/.test(k) ? 2 : deClase(k) ? 1 : !AURAS[k] ? 3 : S.own['aura:' + k] ? 1.5 : AURAS[k].src === 'pronto' ? 4 : AURAS[k].src === 'oculta' ? 2 : 3;   // lo de tu clase va primero
+  // en las ranuras visibles puedes lucir cualquier etapa que hayas tenido, aunque lleves otra puesta
+  const tipoP = () => F.tipoArm(), pz = (c, t) => ({ s: c, t, q: 0, r: 0, a: [], e: [], b: c === 'arma' ? estilo() : tipoP() });
+  function delEquipo(c) { const L = { none: { n: 'Lo que llevas', d: 'Se ve tu equipo.' } }; if (c !== 'arma') L.no = { n: 'Ocultar', d: 'Tu equipo sigue dando poder, pero no se ve.' };
+    if (c === 'arma') for (const k in OCULTAS) if (S.own['arma:x_' + k]) L['x_' + k] = { n: OCULTAS[k].n, src: 'oculta', d: OCULTAS[k].lema, ic: 'oc/' + k + '_' + estilo(), c: OCULTAS[k].c };
+    F.ETAPAS.forEach((E, t) => L['e' + t] = { n: F.nombre(pz(c, t)), src: 'forja', d: GAMA_N[GAMA(t)] + ' · ' + E.n + '. Se suma a tu ropero la primera vez que la consigues.', ic: F.icono(pz(c, t)), c: E.c }); return L }
+  const lista = c => c === 'full' ? TRAJE_FULL : c === 'aura' ? AURAS : VISIBLE.includes(c) ? Object.assign(delEquipo(c), TRAJES[c] && Object.fromEntries(Object.entries(TRAJES[c].items).filter(([k]) => k !== 'none'))) : TRAJES[c].items;
+  const items = c => Object.fromEntries(Object.entries(lista(c)).filter(([k]) => veRegalo(k)).sort(([a], [b]) => pri(a) - pri(b)));
+  const actual = c => { if (VISIBLE.includes(c)) { const a = (S.o.ap || {})[c]; if (a != null) return typeof a === 'number' ? 'e' + a : a } return _act(c) }, _act = c => (c === 'full' ? S.o.traje : c === 'aura' ? S.o.aura : S.o['t_' + c]) || 'none';
+  const origen = (c, it) => it.src === 'forja' ? 'forja' : c === 'aura' ? it.src || 'logro' : it.src || 'tienda';
+  const tuyo = (c, k) => k === 'none' || k === 'no' || !!S.own[c + ':' + k] || G.prueba;
+  function poner(c, k) { ponAp(S.o, c, k); dressMe(); save() }
 
   // ---------------- piezas: iconos hexagonales y fichas ----------------
   const mejor = it => { const e = S.eq[it.s]; return !e || F.poderPieza(it) > F.poderPieza(e) };
@@ -40,7 +46,7 @@ const HEROE = (() => {
     const E = F.ETAPAS[it.t], R0 = RAR[it.q];
     return `<div class="hx-fi" style="--rc:${R0.c};--tc:${E.c}">
       <div class="hx-fhd">${hexIc(it, 'big')}<div><b class="hx-fn">${esc2(F.nombre(it))}${it.r ? ` <em class="${rfc(it.r)}">+${it.r}</em>` : ''}</b>
-        <div class="hx-tags"><span class="r">${R0.n}</span><span>${F.SLOT_N[it.s]}</span><span class="t">${F.ROM[it.t]} · ${E.n}</span>${it.shop ? '<span>Tienda</span>' : ''}</div>${pista(it.r)}</div></div>
+        <div class="hx-tags"><span class="r">${R0.n}</span><span>${F.SLOT_N[it.s]}</span><span class="t">${F.ROM[it.t]} · ${E.n}</span>${it.x ? '' : `<span>${GAMA_N[GAMA(it.t)]}</span>`}${it.shop ? '<span>Tienda</span>' : ''}</div>${pista(it.r)}</div></div>
       ${it.x ? `<div class="hx-poder" style="--c:${OCULTAS[it.x].c}"><b>${OCULTAS[it.x].ef}</b><p>${OCULTAS[it.x].d}</p><small>Crece contigo y cambia de forma con tu clase.</small></div>` : ''}<div class="hx-h">Atributos</div><div class="hx-fst">${F.filas(it, cmp)}</div>
       ${it.a.length ? `<div class="hx-h">Bonos de rareza</div><div class="hx-af">${it.a.map(([k, v]) => `<span>${F.NOMK(k)} <b>${F.fmtK(k, v)}</b></span>`).join('')}</div>` : ''}
       <div class="hx-h">Encantamientos <small>${F.ranuras(it)} ranura${F.ranuras(it) > 1 ? 's' : ''}</small></div>
@@ -51,13 +57,13 @@ const HEROE = (() => {
   function slotEq(s, der) {
     const it = S.eq[s], up = S.inv.some(x => x.s === s && mejor(x)), on = it ? st.sel === it.u : st.flt === s, c = it ? RAR[it.q].c : '';
     return `<button class="hx-slot${der ? ' der' : ''}${it ? ' q' + it.q : ' vac'}${on ? ' on' : ''}" data-a="slot" data-v="${s}" data-c="${c || CY}" style="${c ? '--rc:' + c : ''}">
-      ${it ? hexIc(it) : hexVac(F.icono({ s, b: s === 'arma' ? estilo() : 'placas' }))}${up ? '<i class="hx-up" title="Tienes algo mejor en la bolsa">▲</i>' : ''}
+      ${it ? hexIc(it) : hexVac(F.icono({ s, b: s === 'arma' ? estilo() : tipoP(), t: 0 }))}${up ? '<i class="hx-up" title="Tienes algo mejor en la bolsa">▲</i>' : ''}
       <span class="hx-sl"><small>${F.SLOT_N[s]}</small><b>${it ? esc2(corto(it)) : 'Vacío'}</b>${it ? `<em>${RAR[it.q].n}${it.r ? ` · <i class="${rfc(it.r)}">+${it.r}</i>` : ''}</em>` : '<em>Sin equipar</em>'}</span></button>`;
   }
   function slotAp(c, der) {
     const k = actual(c), it = items(c)[k] || { n: '—' }, gan = k !== 'none' && origen(c, it) !== 'tienda', col = c === 'aura' && it.c ? it.c : gan ? '#ffd77a' : k === 'none' ? '' : '#cfe8ff';
     return `<button class="hx-slot ap${der ? ' der' : ''}${k === 'none' ? ' vac' : ''}${st.cat === c ? ' on' : ''}${gan ? ' gan' : ''}" data-a="cat" data-v="${c}" data-c="${col || CY}" style="${col ? '--rc:' + col : ''}">
-      ${hexVac(CAT[c].ico, col)}<span class="hx-sl"><small>${CAT[c].n}</small><b>${k === 'none' ? 'Vacío' : esc2(it.n)}</b><em>${k === 'none' ? 'Apariencia' : SRC[origen(c, it)]}</em></span></button>`;
+      ${hexVac(it.ic || (S.eq[c] && k === 'none' && VISIBLE.includes(c) ? F.icono(S.eq[c]) : CAT[c].ico), col)}<span class="hx-sl"><small>${CAT[c].n}</small><b>${k === 'none' ? VISIBLE.includes(c) ? 'Tu equipo' : 'Vacío' : esc2(it.n)}</b><em>${k === 'none' || k === 'no' ? 'Apariencia' : SRC[origen(c, it)]}</em></span></button>`;
   }
 
   // ---------------- panel lateral ----------------
@@ -134,22 +140,22 @@ const HEROE = (() => {
   }
   function pApariencia() {
     const c = st.cat, L = items(c), k0 = actual(c), pv = st.prev && st.prev.c === c ? st.prev.k : null;
-    let h = `<div class="hx-h">${CAT[c].n} <small>${c === 'aura' ? 'se gana jugando' : 'apariencia'}</small></div>
-      <p class="hx-p">Lo de la tienda es sólo apariencia: no brilla ni da poder. Auras y piezas con brillo se ganan jugando. Toca algo para probártelo.</p>
+    let h = `<div class="hx-chipsc">${AX.map(x => `<button class="${c === x ? 'on' : ''}" data-a="cat" data-v="${x}">${CAT[x].n}</button>`).join('')}</div><div class="hx-h">${CAT[c].n} <small>${c === 'aura' ? 'se gana jugando' : 'apariencia'}</small></div>
+      <p class="hx-p">${VISIBLE.includes(c) ? 'Luce cualquier pieza que hayas tenido y conserva el poder de la que llevas.' : 'Lo de la tienda es sólo apariencia: no brilla ni da poder.'} Toca algo para probártelo.</p>
       ${detalleAp(c, L, k0, pv)}<div class="hx-aps">${Object.entries(L).map(([k, it]) => { const o = origen(c, it), mio = tuyo(c, k), on = k0 === k, pr = pv === k;
         return `<button class="hx-ap${on ? ' on' : ''}${pr ? ' pr' : ''}${mio ? '' : ' lk'} o-${k === 'none' ? 'none' : o}" data-a="ap" data-v="${k}" style="${it.c ? '--ac:' + it.c : ''}">
-          <b>${esc2(it.n)}</b><small>${k === 'none' ? 'Quitar' : on ? 'Puesto' : mio ? 'Tuyo' : o === 'tienda' ? '300 ✦' : '🔒 ' + (o === 'clase' ? ADV[deClase(k)].n : SRC[o])}</small></button>` }).join('')}</div>`;
+          ${it.ic ? F.ico(it.ic, it.c || '#fff') : ''}<b>${esc2(it.n)}</b><small>${on && k === 'none' ? 'Puesto' : k === 'none' ? VISIBLE.includes(c) ? 'Seguir equipo' : 'Quitar' : on ? 'Puesto' : mio ? 'Tuyo' : o === 'tienda' ? '300 ✦' : '🔒 ' + (o === 'clase' ? ADV[deClase(k)].n : SRC[o])}</small></button>` }).join('')}</div>`;
     h += `<label class="hx-chk"><input type="checkbox" data-a="prueba" ${G.prueba ? 'checked' : ''}> Modo prueba (ver todo sin desbloquear)</label>`;
     return h;
   }
   function detalleAp(c, L, k0, pv) {
     let h = ''; const sk = pv || k0, it = L[sk];
-    if (it && sk !== 'none') {
+    if (it && sk !== 'none' && sk !== 'no') {
       const o = origen(c, it), mio = tuyo(c, sk);
       h += `<div class="hx-apd"><b>${esc2(it.n)}</b><span class="hx-src s-${o}">${SRC[o]}</span><p>${esc2(it.d || '')}</p>`;
       const av = c === 'aura' && !mio && typeof HAZ !== 'undefined' && HAZ.avance(sk); if (av) h += `<div class="hx-av">${av.map(([n, a, b]) => `<div class="${a >= b ? 'ok' : ''}"><span>${n}</span><b>${a}/${b}</b><i style="--p:${a / b * 100}%"></i></div>`).join('')}</div>`;
       if (pv) h += mio ? `<button class="hx-btn big" data-a="aput">Ponérmelo</button>` : o === 'tienda'
-        ? `<button class="hx-btn big${S.cris >= 300 ? '' : ' dis'}" data-a="abuy">Comprar por 300 ✦ <small>(tienes ${S.cris})</small></button>` : `<p class="hx-lock">${o === 'pronto' ? 'Todavía no se puede ganar: llegará con una próxima actualización.' : '🔒 Se gana jugando.'} Te la estás probando.</p>`;
+        ? `<button class="hx-btn big${S.cris >= 300 ? '' : ' dis'}" data-a="abuy">Comprar por 300 ✦ <small>(tienes ${S.cris})</small></button>` : `<p class="hx-lock">${o === 'pronto' ? 'Todavía no se puede ganar: llegará con una próxima actualización.' : o === 'forja' ? '🔒 Fórjala con Torvald o consíguela de los monstruos.' : '🔒 Se gana jugando.'} Te la estás probando.</p>`;
       h += '</div>';
     }
     return h;
@@ -461,13 +467,15 @@ const HEROE = (() => {
   function fallo() { if (!E3) return; E3.flash = .6; E3.fcol.set('#5a6070') }
   function golpe() { if (!M || !M.ent.P) return; try { play(M.ent, [[.25, { uaR: [-2.2, 0, -.3], laR: [-.6, 0, 0] }, 'o'], [.18, { uaR: [.4, 0, -.2], laR: [-.2, 0, 0], s: [.2, 0, 0] }, 'i']], '#ffd34a') } catch (e) {} }
   function pose(s) { if (!M || !M.ent.P) return; try { if (s === 'arma') play(M.ent, (COMBO[M.ent.P.style] || COMBO.espada)[0], M.ent.P.wcol); else play(M.ent, [[.3, { s: [-.12, 0, 0], hd: [-.15, 0, 0], uaL: [0, 0, .5], uaR: [0, 0, -.5] }, 'o'], [.35, {}, 'io']], '#fff') } catch (e) {} }
+  // las luces del escenario son más fuertes que las del mundo: el equipo pintado usa una copia un poco más oscura
+  const TN = new Map(); function tenue(m) { let c = TN.get(m); if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.color.multiplyScalar(.6); TN.set(m, c) } return c }
   async function modelo() {
-    const o = conAlas(Object.assign({}, S.o)); if (st.prev) { const { c, k } = st.prev; if (c === 'full') o.traje = k; else if (c === 'aura') o.aura = k; else o['t_' + c] = k }
+    const o = Object.assign({}, S.o); if (st.prev) ponAp(o, st.prev.c, st.prev.k); conAlas(o);
     const key = S.cls + JSON.stringify(o); if (key === mKey && M) return; mKey = key; const tk = ++mTok;
     let r; try { r = await buildChar(S.cls, o) } catch (e) { console.warn('heroe', e); return }
     if (tk !== mTok || !E3) return;
     if (M) E3.hold.remove(M.g);
-    r.g.traverse(n => { if (n.isMesh) { n.castShadow = false; n.frustumCulled = false; if (/^HEROE/.test(n.material.name || '')) n.material.color.setScalar(.5) } });   // las luces del escenario queman a los héroes de una pieza
+    r.g.traverse(n => { if (n.isMesh) { if (n.material.isMeshToonMaterial && n.material.userData.done) n.material = tenue(n.material); n.castShadow = false; n.frustumCulled = false; if (/^HEROE/.test(n.material.name || '')) n.material.color.setScalar(.5) } });   // las luces del escenario queman a los héroes de una pieza
     M = { g: r.g, s0: r.g.scale.x, ent: { P: r.P, ticks: r.ticks, x: 0, z: 0, mv: 0, walkPh: 0, blink: 2, face: 0, show: true } }; E3.hold.add(r.g);
     r.g.updateMatrixWorld(true); const au = r.g.children.filter(n => n.userData.aura); au.forEach(n => r.g.remove(n)); const bb = new T.Box3().setFromObject(r.g); au.forEach(n => r.g.add(n)); if (isFinite(bb.max.y)) { E3.box.h = Math.min(3.2, Math.max(1.4, bb.max.y - Math.max(0, bb.min.y))) }
     M.pop = 0;

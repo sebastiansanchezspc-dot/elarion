@@ -9,7 +9,7 @@
 /* barra superior: título blanco, monedas en píldoras azul noche, cerrar redondo blanco */
 #heroe .hx-top{height:48px}
 #heroe .hx-brand{text-shadow:0 1px 3px rgba(20,40,80,.55)!important}
-#heroe .hx-brand b{color:#fff;font-size:21px;letter-spacing:.5px}
+#heroe .hx-brand b{color:#fff;font-size:21px;}
 #heroe .hx-brand small{color:rgba(255,255,255,.85)!important}
 #heroe .hx-logo{background:rgba(255,255,255,.9)!important;box-shadow:0 2px 8px rgba(30,50,90,.25)!important}
 #heroe .hx-logo::before{background:#fff!important}
@@ -120,7 +120,7 @@
   #heroe .hx-body{padding:10px!important;border-radius:14px}
   #heroe .hx-body .hx-bag{grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
 }
-#heroe .hx-tabs button{text-transform:none;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;min-width:0;width:100%}
+#heroe .hx-tabs button{text-transform:none;white-space:normal;overflow-wrap:anywhere;min-width:0;width:100%}
 @media (max-height:520px),(max-width:900px){#heroe .hx-tabs button{font-size:12px}#heroe .hx-side{grid-template-columns:minmax(0,1fr) 66px}}
 #heroe .hx-body .hx-tags .r{color:#3a2a1a!important;background:color-mix(in srgb,var(--rc) 45%,#fff)!important}
 #heroe .hx-body .hx-pp{color:var(--nv2)!important;text-shadow:none!important}

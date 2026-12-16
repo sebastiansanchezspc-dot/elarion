@@ -45,9 +45,9 @@ const FORJA = (() => {
 
   // ---------------- utilidades ----------------
   // los íconos de equipo se rehacen a veces: la versión obliga al navegador a bajar los nuevos
-  const EQV = '20261224e';
+  const EQV = '20261225e';
   const U = f => new URL('ui/ico/' + f, document.baseURI).href;
-  const V = f => /^(eq|oc)\//.test(f) ? '?v=' + EQV : '';
+  const V = f => /^(eq|oc|ep)\//.test(f) ? '?v=' + EQV : '';
   function ico(f, c, glow) { const L = window.ICO3 || {}; return `<span class="i3" style="--c:${c}"><i class="i3e"></i><img class="i3b" src="${U(f)}.png${V(f)}" alt="" draggable="false">${glow && L[f] ? `<i class="i3f" style="--m:url(${U(f)}_fx.png${V(f)})"></i>` : ''}</span>` }
   function baseCls() { return CL[S.cls] ? S.cls : (ADV[S.cls] && ADV[S.cls].base) || 'guardian' }
   function tipoArm() { const c = CL[baseCls()] || {}; return c.robe ? 'tela' : c.wpn === 'nudillos' ? 'gi' : c.dexMain ? 'cuero' : 'placas' }
@@ -69,23 +69,23 @@ const FORJA = (() => {
     v = a[1] < 1 ? Math.round(v * 1000) / 1000 : Math.max(1, Math.round(v)); return [k, v] }
   // cada arma tiene nombre propio en cada etapa; la armadura toma el nombre del juego de su etapa
   const ARMA_NOM = {
-    espada: ['Hoja del Aprendiz', 'Filo del Centinela', 'Mordida del Osario', 'Sol Errante', 'Cortamareas', 'Escarcha Rúnica', 'Colmillo del Abismo', 'Ala del Dragón Estelar'],
-    pesada: ['Hacha del Leñador', 'Rompeescudos', 'Segadora de Huesos', 'Medialuna Solar', 'Hacha del Kraken', 'Mordisco Glacial', 'Cuerno del Soberano', 'Ira del Dragón Astral'],
-    dagas: ['Dagas del Aprendiz', 'Colmillos Gemelos', 'Aguijones de la Cripta', 'Destellos de la Duna', 'Aletas de Coral', 'Agujas de Escarcha', 'Garras Umbrías', 'Colmillos del Dragón Estelar'],
-    arco: ['Arco del Aprendiz', 'Arco del Vigía', 'Arco de Costillas', 'Arco del Sol Errante', 'Arco de la Marea', 'Arco Rúnico del Norte', 'Arco del Abismo', 'Arco Ala de Dragón'],
-    baculo: ['Vara del Aprendiz', 'Báculo de Raíz', 'Cetro del Osario', 'Báculo Solar', 'Tridente de las Mareas', 'Báculo de Escarcha Eterna', 'Báculo del Ojo Abisal', 'Báculo de la Estrella Dragón'],
-    escudo: ['Maza y Rodela del Aprendiz', 'Martillo del Centinela', 'Lucero del Osario', 'Maza del Sol', 'Maza Coralina', 'Martillo de Runas', 'Maza del Soberano Umbrío', 'Juicio del Dragón Astral'],
-    punos: ['Nudillos del Aprendiz', 'Puños de Hierro', 'Nudillos de Hueso', 'Garras del Sol', 'Puños de la Marea', 'Puños de Escarcha', 'Garras del Abismo', 'Zarpas del Dragón Estelar'],
+    espada: ['Espada Corta', 'Espada Larga', 'Mordida del Osario', 'Sol Errante', 'Cortamareas', 'Escarcha Rúnica', 'Colmillo del Abismo', 'Ala del Dragón Estelar'],
+    pesada: ['Hacha de Leñador', 'Hacha de Guerra', 'Segadora de Huesos', 'Medialuna Solar', 'Hacha del Kraken', 'Mordisco Glacial', 'Cuerno del Soberano', 'Ira del Dragón Astral'],
+    dagas: ['Dagas Cortas', 'Dagas Gemelas', 'Aguijones de la Cripta', 'Destellos de la Duna', 'Aletas de Coral', 'Agujas de Escarcha', 'Garras Umbrías', 'Colmillos del Dragón Estelar'],
+    arco: ['Arco Corto', 'Arco Largo', 'Arco de Costillas', 'Arco del Sol Errante', 'Arco de la Marea', 'Arco Rúnico del Norte', 'Arco del Abismo', 'Arco Ala de Dragón'],
+    baculo: ['Vara de Fresno', 'Báculo de Vigía', 'Cetro del Osario', 'Báculo Solar', 'Tridente de las Mareas', 'Báculo de Escarcha Eterna', 'Báculo del Ojo Abisal', 'Báculo de la Estrella Dragón'],
+    escudo: ['Maza y Rodela', 'Martillo y Escudo', 'Lucero del Osario', 'Maza del Sol', 'Maza Coralina', 'Martillo de Runas', 'Maza del Soberano Umbrío', 'Juicio del Dragón Astral'],
+    punos: ['Nudillos de Bronce', 'Puños de Hierro', 'Nudillos de Hueso', 'Garras del Sol', 'Puños de la Marea', 'Puños de Escarcha', 'Garras del Abismo', 'Zarpas del Dragón Estelar'],
   };
   // Armaduras y accesorios con nombre propio: cada etapa sigue el tema de sus armas
   // (Osario: calaveras · Sol Errante: soles · Marea: conchas · Escarcha: cristales · Soberano: cuernos · Dragón Estelar: alas).
   const EQ_NOM = {
-    cabeza:   ['Casco del Aprendiz', 'Yelmo del Centinela', 'Yelmo de la Calavera', 'Corona del Sol Errante', 'Yelmo del Leviatán', 'Corona de Escarcha', 'Cuernos del Soberano', 'Yelmo del Dragón Alado'],
-    cuerpo:   ['Peto del Aprendiz', 'Coraza del Centinela', 'Coraza de Costillas', 'Coraza del Sol Errante', 'Coraza del Leviatán', 'Coraza de la Ventisca', 'Coraza del Soberano Umbrío', 'Coraza del Dragón Alado'],
-    tunica:   ['Túnica del Aprendiz', 'Hábito del Vigía', 'Sudario del Osario', 'Túnica del Sol Errante', 'Túnica de la Marea', 'Túnica de Escarcha Eterna', 'Túnica del Eclipse', 'Túnica de las Constelaciones'],
-    manos:    ['Guantes del Aprendiz', 'Guanteletes del Centinela', 'Garras del Osario', 'Manos del Sol Errante', 'Guanteletes de Coral', 'Guanteletes de la Ventisca', 'Zarpas del Soberano', 'Guanteletes del Dragón Alado'],
-    pies:     ['Botas del Aprendiz', 'Grebas del Centinela', 'Grebas del Osario', 'Botas Aladas del Sol', 'Grebas de la Marea', 'Botas de la Ventisca', 'Grebas del Abismo', 'Botas Aladas del Dragón'],
-    espalda:  ['Capa del Aprendiz', 'Capa del Centinela', 'Mortaja del Osario', 'Manto del Sol Errante', 'Capa de la Marea Profunda', 'Manto de la Ventisca', 'Alas del Soberano Umbrío', 'Alas del Dragón Estelar'],
+    cabeza:   ['Casco de Bronce', 'Yelmo de Centinela', 'Yelmo de la Calavera', 'Corona del Sol Errante', 'Yelmo del Leviatán', 'Corona de Escarcha', 'Cuernos del Soberano', 'Yelmo del Dragón Alado'],
+    cuerpo:   ['Peto de Bronce', 'Coraza de Centinela', 'Coraza de Costillas', 'Coraza del Sol Errante', 'Coraza del Leviatán', 'Coraza de la Ventisca', 'Coraza del Soberano Umbrío', 'Coraza del Dragón Alado'],
+    tunica:   ['Túnica de Lino', 'Túnica de Vigía', 'Sudario del Osario', 'Túnica del Sol Errante', 'Túnica de la Marea', 'Túnica de Escarcha Eterna', 'Túnica del Eclipse', 'Túnica de las Constelaciones'],
+    manos:    ['Guantes de Bronce', 'Guanteletes de Centinela', 'Garras del Osario', 'Manos del Sol Errante', 'Guanteletes de Coral', 'Guanteletes de la Ventisca', 'Zarpas del Soberano', 'Guanteletes del Dragón Alado'],
+    pies:     ['Botas de Bronce', 'Grebas de Centinela', 'Grebas del Osario', 'Botas Aladas del Sol', 'Grebas de la Marea', 'Botas de la Ventisca', 'Grebas del Abismo', 'Botas Aladas del Dragón'],
+    espalda:  ['Capa de Viaje', 'Capa de Centinela', 'Mortaja del Osario', 'Manto del Sol Errante', 'Capa de la Marea Profunda', 'Manto de la Ventisca', 'Alas del Soberano Umbrío', 'Alas del Dragón Estelar'],
     anillo:   ['Anillo de Cobre', 'Sello del Centinela', 'Anillo de la Calavera', 'Anillo del Sol', 'Anillo de la Marea', 'Anillo de Escarcha', 'Anillo del Eclipse', 'Anillo del Ala Estelar'],
     colgante: ['Medalla del Aprendiz', 'Medalla del Centinela', 'Relicario del Osario', 'Amuleto del Sol Errante', 'Caracola de la Marea', 'Lágrima de Escarcha', 'Corazón del Abismo', 'Relicario del Dragón Alado'],
   };
@@ -100,7 +100,8 @@ const FORJA = (() => {
     // cuero, tela o gi: su propia prenda con el apellido del tema («Capucha de la Calavera», «Gi del Eclipse»)
     const m = full.match(/ (de|del) .+$/); return m ? n + m[0] : n + ' ' + E.set }
   function icono(it) {
-    if (it.x) return 'oc/' + it.x + '_' + estilo(); const L = window.ICO3 || {}, q = 'eq/' + (it.s === 'arma' ? ARMA_EQ[it.b] : { cabeza: 'yelmo', cuerpo: it.b === 'tela' || it.b === 'gi' ? 'tunica' : 'coraza', manos: 'guantelete', pies: 'bota', espalda: 'capa', anillo: 'anillo', colgante: 'colgante' }[it.s]) + '_' + it.t;
+    if (it.x) return 'oc/' + it.x + '_' + estilo(); if (it.s === 'arma' && ARMA_EQ[it.b]) return 'ep/' + ARMA_EQ[it.b] + '_' + (it.t || 0); if (VISIBLE.includes(it.s)) return 'ep/' + (PIEZA[it.b] ? it.b : 'placas') + '_' + it.s + '_' + (it.t || 0);
+    const L = window.ICO3 || {}, q = 'eq/' + (it.s === 'arma' ? ARMA_EQ[it.b] : { cabeza: 'yelmo', cuerpo: it.b === 'tela' || it.b === 'gi' ? 'tunica' : 'coraza', manos: 'guantelete', pies: 'bota', espalda: 'capa', anillo: 'anillo', colgante: 'colgante' }[it.s]) + '_' + it.t;
     if (L[q] != null) return q;
     if (it.s === 'arma') return ARMA_I[it.b] || 'espada';
     return { cabeza: 'yelmo', cuerpo: it.b === 'tela' || it.b === 'gi' ? 'tunica' : 'armadura', manos: 'guantelete', pies: 'bota', espalda: 'capa', anillo: 'anillo', colgante: 'colgante' }[it.s];
@@ -140,7 +141,8 @@ const FORJA = (() => {
   }
   function sync(dress) {
     const w = S.eq.arma, ref = w ? w.r : 0, rar = w ? Math.max(ETAPAS[w.t].rar, w.q >= 3 ? 3 : w.q >= 2 ? 2 : 0) : 0;
-    const ala = S.eq.espalda && S.eq.espalda.t >= 6 ? S.eq.espalda.t : 0;   // las alas de la forja cambian la silueta
+    const ala = VISIBLE.map(s => S.eq[s] ? S.eq[s].t : '-').join();   // todo lo que te equipas se ve puesto
+    S.own = S.own || {}; for (const it of [...S.inv, ...Object.values(S.eq)]) if (it && VISIBLE.includes(it.s)) S.own[it.s + ':' + (it.x ? 'x_' + it.x : 'e' + it.t)] = 1;   // y queda en tu ropero
     const oc = w && w.x || ''; const ch = (S.o.oc || '') !== oc || S.o.ref !== ref || S.o.rar !== rar || sync.ala !== ala; sync.ala = ala; S.o.ref = ref; S.o.rar = rar; S.o.oc = oc; ver++;
     if (ch && dress !== false && G.me && G.me.P) dressMe(); if (typeof updHud === 'function' && G.me) updHud(true); save();
   }
@@ -502,6 +504,6 @@ const FORJA = (() => {
     return r;
   };
 
-  return { ETAPAS, SLOT_K, SLOT_N, ROM, RAR_M, GRADO, MAXR, BAG, RESON, nuevo, nombre, total, base, bonos, init, sync, forja, refina, encanta, tienda, bolsa, equipar, quitar, receta, ui,
+  return { ETAPAS, SLOT_K, SLOT_N, ROM, RAR_M, GRADO, MAXR, BAG, RESON, nuevo, tipoArm, nombre, total, base, bonos, init, sync, forja, refina, encanta, tienda, bolsa, equipar, quitar, receta, ui,
     card, ficha, filas, icono, ico, find, todos, refCosto, refinarPieza, encCosto, encantarPieza, revertirEnc, ranuras, precio, brilla, resonancia, poderPieza, poderHeroe, NOMK, fmtK, orb, matN, has, toca() { ver++; sync(false) }, get ver() { return ver } };
 })();

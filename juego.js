@@ -461,27 +461,27 @@ const NPCS = [
 const NOMBRES = ['Kaelen', 'Mirwen', 'Toruk', 'Sayu', 'Brann', 'Elowyn', 'Ryo', 'Nimue', 'Varo', 'Isel', 'Darok', 'Yuna', 'Fenn', 'Aric'];
 // Otros aventureros (simulados): unos venden sentados, otros pasean o cazan. Algunos lucen los customs dorados y auras de logro.
 const FAKES = {
-  lumen: [{ cls: 'paladin', o: { traje: 'serafin', t_cabeza: 'casco_serafin', t_espalda: 'alas_oro', aura: 'ascension' }, x: -6, z: 22, walk: 1 },
-    { cls: 'berserker', o: { traje: 'demonio_oro', t_cabeza: 'casco_demonio', t_espalda: 'alas_demonio_oro', aura: 'abismo' }, x: 14, z: 4, walk: 1 },
+  lumen: [{ cls: 'paladin', o: { aura: 'ascension' }, et: 7, x: -6, z: 22, walk: 1 },
+    { cls: 'berserker', o: { aura: 'abismo' }, et: 7, x: 14, z: 4, walk: 1 },
     { cls: 'rastreador', x: -9, z: 21, sit: 'Vendo Colmillos 20z · Hierro 45z' }, { cls: 'clerigo', x: 13, z: -21, sit: 'Pociones Rojas 40z c/u' },
-    { cls: 'elemental', o: { traje: 'arcangel', t_cabeza: 'casco_arcangel', t_espalda: 'alas_arcangel' }, x: -30, z: 6, walk: 1 },
+    { cls: 'elemental', et: 7, x: -30, z: 6, walk: 1 },
     { cls: 'sombra', x: 30, z: -4, walk: 1 }],
   pradera: [{ cls: 'guardian', x: -40, z: 30, hunt: 1 }, { cls: 'arcanista', x: 30, z: -40, hunt: 1 }],
   ambar: [{ cls: 'danzante', x: -8, z: 20, walk: 1 }, { cls: 'rastreador', x: 12, z: 18, sit: 'Vendo Caparazón Ámbar 60z' }, { cls: 'sombra', x: -20, z: -4, walk: 1 },
-    { cls: 'paladin', o: { traje: 'serafin', t_cabeza: 'casco_serafin', t_espalda: 'alas_oro', aura: 'ascension' }, x: 6, z: -24, walk: 1 }],
+    { cls: 'paladin', o: { aura: 'ascension' }, et: 7, x: 6, z: -24, walk: 1 }],
   dunas: [{ cls: 'berserker', x: -40, z: 20, hunt: 1 }, { cls: 'elemental', x: 30, z: 40, hunt: 1 }],
-  norte: [{ cls: 'guardian', o: { traje: 'serafin', t_cabeza: 'casco_serafin', t_espalda: 'alas_oro', aura: 'ascension' }, x: -8, z: 20, walk: 1 }, { cls: 'rastreador', x: 12, z: 18, sit: 'Vendo Pelo de Yeti 90z' },
-    { cls: 'elemental', x: -20, z: -6, walk: 1 }, { cls: 'berserker', o: { traje: 'demonio_oro', t_cabeza: 'casco_demonio', t_espalda: 'alas_demonio_oro', aura: 'abismo' }, x: 20, z: -18, walk: 1 }],
+  norte: [{ cls: 'guardian', o: { aura: 'ascension' }, et: 7, x: -8, z: 20, walk: 1 }, { cls: 'rastreador', x: 12, z: 18, sit: 'Vendo Pelo de Yeti 90z' },
+    { cls: 'elemental', x: -20, z: -6, walk: 1 }, { cls: 'berserker', o: { aura: 'abismo' }, et: 7, x: 20, z: -18, walk: 1 }],
   pantano: [{ cls: 'clerigo', x: -40, z: -30, hunt: 1 }, { cls: 'sombra', x: 30, z: 40, hunt: 1 }],
   picos: [{ cls: 'paladin', x: -30, z: 40, hunt: 1 }, { cls: 'arcanista', x: 40, z: -30, hunt: 1 }],
-  ceniza: [{ cls: 'dragon', o: { traje: 'dragon_oro', t_cabeza: 'casco_dragon', t_espalda: 'alas_oro_dragon' }, x: 20, z: 40, hunt: 1 }, { cls: 'monje', x: -30, z: -40, hunt: 1 }],
-  bosque: [{ cls: 'monje', x: 30, z: 30, hunt: 1 }, { cls: 'dragon', o: { traje: 'dragon_oro', t_cabeza: 'casco_dragon', t_espalda: 'alas_oro_dragon' }, x: -40, z: -30, hunt: 1 }],
+  ceniza: [{ cls: 'dragon', et: 7, x: 20, z: 40, hunt: 1 }, { cls: 'monje', x: -30, z: -40, hunt: 1 }],
+  bosque: [{ cls: 'monje', x: 30, z: 30, hunt: 1 }, { cls: 'dragon', et: 7, x: -40, z: -30, hunt: 1 }],
 };
 const FRASES = ['¿Alguien para la Cripta? Busco party', 'vendo colmillos baratos, susurren', '+7 o nada jaja', 'AFK farmeando brotines un rato', 'gg, por fin cayó el alfa',
   '¿dónde se cambia de clase?', 'el Brotín Dorado salió en la pradera!!', 'busco gremio activo', 'qué lindas esas alas doradas', 'Mara me rompió el refinado otra vez...'];
 async function spawnCity(id) {
-  const list = []; for (const n of NPCS.filter(n => (n.map || 'lumen') === id)) { const e = newEnt('npc', n.n, n.x, n.z); Object.assign(e, { npc: n, face: n.face ?? Math.atan2(-n.x, -n.z) }); list.push([e, n.cls, Object.assign(DEF_O(), n.o || {})]) }
-  (FAKES[id] || []).forEach((f, i) => { const e = newEnt('fake', NOMBRES[(i * 5 + id.length) % NOMBRES.length], f.x, f.z); Object.assign(e, { fk: f, sit: !!f.sit, face: rnd(0, TAU), hx: f.x, hz: f.z, wT: rnd(0, 3), run: !!f.hunt }); list.push([e, f.cls, Object.assign(DEF_O(), f.o || {})]) });
+  const list = []; for (const n of NPCS.filter(n => (n.map || 'lumen') === id)) { const e = newEnt('npc', n.n, n.x, n.z); Object.assign(e, { npc: n, face: n.face ?? Math.atan2(-n.x, -n.z) }); list.push([e, n.cls, Object.assign(DEF_O(), /^Guardia/.test(n.n) ? { eq: equipoDe(id, 0, 1) } : {}, n.o || {})]) }
+  (FAKES[id] || []).forEach((f, i) => { const e = newEnt('fake', NOMBRES[(i * 5 + id.length) % NOMBRES.length], f.x, f.z); Object.assign(e, { fk: f, sit: !!f.sit, face: rnd(0, TAU), hx: f.x, hz: f.z, wT: rnd(0, 3), run: !!f.hunt }); list.push([e, f.cls, Object.assign(DEF_O(), { eq: equipoDe(f.et ? 'ceniza' : id, f.et ? 1 : i) }, f.o || {})]) });
   for (const [e] of list) { root.add(e.o); placeEnt(e); G.ents.push(e) }
   for (const [e, cls, o] of list) { if (G.map !== id) return; await dressEnt(e, cls, o) }
 }
@@ -541,7 +541,7 @@ function cieloDomo(mp, abierto) {
   cieloM.material.map && cieloM.material.map.dispose(); cieloM.material.map = tx; cieloM.material.needsUpdate = true; cieloM.visible = true;
 }
 function changeMap(id, x, z) {
-  const mp = MAPAS[id]; G.map = id; S.map = id; closeDlg();
+  const mp = MAPAS[id]; if (!Number.isFinite(x) || !Number.isFinite(z)) [x, z] = mp.spawn; G.map = id; S.map = id; closeDlg();
   for (const e of G.ents) { if (e === G.me) continue; e.o.parent && e.o.parent.remove(e.o); e.tag.remove(); e.hd && e.hd.remove() }
   G.ents = [G.me]; G.mobs = []; G.tgt = null; G.me.dest = null; G.me.attacking = false; G.me.act = null;
   if (G.W) { root.remove(G.W.g); G.W.g.traverse(n => { n.geometry && !n.geometry.userData.kit && n.geometry.dispose() }) }
@@ -671,8 +671,16 @@ function vestidor() {
 }
 function win(title, html, onclick) { const w = $i('win'); w.hidden = false; $i('wt').textContent = title; const b = $i('wb'); b.innerHTML = html; b.onclick = onclick || null; b.onchange = onclick || null }
 $i('wx').onclick = () => $i('win').hidden = true;
-// Las alas de la forja (capa de etapa 6 y 7) se ven en el personaje si no llevas otra prenda de espalda.
-function conAlas(o) { const c = S.eq && S.eq.espalda; if (c && c.t >= 6 && (!o.t_espalda || o.t_espalda === 'none')) o.t_espalda = c.t === 6 ? 'alas_soberano' : 'alas_estelar'; return o }
+// Lo que llevas equipado se ve en el personaje. S.o.ap guarda otra apariencia por ranura: una etapa (0-7), 'no' (oculta) o 'x_<arma oculta>'.
+const VISIBLE = ['arma', 'cabeza', 'cuerpo', 'manos', 'pies', 'espalda'];
+function conAlas(o) { const q = {}, A = o.ap || {}; for (const s of VISIBLE) { const it = S.eq && S.eq[s], a = A[s]; if (a === 'no') continue; if (a != null) q[s] = a; else if (it) q[s] = it.t }
+  if (typeof q.arma === 'string') { o.oc = q.arma.slice(2); delete q.arma } else if (A.arma != null) o.oc = ''; o.eq = q; return o }
+// elige la apariencia k de la categoría c sobre unas opciones: 'none' sigue a tu equipo
+function ponAp(o, c, k) { if (c === 'full') o.traje = k; else if (c === 'aura') o.aura = k; else if (!VISIBLE.includes(c)) o['t_' + c] = k;
+  else { const A = o.ap = Object.assign({}, o.ap); delete A[c]; const e = /^e[0-7]$/.test(k); if (e) A[c] = +k[1]; else if (k === 'no' || /^x_/.test(k)) A[c] = k; if (c === 'cabeza' || c === 'espalda') o['t_' + c] = e || k === 'no' ? 'none' : k } return o }
+// aventureros y guardias: equipo acorde a su región
+const ETAPA_MAPA = { lumen: 2, pradera: 1, bosque: 4, ambar: 3, dunas: 3, pantano: 4, norte: 5, picos: 5, ceniza: 7 };
+function equipoDe(id, i, npc) { const t = Math.max(0, Math.min(7, (ETAPA_MAPA[id] == null ? 2 : ETAPA_MAPA[id]) + (npc ? 0 : [1, 0, -1, 2][i % 4]))), q = {}; for (const s of VISIBLE) q[s] = t; return q }
 // El retrato se encuadra por el hueso de la cabeza (cada cuerpo tiene su alto) y sin alas detrás.
 function retratoMio() {
   const me = G.me, hb = me.P && me.P.head && me.P.head.isObject3D ? me.P.head : me.o.getObjectByName('J_Bip_C_Head'); if (!hb) return snapPortrait(me, 'me', { H: 1.8, ty: .82, fr: .72, ang: .35 });
@@ -682,7 +690,7 @@ function retratoMio() {
   me.o.traverse(n => { if (n.isBone && /Chest|Spine/.test(n.name)) lomo(n); if (n.userData.aura && n.visible) { n.visible = false; ocultas.push(n) } });
   const p = snapPortrait(me, 'me', { H: 1, ty: h + (deUna ? .1 : .13), fr: h * (deUna ? .5 : .8), ang: .35, fwd }); ocultas.forEach(c => c.visible = true); return p;
 }
-function dressMe() { return dressEnt(G.me, S.cls, conAlas(Object.assign({}, S.o))).then(() => { $i('pcls').textContent = (ADV[S.cls] || CL[S.cls]).n; G.portWait = 20 }) }
+function dressMe() { TINTA.clase(S.cls); return dressEnt(G.me, S.cls, conAlas(Object.assign({}, S.o))).then(() => { $i('pcls').textContent = (ADV[S.cls] || CL[S.cls]).n; G.portWait = 20 }) }
 
 function bolsa() {
   if (typeof FORJA !== 'undefined') return FORJA.bolsa();
@@ -953,14 +961,14 @@ function load() { try { return JSON.parse(localStorage.getItem('elarion_mmo')) }
 let pickCls = 'guardian';
 function startScreen() {
   const list = () => { const adv = $i('showAdv').checked; const ids = Object.keys(CL).concat(adv ? Object.keys(ADV) : []);
-    $i('clsList').innerHTML = ids.map(k => { const d = CL[k] || ADV[k]; return `<button data-k="${k}" class="${k === pickCls ? 'on' : ''}"><b>${esc(d.n)}</b><small>${esc(d.d)}</small></button>` }).join('') };
-  list(); $i('showAdv').onchange = list; $i('clsList').onclick = e => { const b = e.target.closest('button'); if (!b) return; pickCls = b.dataset.k; list() };
-  const sv = load(); if (sv) { const b = document.createElement('button'); b.className = 'big'; b.style.background = 'linear-gradient(#7ee0a0,#2f9a5a)'; b.textContent = `Continuar: ${sv.name} · ${(CL[sv.cls] || ADV[sv.cls]).n} Nv ${sv.L}`; b.onclick = () => begin(sv); $i('go').before(b) }
+    $i('clsList').innerHTML = ids.map(k => { const d = CL[k] || ADV[k]; return `<button data-k="${k}" class="${k === pickCls ? 'on' : ''}"><b>${esc(d.n)}</b></button>` }).join(''); $i('clsList').classList.toggle('muchas', adv); const d = CL[pickCls] || ADV[pickCls]; $i('clsDesc').innerHTML = `<b>${esc(d.n)}</b><p>${esc(d.d)}</p>`; TINTA.clase(pickCls); return ids };
+  INICIO.pon(list(), pickCls); $i('showAdv').onchange = () => INICIO.pon(list(), pickCls); $i('clsList').onclick = e => { const b = e.target.closest('button'); if (!b) return; pickCls = b.dataset.k; list(); INICIO.elige(pickCls) };
+  const sv = load(); if (sv) { const b = document.createElement('button'); b.className = 'big sigue'; b.textContent = `Seguir con ${sv.name}, nivel ${sv.L}`; b.onclick = () => begin(sv); $i('nameIn').before(b) }
   $i('go').onclick = () => { const adv = !!ADV[pickCls]; begin({ name: ($i('nameIn').value || 'Aventurero').trim().slice(0, 14), cls: pickCls, L: adv ? 10 : 1, xp: 0, z: adv ? 3000 : 300, cris: 3000, pots: 10, plR: 2, plE: 5,
     mats: {}, q: 0, qn: 0, o: DEF_O(), own: {}, save: 'lumen', map: 'lumen', seen: { lumen: 1 } }) };
 }
 async function begin(data) {
-  const vis0 = data.vis; S = data; S.own = S.own || {}; S.seen = S.seen || { lumen: 1 }; S.kills = S.kills || {}; if (ADV[S.cls] && S.regalo !== S.cls) otorgaClase(S.cls); $i('start').hidden = true;
+  const vis0 = data.vis; S = data; S.own = S.own || {}; S.seen = S.seen || { lumen: 1 }; S.kills = S.kills || {}; if (ADV[S.cls] && S.regalo !== S.cls) otorgaClase(S.cls); $i('start').hidden = true; INICIO.fuera(); TINTA.clase(S.cls);
   const mp0 = MAPAS[S.map] || MAPAS.lumen; showLoad(mp0.n, mp0.lv ? 'Nivel ' + mp0.lv : 'Ciudad · zona segura'); const step = loadStep;
   step(.1, 'Cargando el cuerpo y los conjuntos…');
   const pre = [EPIC.cuerpo, heroeOf(S.cls, S.o) || EPIC.sets + setOf(S.cls, S.o) + '.glb', 'modelos/sets/paladin.glb', 'modelos/sets/berserker.glb', 'modelos/sets/clerigo.glb', 'modelos/sets/servicio.glb', 'modelos/sets/monje.glb', 'modelos/sets/kimono.glb', 'modelos/sets/guardian.glb'];
@@ -984,7 +992,7 @@ function regreso(vis) {
   const xp = Math.round(expNivel(S.L) * .05 * hr), zn = Math.round((25 + S.L * 9) * hr * 4);
   const fmt = n => n.toLocaleString('es'), tt = hr >= 1 ? Math.floor(hr) + ' h ' + Math.round((hr % 1) * 60) + ' min' : Math.round(hr * 60) + ' min';
   const d = document.createElement('div'); d.id = 'regreso';
-  d.innerHTML = `<div class="rg"><small>MIENTRAS NO ESTABAS · ${tt}${h > 8 ? ' (máx. 8 h)' : ''}</small><h3>De vuelta en Elarion</h3>
+  d.innerHTML = `<div class="rg"><small>Mientras no estabas · ${tt}${h > 8 ? ' (máx. 8 h)' : ''}</small><h3>De vuelta en Elarion</h3>
     <p>Tu personaje siguió entrenando en ${esc((MAPAS[S.map] || MAPAS.lumen).n)}.</p>
     <div class="rgf"><span><b>+${fmt(xp)}</b><i>EXP</i></span><span><b>+${fmt(zn)}</b><i>Zeny</i></span></div>
     <button class="go">Recibir</button></div>`;
