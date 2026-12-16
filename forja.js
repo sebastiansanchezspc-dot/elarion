@@ -243,54 +243,23 @@ const FORJA = (() => {
     return R.prev == null || !!previo(R.s, R.prev);
   }
   const maest = () => Math.min(10, Math.floor(Math.sqrt((S.fxp || 0) / 3)));
-  function forja(npc) {
-    closeDlg(); const t = ui.t, E = ETAPAS[t], ml = maest();
-    const cards = SLOT_K.map(s => { const R = receta(s, t), pv = nuevo(s, t, 0), ok = puede(R), lk = S.L < E.lv;
-      return `<button class="fj-rc${ui.s === s ? ' on' : ''}${ok ? ' listo' : ''}" data-a="slot" data-v="${s}">${card(pv)}<b>${esc(nombre(pv))}</b><small class="${ok ? 'ok' : ''}">${lk ? '🔒 Nivel ' + E.lv : ok ? '¡Listo para forjar!' : SLOT_N[s]}</small></button>` }).join('');
-    const R = receta(ui.s, t), pv = nuevo(ui.s, t, 0), pr = R.prev != null ? previo(ui.s, R.prev) : null;
-    const odds = RAR_ODDS.slice(); odds[1] += ml * .02; odds[2] += ml * .01; odds[3] += ml * .004; odds[0] = 1 - odds[1] - odds[2] - odds[3];
-    const side = ui.res ? resultado() : `${ficha(pv, S.eq[ui.s], `<p class="fj-desc">${esc(E.d)}</p>`)}
-      <div class="fj-rq"><div class="fj-h">Receta</div>
-        ${req(S.L >= E.lv, `Nivel ${E.lv} <small>(tienes ${S.L})</small>`)}
-        ${R.prev != null ? req(!!pr, `${card(nuevo(ui.s, R.prev, 0), 'mini')} ${esc(nombre(nuevo(ui.s, R.prev, 0)))} <small>${pr ? (pr.eq ? 'equipado' : 'en la bolsa') + (pr.it.r ? ' · +' + pr.it.r + ' → conserva +' + Math.floor(pr.it.r / 2) : '') : 'fórjalo antes (etapa ' + ROM[R.prev] + ')'}</small>`) : ''}
-        ${Object.entries(R.m).map(([k, n]) => req(has(k) >= n, `${orb(k)} ${esc(matN(k))} <small>${has(k)}/${n}</small>`)).join('')}
-        ${req(S.z >= R.z, `<span class="fj-orb ic">${ico('moneda', '#ffd34a')}</span> ${R.z.toLocaleString('es')} zeny <small>tienes ${S.z.toLocaleString('es')}</small>`)}
-      </div>
-      <div class="fj-odds" title="Probabilidad de rareza. Sube con tu maestría de forja.">${odds.map((o, i) => `<i style="flex:${Math.max(.04, o)};--rc:${RAR[i].c}"><span>${RAR[i].n} ${(o * 100).toFixed(o < .1 ? 1 : 0)}%</span></i>`).join('')}</div>
-      ${ui.s === 'arma' ? `<div class="fj-oculta"><b>¿¿¿ ???</b><span>Algo duerme en el metal <em>${(HAZ.suerte() * 100).toFixed(2).replace('.', ',')}%</em></span><small>Cada pieza que forjas aumenta la suerte, más si es de etapa alta</small></div>` : ''}
-      <button class="fj-btn big${puede(R) ? '' : ' dis'}" data-a="forjar">${ico('yunque', '#ffb35a')} Forjar</button>`;
-    abrir('Forja del Gran Maestro', `<div class="fj fj-forja">
-      <div class="fj-etapas">${ETAPAS.map((e, i) => `<button class="fj-et${i === t ? ' on' : ''}${S.L < e.lv ? ' lk' : ''}" data-a="et" data-v="${i}" style="--tc:${e.c}"><i>${ROM[i]}</i><b>${e.n}</b><small>Nv ${e.lv}</small></button>`).join('')}</div>
-      <div class="fj-cols"><div><div class="fj-grid">${cards}</div>
-        <div class="fj-foot"><span>Maestría de forja <b>Nv ${ml}</b> <small>(${S.fxp || 0} piezas forjadas)</small></span><span>Conjunto <b style="color:${E.c}">${esc(E.set)}</b>: 3 piezas vida +${4 + t}% · 5 piezas ATQ/DEF +${5 + t}% · 8 piezas +8% extra</span></div></div>
-        <div class="fj-side${ui.busy ? ' busy' : ''}">${ui.busy ? martillo() : side}</div></div></div>`,
-      ev => { const b = ev.target.closest('[data-a]'); if (!b || ui.busy) return; const a = b.dataset.a;
-        if (a === 'et') { ui.t = +b.dataset.v; ui.res = null; forja() } else if (a === 'slot') { ui.s = b.dataset.v; ui.res = null; forja() }
-        else if (a === 'forjar') forjar(receta(ui.s, ui.t)); else if (a === 'equip' && ui.res) { equipar(ui.res.u); ui.res = null; forja() } else if (a === 'otra') { ui.res = null; forja() } });
-  }
-  function martillo() { return `<div class="fj-anim"><div class="fj-yun">${ico('yunque', '#ffb35a')}<i class="mz"></i><i class="ch c1"></i><i class="ch c2"></i><i class="ch c3"></i></div><b>Forjando…</b><small>El metal canta bajo el martillo</small></div>` }
-  function resultado() { const it = ui.res; return `<div class="fj-new q${it.q}" style="--rc:${RAR[it.q].c}"><div class="fj-burst"></div><div class="fj-h">${it.q >= 3 ? '¡OBRA MAESTRA!' : it.q >= 2 ? '¡Pieza épica!' : '¡Forjado!'}</div>${ficha(it, S.eq[it.s] && S.eq[it.s].u !== it.u ? S.eq[it.s] : null)}
-    <div class="fj-row">${S.eq[it.s] && S.eq[it.s].u === it.u ? '<span class="fj-ok">Ya lo llevas puesto</span>' : `<button class="fj-btn" data-a="equip">Equipar</button>`}<button class="fj-btn sec" data-a="otra">Seguir forjando</button></div></div>` }
-  function forjar(R) {
-    if (!puede(R)) return; const E = ETAPAS[R.t];
-    if (R.prev == null && S.inv.length >= BAG) return toast('Tu bolsa está llena.');
-    ui.busy = true; forja();
-    setTimeout(() => {
-      ui.busy = false; if (!puede(R)) return forja();
-      S.z -= R.z; for (const [k, n] of Object.entries(R.m)) S.mats[k] -= n;
-      const pr = R.prev != null ? previo(R.s, R.prev) : null, ml = maest();
-      const oc = HAZ.tira(R.s, R.t), q = oc ? 4 : rollQ(RAR_ODDS, ml * .01), it = nuevo(R.s, oc ? Math.max(R.t, HAZ.etapaDe(S.L)) : R.t, q, oc ? { x: oc } : null); if (pr) it.r = Math.floor(pr.it.r / 2);
-      if (pr) { if (pr.eq) S.eq[R.s] = it; else { S.inv.splice(S.inv.indexOf(pr.it), 1); S.inv.push(it) } } else S.inv.push(it);
-      if (oc && S.eq.arma !== it) { S.inv.splice(S.inv.indexOf(it), 1); if (S.eq.arma) S.inv.push(S.eq.arma); S.eq.arma = it }
-      if (q === 3) HAZ.datos().leg++;
-      S.fxp = (S.fxp || 0) + 1 + R.t; ui.res = it; ver++;
-      log('Forjaste ' + nombre(it) + ' · ' + RAR[q].n + (it.r ? ' (+' + it.r + ')' : ''), 'sys');
-      if (oc) return HAZ.revela(it);
-      if (G.me && G.me.P) heroFxEvent(q >= 2 ? 'roar' : 'heal', G.me.P, RAR[q].c);
-      if (q >= 3) { toast('¡Obra maestra! ' + nombre(it)); log('[Mundo] ' + S.name + ' forjó una obra maestra: ' + nombre(it) + '!', 'wd') }
-      if (R.t >= 5) log('[Mundo] ' + S.name + ' forjó equipo ' + E.n + '.', 'wd');
-      chispas(); sync(); forja();
-    }, 950);
+  const oddsForja = () => { const ml = maest(), o = RAR_ODDS.slice(); o[1] += ml * .02; o[2] += ml * .01; o[3] += ml * .004; o[0] = 1 - o[1] - o[2] - o[3]; return o };
+  // Las tres artes pasan en su salón (ui/salones.js). Aquí sólo está lo que hacen.
+  const forja = () => SALON.abrir('forja'), refina = u => SALON.abrir('refino', u), encanta = u => SALON.abrir('grimorio', u);
+  // forja una pieza y la devuelve; { oc: true } si despertó un arma oculta
+  function forjarPieza(R) {
+    if (!puede(R)) return null; const E = ETAPAS[R.t]; if (R.prev == null && S.inv.length >= BAG) { toast('Tu bolsa está llena.'); return null }
+    S.z -= R.z; for (const [k, n] of Object.entries(R.m)) S.mats[k] -= n;
+    const pr = R.prev != null ? previo(R.s, R.prev) : null, ml = maest();
+    const oc = HAZ.tira(R.s, R.t), q = oc ? 4 : rollQ(RAR_ODDS, ml * .01), it = nuevo(R.s, oc ? Math.max(R.t, HAZ.etapaDe(S.L)) : R.t, q, oc ? { x: oc } : null); if (pr) it.r = Math.floor(pr.it.r / 2);
+    if (pr) { if (pr.eq) S.eq[R.s] = it; else { S.inv.splice(S.inv.indexOf(pr.it), 1); S.inv.push(it) } } else S.inv.push(it);
+    if (oc && S.eq.arma !== it) { S.inv.splice(S.inv.indexOf(it), 1); if (S.eq.arma) S.inv.push(S.eq.arma); S.eq.arma = it }
+    if (q === 3) HAZ.datos().leg++;
+    S.fxp = (S.fxp || 0) + 1 + R.t; ver++;
+    log('Forjaste ' + nombre(it) + ' · ' + RAR[q].n + (it.r ? ' (+' + it.r + ')' : ''), 'sys');
+    if (!oc && q >= 3) log('[Mundo] ' + S.name + ' forjó una obra maestra: ' + nombre(it) + '!', 'wd');
+    if (R.t >= 5) log('[Mundo] ' + S.name + ' forjó equipo ' + E.n + '.', 'wd');
+    sync(); return { it, oc: !!oc };
   }
 
   // ---------------- refinado (Mara) ----------------
@@ -305,65 +274,16 @@ const FORJA = (() => {
     ver++; sync(); return { ok, ch: c.ch };
   }
   function resonancia() { let m = 99; for (const k of SLOT_K) m = Math.min(m, S.eq[k] ? S.eq[k].r : 0); let t = -1; RESON.forEach((x, i) => { if (m >= x.r) t = i }); return { min: m, t, tiers: RESON } }
-  function refina() {
-    closeDlg(); if (!ui.sel || !find(ui.sel)) ui.sel = (S.eq.arma && S.eq.arma.u) || (todos()[0] && todos()[0].it.u);
-    const x = find(ui.sel); let side = '<p class="fj-vacio">Elige una pieza.</p>';
-    if (x) { const it = x.it, c = refCosto(it), max = it.r >= MAXR, pz = c.p, nx = Object.assign({}, it, { r: Math.min(MAXR, it.r + 1) });
-      const ok = !max && S.z >= c.z && has('temple') >= pz;
-      side = ui.res ? `<div class="fj-new ${ui.res.ok ? 'q3' : 'fail'}" style="--rc:${ui.res.ok ? '#ffd34a' : '#8a8f9a'}"><div class="fj-burst"></div><div class="fj-h">${ui.res.ok ? '¡Refinado con éxito! +' + it.r : 'El refinado falló…'}</div><p class="fj-desc">${ui.res.ok ? (it.r >= 7 ? 'El metal ya brilla: eso sólo se gana en la forja.' : 'El temple aguantó el golpe.') : 'La pieza no se daña: sigue en +' + it.r + ' y ganó Fervor para el próximo intento.'}</p></div>` : '';
-      side += `${ficha(it)}<div class="fj-rq"><div class="fj-h">Refinar a +${nx.r}</div>
-        <div class="fj-big"><span>+${it.r}</span><i>➜</i><span style="color:${max ? '#9aa' : '#ffe27a'}">+${nx.r}</span><em>${max ? 'Máximo' : Math.round(c.ch * 100) + '% de éxito'}</em></div>
-        <div class="fj-st">${filas(nx, it)}</div>
-        ${req(S.z >= c.z, `<span class="fj-orb ic">${ico('moneda', '#ffd34a')}</span> ${c.z.toLocaleString('es')} zeny <small>tienes ${S.z.toLocaleString('es')}</small>`)}
-        ${req(has('temple') >= pz, `${orb('temple')} Piedra de Temple <small>${has('temple')}/${pz}</small>`)}
-        ${max ? '' : `<div class="fj-fervor"><span>Fervor</span><i><b style="width:${Math.round((it.pf || 0) / .6 * 100)}%"></b></i><em>+${Math.round((it.pf || 0) * 100)}%</em></div><p class="fj-desc">Nunca se rompe ni baja. Cada fallo suma Fervor al próximo intento.</p>`}
-      </div><button class="fj-btn big${ok ? '' : ' dis'}" data-a="ref">${ico('martillo', '#ffd34a')} Refinar</button>` }
-    abrir('Refinado · Mara la herrera', `<div class="fj fj-dos"><div><div class="fj-h">Tu equipo</div>${lista(ui.sel)}</div><div class="fj-side${ui.busy ? ' busy' : ''}">${ui.busy ? martillo() : side}</div></div>`,
-      ev => { const b = ev.target.closest('[data-a]'); if (!b || ui.busy) return; const a = b.dataset.a;
-        if (a === 'sel') { ui.sel = b.dataset.v; ui.res = null; refina() } else if (a === 'prot' && ev.type === 'change') { ui.prot = b.checked; refina() } else if (a === 'ref' && ev.type === 'click') refinar() });
-  }
-  function refinar() {
-    const x = find(ui.sel); if (!x) return; const it = x.it, c = refCosto(it);
-    if (it.r >= MAXR || S.z < c.z || has('temple') < c.p) return;
-    ui.busy = true; ui.res = null; refina();
-    setTimeout(() => { ui.busy = false; const r = refinarPieza(it); if (!r) return refina();
-      if (G.me.P) heroFxEvent(r.ok ? 'roar' : 'curse', G.me.P, r.ok ? '#ffd34a' : '#555'); if (r.ok) chispas();
-      ui.res = { ok: r.ok }; refina() }, 900);
-  }
-
   // ---------------- encantamientos (Selene de los Grimorios) ----------------
   const encCosto = it => ({ p: 1 + (it.t >> 1), z: 120 * (it.t + 1) });
-  function encanta() {
-    closeDlg(); if (!ui.sel || !find(ui.sel)) ui.sel = (S.eq.arma && S.eq.arma.u) || (todos()[0] && todos()[0].it.u);
-    const x = find(ui.sel); let side = '<p class="fj-vacio">Elige una pieza.</p>';
-    if (x) { const it = x.it, c = encCosto(it), ok = has('polvo') >= c.p && S.z >= c.z;
-      const P = ui.res && ui.res.old && ui.res.u === it.u ? ui.res : null, ln = e => e ? `<b style="color:${GRADO[e[2]].c}">${NOMK(e[0])} ${fmtK(e[0], e[1])}</b><small>${GRADO[e[2]].n}</small>` : '<small>Vacía</small>';
-      side = `${P ? `<div class="hx-elige"><div class="hx-h">¿Qué línea te quedas? <small>ranura ${P.i + 1}</small></div><div class="hx-vs"><div class="old">${ln(P.old)}<button class="fj-btn sec" data-a="encold">Conservar anterior</button></div><i>⇄</i><div class="new" style="--gc:${GRADO[P.nuevo[2]].c}">${ln(P.nuevo)}<button class="fj-btn" data-a="encnew">Quedarme la nueva</button></div></div></div>` : ''}${ficha(it)}<div class="fj-rq"><div class="fj-h">Hojas del grimorio · ${ranuras(it)} ranura${ranuras(it) > 1 ? 's' : ''}</div>
-        <p class="fj-desc">Cada página del grimorio despierta un atributo oculto en la pieza. Al reescribir eliges si te quedas la línea nueva o la anterior. Las etapas altas tienen más ranuras.</p>
-        ${Array.from({ length: ranuras(it) }, (_, i) => { const e = it.e[i], nw = ui.res && ui.res.i === i;
-          return `<div class="fj-slot${nw ? ' nuevo' : ''}" style="--gc:${e ? GRADO[e[2]].c : 'rgba(255,255,255,.3)'}"><i>${i + 1}</i><span>${e ? `<b>${NOMK(e[0])} ${fmtK(e[0], e[1])}</b><small>${GRADO[e[2]].n}</small>` : '<small>Ranura vacía</small>'}</span><button class="fj-btn${ok && !P ? '' : ' dis'}" data-a="enc" data-v="${i}">${e ? 'Reescribir' : 'Encantar'}</button></div>` }).join('')}
-        ${req(has('polvo') >= c.p, `${orb('polvo')} Polvo Arcano <small>${has('polvo')}/${c.p}</small>`)}
-        ${req(S.z >= c.z, `<span class="fj-orb ic">${ico('moneda', '#ffd34a')}</span> ${c.z.toLocaleString('es')} zeny`)}
-        <div class="fj-odds">${[.6, .28, .1, .02].map((o, i) => `<i style="flex:${o};--rc:${GRADO[i].c}"><span>${GRADO[i].n} ${Math.round(o * 100)}%</span></i>`).join('')}</div></div>` }
-    abrir('Grimorios · Selene la encantadora', `<div class="fj fj-dos"><div><div class="fj-h">Tu equipo</div>${lista(ui.sel)}</div><div class="fj-side${ui.busy ? ' busy' : ''}">${ui.busy ? `<div class="fj-anim mag"><div class="fj-yun">${ico('pergamino', '#d59bff')}<i class="mz"></i><i class="ch c1"></i><i class="ch c2"></i><i class="ch c3"></i></div><b>Escribiendo el grimorio…</b><small>Las letras se encienden una a una</small></div>` : side}</div></div>`,
-      ev => { const b = ev.target.closest('[data-a]'); if (!b || ui.busy || ev.type !== 'click') return; const a = b.dataset.a;
-        if (a === 'sel') { if (ui.res && ui.res.old) return; ui.sel = b.dataset.v; ui.res = null; encanta() } else if (a === 'enc') encantar(+b.dataset.v)
-        else if (a === 'encnew') { ui.res = { i: ui.res.i }; encanta() } else if (a === 'encold') { const y = find(ui.res.u); if (y) revertirEnc(y.it, ui.res.i, ui.res.old); ui.res = null; encanta() } });
-  }
   // encantar una ranura sin interfaz: devuelve el anterior para poder conservarlo (como en los MMO modernos)
   function encantarPieza(it, i) {
     const c = encCosto(it); if (has('polvo') < c.p || S.z < c.z) return null; S.mats.polvo -= c.p; S.z -= c.z;
     const g = rollQ([.6, .28, .1, .02], 0), [k, v] = afijo(it.t, g), old = it.e[i] || null; it.e[i] = [k, v, g];
-    log('Encantamiento ' + GRADO[g].n + ': ' + NOMK(k) + ' ' + fmtK(k, v) + ' en ' + nombre(it), g >= 2 ? 'sys' : 'loot'); if (g >= 3) log('[Mundo] ' + S.name + ' despertó un encantamiento Divino!', 'wd');
+    if (g >= 3) S.divino = 1; log('Encantamiento ' + GRADO[g].n + ': ' + NOMK(k) + ' ' + fmtK(k, v) + ' en ' + nombre(it), g >= 2 ? 'sys' : 'loot'); if (g >= 3) log('[Mundo] ' + S.name + ' despertó un encantamiento Divino!', 'wd');
     ver++; sync(); return { i, old, nuevo: it.e[i] };
   }
   function revertirEnc(it, i, old) { it.e[i] = old; ver++; sync() }
-  function encantar(i) {
-    const x = find(ui.sel); if (!x || ui.res && ui.res.old) return; const it = x.it, c = encCosto(it); if (has('polvo') < c.p || S.z < c.z) return;
-    ui.busy = true; ui.res = null; encanta();
-    setTimeout(() => { ui.busy = false; const r = encantarPieza(it, i); if (r) { ui.res = { i, u: it.u, old: r.old, nuevo: r.nuevo }; if (G.me.P) heroFxEvent('heal', G.me.P, GRADO[r.nuevo[2]].c) } encanta() }, 850);
-  }
-
   // ---------------- tienda (Mercader Pim) ----------------
   const CONS = [['pot', 'Poción Roja', 'cura 35% de tu vida', 40, 'pocion', () => S.pots++], ['pot10', '10 Pociones Rojas', 'paquete con descuento', 380, 'pocion', () => S.pots += 10],
     ['plr', 'Pluma de Regreso', 'vuelve a tu punto de retorno', 80, 'alas', () => S.plR++], ['ple', 'Pluma Errante', 'salto al azar dentro del mapa', 30, 'alas', () => S.plE++],
@@ -505,5 +425,5 @@ const FORJA = (() => {
   };
 
   return { ETAPAS, SLOT_K, SLOT_N, ROM, RAR_M, GRADO, MAXR, BAG, RESON, nuevo, tipoArm, nombre, total, base, bonos, init, sync, forja, refina, encanta, tienda, bolsa, equipar, quitar, receta, ui,
-    card, ficha, filas, icono, ico, find, todos, refCosto, refinarPieza, encCosto, encantarPieza, revertirEnc, ranuras, precio, brilla, resonancia, poderPieza, poderHeroe, NOMK, fmtK, orb, matN, has, toca() { ver++; sync(false) }, get ver() { return ver } };
+    card, ficha, filas, icono, ico, find, todos, refCosto, refinarPieza, encCosto, encantarPieza, revertirEnc, ranuras, precio, brilla, resonancia, puede, previo, maest, oddsForja, forjarPieza, poderPieza, poderHeroe, NOMK, fmtK, orb, matN, has, toca() { ver++; sync(false) }, get ver() { return ver } };
 })();

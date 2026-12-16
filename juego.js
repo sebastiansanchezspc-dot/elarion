@@ -948,7 +948,7 @@ function loop(now) {
   cam.position.set(me.x + Math.sin(G.yaw) * Math.cos(pitch) * D, tgY + Math.sin(pitch) * D, me.z + Math.cos(G.yaw) * Math.cos(pitch) * D); cam.lookAt(me.x, tgY + 1.6, me.z) }
   avisosTick(dt); AMB_U.uT.value += dt; AMB_U.uP.value.set(me.x, me.o.position.y, me.z); cieloM && (cieloM.position.copy(cam.position), cieloM.rotation.y += dt * .0025); sun.position.set(me.x + 38, me.o.position.y + 31, me.z + 22); /* sol más bajo (≈35°): sombras largas */ PASTO_U.uP.value.set(me.x, me.o.position.y, me.z); sun.target.position.set(me.x, me.o.position.y, me.z);
   ringTick(dt); eventTick(dt);
-  if (typeof HEROE !== 'undefined' && HEROE.abierto) HEROE.render(rdt, t); else { POST.render(); updTags() } updHud();
+  if (typeof SALON !== 'undefined' && SALON.abierto) SALON.render(rdt, t); else if (typeof HEROE !== 'undefined' && HEROE.abierto) HEROE.render(rdt, t); else { POST.render(); updTags() } updHud();
   if (G.portWait != null && --G.portWait <= 0) { G.portWait = null; const p = retratoMio(); if (p) $i('pimg').src = p; else G.portWait = 40 }
   G.mmT -= dt; if (G.mmT <= 0) { G.mmT = .15; drawMini(); occlude(); cullDeco() } autoCalidad(rdt);
   G.saveT -= dt; if (G.saveT <= 0) { G.saveT = 10; save() }

@@ -191,7 +191,7 @@
       [[25, 22, 3.2], [38, 33, 4], [36, 19, 2], [27, 35, 2.2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#000" opacity=".22"/><path d="M${x - r * .7} ${y + r * .7}A${r} ${r} 0 0 0 ${x + r * .7} ${y + r * .7}" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width=".5"/>`).join(''),
     web: H => H.ln('M32 32L4 10M32 32L60 10M32 32L4 54M32 32L60 54M32 32V2M32 32V62', '#fff', .7, .4),
     claw: (H, p, m) => P.claw(H, m),
-    numeral: (H, p, t) => `<text x="32" y="56.5" text-anchor="middle" font-family="Philosopher,sans-serif" font-weight="700" font-size="10.5" letter-spacing=".6" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="1.6" paint-order="stroke">${t}</text>`,
+    numeral: (H, p, t) => `<text x="32" y="56.5" text-anchor="middle" font-family="Asap,sans-serif" font-weight="700" font-size="10.5" letter-spacing=".6" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="1.6" paint-order="stroke">${t}</text>`,
   };
 
   const parse = (H, recipe) => {

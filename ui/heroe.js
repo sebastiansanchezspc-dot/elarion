@@ -1,4 +1,4 @@
-// ui/heroe.js — pantalla del Héroe (como en los MMO modernos): el personaje en 3D sobre un pedestal holográfico en el centro,
+// ui/heroe.js — pantalla del Héroe (como en los MMO modernos): el personaje en 3D sobre un pedestal en el centro,
 // 8 ranuras de equipo + 8 ranuras de apariencia (costume) a los lados, y a la derecha atributos, bolsa, refinado y encantamientos.
 // Reglas: lo comprado es sólo apariencia (sin brillo ni poder); lo que brilla (rareza, refinado, auras) se gana jugando.
 const HEROE = (() => {
@@ -45,7 +45,7 @@ const HEROE = (() => {
   function ficha(it, cmp) {
     const E = F.ETAPAS[it.t], R0 = RAR[it.q];
     return `<div class="hx-fi" style="--rc:${R0.c};--tc:${E.c}">
-      <div class="hx-fhd">${hexIc(it, 'big')}<div><b class="hx-fn">${esc2(F.nombre(it))}${it.r ? ` <em class="${rfc(it.r)}">+${it.r}</em>` : ''}</b>
+      <div class="hx-fhd">${hexIc(it, 'gde')}<div><b class="hx-fn">${esc2(F.nombre(it))}${it.r ? ` <em class="${rfc(it.r)}">+${it.r}</em>` : ''}</b>
         <div class="hx-tags"><span class="r">${R0.n}</span><span>${F.SLOT_N[it.s]}</span><span class="t">${F.ROM[it.t]} · ${E.n}</span>${it.x ? '' : `<span>${GAMA_N[GAMA(it.t)]}</span>`}${it.shop ? '<span>Tienda</span>' : ''}</div>${pista(it.r)}</div></div>
       ${it.x ? `<div class="hx-poder" style="--c:${OCULTAS[it.x].c}"><b>${OCULTAS[it.x].ef}</b><p>${OCULTAS[it.x].d}</p><small>Crece contigo y cambia de forma con tu clase.</small></div>` : ''}<div class="hx-h">Atributos</div><div class="hx-fst">${F.filas(it, cmp)}</div>
       ${it.a.length ? `<div class="hx-h">Bonos de rareza</div><div class="hx-af">${it.a.map(([k, v]) => `<span>${F.NOMK(k)} <b>${F.fmtK(k, v)}</b></span>`).join('')}</div>` : ''}
@@ -72,7 +72,7 @@ const HEROE = (() => {
     const fil = [['Ataque', nf(m.atk), 'espada'], ['Defensa', nf(m.def), 'escudo'], ['Vida', nf(m.hp), 'cruz'], ['Maná', nf(m.sp), 'estrella'],
       ['Crítico', (m.crit * 100).toFixed(1) + '%', 'estallido'], ['Ataques/s', (1 / m.aspd).toFixed(2), 'rayo'], ['Velocidad', '+' + Math.round((m.spd / SPEED - 1) * 100) + '%', 'bota']];
     const at = ['FUE', 'AGI', 'INT', 'VIT', 'DES'].filter(k => b[k] > 0);
-    let h = `<div class="hx-h">Combate</div><div class="hx-stats">${fil.map(([k, v, ic], i) => `<div class="${i < 3 ? 'big' : ''}"><span class="hx-si">${F.ico(ic, i < 3 ? '#ffd77a' : '#9fdcff')}</span><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
+    let h = `<div class="hx-h">Combate</div><div class="hx-stats">${fil.map(([k, v, ic], i) => `<div class="${i < 3 ? 'pri' : ''}"><span class="hx-si">${F.ico(ic, i < 3 ? '#ffd77a' : '#9fdcff')}</span><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
     if (at.length) h += `<div class="hx-h">Atributos del equipo</div><div class="hx-chips">${at.map(k => `<span>${k}<b>+${Math.round(b[k])}</b></span>`).join('')}</div>`;
     const sig = rs.tiers.find(x => x.r > rs.min) || null;
     h += `<div class="hx-h">Resonancia de refinado <small>todo el equipo a +N</small></div><div class="hx-res">${rs.tiers.map((x, i) => `<div class="${i <= rs.t ? 'ok' : sig === x ? 'sig' : ''}"><i>+${x.r}</i><span>ATQ +${Math.round(x.atk * 100)}% · DEF +${Math.round(x.def * 100)}% · Vida +${Math.round(x.hp * 100)}%</span></div>`).join('')}</div>`;
@@ -99,43 +99,13 @@ const HEROE = (() => {
     }
     return h;
   }
-  function req(ok, html, n) { return `<div class="hx-req${ok ? ' ok' : ''}"><i>${ok ? '✔' : '✖'}</i><span>${html}</span><small>${n}</small></div>` }
-  function pRefinar(it) {
-    const c = F.refCosto(it), max = it.r >= F.MAXR, ok = !max && S.z >= c.z && F.has('temple') >= c.p, nx = Object.assign({}, it, { r: Math.min(F.MAXR, it.r + 1) });
-    const R0 = st.res && st.res.u === it.u ? st.res : null;
-    let h = `<div class="hx-op ref${R0 ? (R0.ok ? ' exito' : ' fallo') : ''}"><div class="hx-h">Refinado <small>Piedra de Temple + zeny</small></div>`;
-    if (R0) h += `<div class="hx-flash">${R0.ok ? `Éxito · <b>+${it.r}</b>` : `Falló · +${Math.round(R0.base * 50)}% de Fervor`}</div>`;
-    h += `<div class="hx-refrow"><div class="hx-gauge${st.busy ? ' gira' : ''}" style="--b:${Math.round(c.base * 100)}%;--f:${Math.round(c.ch * 100)}%"><div><b>${max ? 'MAX' : Math.round(c.ch * 100) + '%'}</b><small>${max ? 'refinado' : 'éxito'}</small></div></div>
-      <div class="hx-refto"><div class="hx-ft"><span>+${it.r}</span><i>➜</i><span class="nx${rfc(nx.r)}">+${nx.r}</span></div>
-      ${max ? '' : `<div class="hx-fervor"><span>Fervor</span><i><b style="width:${Math.round((it.pf || 0) / .6 * 100)}%"></b></i><em>+${Math.round((it.pf || 0) * 100)}%</em></div>`}</div></div>`;
-    if (!max) h += `<div class="hx-fst">${F.filas(nx, it)}</div>
-      ${req(S.z >= c.z, `${F.ico('moneda', '#ffd34a')} ${nf(c.z)} zeny`, nf(S.z))}${req(F.has('temple') >= c.p, `${F.orb('temple')} Piedra de Temple`, F.has('temple') + '/' + c.p)}
-      <p class="hx-p">Nunca se rompe ni baja de nivel. Cada fallo suma Fervor al próximo intento. Desde +7 la pieza brilla.</p>
-      <button class="hx-btn big${ok && !st.busy ? '' : ' dis'}" data-a="refinar">${F.ico('martillo', '#2a1a04')} Refinar a +${nx.r}</button>`;
-    return h + '</div>';
-  }
-  function pEncantar(it) {
-    const c = F.encCosto(it), ok = F.has('polvo') >= c.p && S.z >= c.z, P = st.enc && st.enc.u === it.u ? st.enc : null;
-    const linea = e => e ? `<b style="color:${F.GRADO[e[2]].c}">${F.NOMK(e[0])} ${F.fmtK(e[0], e[1])}</b><small>${F.GRADO[e[2]].n}</small>` : '<small>Vacía</small>';
-    let h = `<div class="hx-op enc"><div class="hx-h">Grimorio <small>Polvo Arcano + zeny</small></div>`;
-    if (P) h += `<div class="hx-elige"><div class="hx-h">¿Qué línea te quedas? <small>ranura ${P.i + 1}</small></div>
-      <div class="hx-vs"><div class="old"><em>Anterior</em>${linea(P.old)}<button class="hx-btn sec" data-a="encold">Conservar</button></div><i>⇄</i>
-      <div class="new" style="--gc:${F.GRADO[P.nuevo[2]].c}"><em>Nueva</em>${linea(P.nuevo)}<button class="hx-btn" data-a="encnew">Quedármela</button></div></div></div>`;
-    h += Array.from({ length: F.ranuras(it) }, (_, i) => { const e = it.e[i];
-      return `<div class="hx-enc" style="--gc:${e ? F.GRADO[e[2]].c : 'rgba(255,255,255,.3)'}"><i>${i + 1}</i><span>${linea(e)}</span><button class="hx-btn sec${ok && !P && !st.busy ? '' : ' dis'}" data-a="enc" data-v="${i}">${e ? 'Reescribir' : 'Encantar'}</button></div>` }).join('');
-    h += `${req(F.has('polvo') >= c.p, `${F.orb('polvo')} Polvo Arcano`, F.has('polvo') + '/' + c.p)}${req(S.z >= c.z, `${F.ico('moneda', '#ffd34a')} ${nf(c.z)} zeny`, nf(S.z))}
-      <div class="hx-odds">${[.6, .28, .1, .02].map((o, i) => `<i style="flex:${o};--rc:${F.GRADO[i].c}"><span>${F.GRADO[i].n} ${Math.round(o * 100)}%</span></i>`).join('')}</div>
-      <p class="hx-p">Al reescribir eliges: quedarte la línea nueva o conservar la anterior.</p>`;
-    return h + '</div>';
-  }
   function pDetalle(x) {
     const it = x.it, cmp = x.eq ? null : S.eq[it.s], pw = F.poderPieza(it), d = cmp ? pw - F.poderPieza(cmp) : pw;
     let h = `<div class="hx-tools"><button class="hx-back" data-a="back">‹ Volver</button><span class="hx-pp"><small>Poder</small> ${nf(pw)}${x.eq ? '' : ` <em class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '▲' : '▼'}${nf(Math.abs(d))}</em>`}</span></div>`;
     h += ficha(it, cmp);
     h += `<div class="hx-acts">${x.eq ? `<button class="hx-btn sec" data-a="quitar" data-v="${it.s}">Quitar</button>` : `<button class="hx-btn" data-a="equip" data-v="${it.u}">Equipar</button>`}
-      <button class="hx-btn sec${st.op === 'ref' ? ' act' : ''}" data-a="op" data-v="ref">${F.ico('martillo', '#ffd34a')} Refinar</button>
-      <button class="hx-btn sec${st.op === 'enc' ? ' act' : ''}" data-a="op" data-v="enc">${F.ico('pergamino', '#d59bff')} Encantar</button></div>`;
-    if (st.op === 'ref') h += pRefinar(it); else if (st.op === 'enc') h += pEncantar(it);
+      <button class="hx-btn sec" data-a="salon" data-v="refino">${F.ico('martillo', '#ffd34a')} Refinar</button>
+      <button class="hx-btn sec" data-a="salon" data-v="grimorio">${F.ico('pergamino', '#d59bff')} Encantar</button></div>`;
     return h;
   }
   function pApariencia() {
@@ -154,11 +124,18 @@ const HEROE = (() => {
       const o = origen(c, it), mio = tuyo(c, sk);
       h += `<div class="hx-apd"><b>${esc2(it.n)}</b><span class="hx-src s-${o}">${SRC[o]}</span><p>${esc2(it.d || '')}</p>`;
       const av = c === 'aura' && !mio && typeof HAZ !== 'undefined' && HAZ.avance(sk); if (av) h += `<div class="hx-av">${av.map(([n, a, b]) => `<div class="${a >= b ? 'ok' : ''}"><span>${n}</span><b>${a}/${b}</b><i style="--p:${a / b * 100}%"></i></div>`).join('')}</div>`;
-      if (pv) h += mio ? `<button class="hx-btn big" data-a="aput">Ponérmelo</button>` : o === 'tienda'
-        ? `<button class="hx-btn big${S.cris >= 300 ? '' : ' dis'}" data-a="abuy">Comprar por 300 ✦ <small>(tienes ${S.cris})</small></button>` : `<p class="hx-lock">${o === 'pronto' ? 'Todavía no se puede ganar: llegará con una próxima actualización.' : o === 'forja' ? '🔒 Fórjala con Torvald o consíguela de los monstruos.' : '🔒 Se gana jugando.'} Te la estás probando.</p>`;
+      if (pv) h += mio ? `<button class="hx-btn xl" data-a="aput">Ponérmelo</button>` : o === 'tienda'
+        ? `<button class="hx-btn xl${S.cris >= 300 ? '' : ' dis'}" data-a="abuy">Comprar por 300 ✦ <small>(tienes ${S.cris})</small></button>` : `<p class="hx-lock">${o === 'pronto' ? 'Todavía no se puede ganar: llegará con una próxima actualización.' : o === 'forja' ? '🔒 Fórjala con Torvald o consíguela de los monstruos.' : '🔒 Se gana jugando.'} Te la estás probando.</p>`;
       h += '</div>';
     }
     return h;
+  }
+
+  // ---------------- fondos que se ganan ----------------
+  function pFondos() {
+    const v = st.fpv || FONDOS.actual(), V = FONDOS.lista[v], mio = FONDOS.gano(v), av = FONDOS.avance(v), K = Object.keys(FONDOS.lista), n = K.filter(FONDOS.gano).length;
+    return `<div class="hx-fondos"><div class="hx-fcab"><div><b>${esc2(V.n)}</b><span>${esc2(V.d)}</span></div>${mio ? `<small>${n} de ${K.length} ganados</small>` : av.map(([t, a, b]) => `<div class="hx-fmeta" style="--p:${a / b * 100}%"><span>${esc2(t)}</span><b>${nf(a)}/${nf(b)}</b><i></i></div>`).join('')}<button class="hx-x" data-a="fondos" aria-label="Cerrar fondos"><i>×</i></button></div>
+      <div class="hx-ftira">${K.map(k => { const F0 = FONDOS.lista[k], g = FONDOS.gano(k); return `<button class="${k === v ? 'on' : ''}${g ? '' : ' lk'}${F0.epico ? ' ep' : ''}" data-a="fondo" data-v="${k}" style="background-image:url(${FONDOS.mini(k)})"><span>${esc2(F0.n)}</span>${(S.fnv || {})[k] ? '<em>Nuevo</em>' : ''}</button>` }).join('')}</div></div>`;
   }
 
   // ---------------- pintar ----------------
@@ -181,13 +158,14 @@ const HEROE = (() => {
           <div class="hx-id"><span class="hx-lv"><small>Nv</small><b>${S.L}</b></span><div><b>${esc2(S.name)}</b><small>${esc2(cls)}</small></div></div>
           <div class="hx-pow"><small>Poder de combate</small><b id="hxPow">${nf(st.pw == null ? pw : st.pw)}</b><i id="hxDelta"></i></div>
           ${st.prev ? '<div class="hx-prueba">Probándote · no está puesto</div>' : ''}
+          <button class="hx-fbt" data-a="fondos" aria-expanded="${!!st.fon}"><i style="background-image:url(${FONDOS.mini(FONDOS.actual())})"></i><span>Fondo</span>${Object.keys(S.fnv || {}).length ? '<em>Nuevo</em>' : ''}</button>${st.fon ? pFondos() : ''}
           <div class="hx-hint"><i></i>Arrastra para girar<i></i></div>
         </div>
         <div class="hx-col der">${(eq ? GR : AR).map((s, i) => (eq ? slotEq(s, 1) : slotAp(s, 1)).replace('class="hx-slot', `style="--i:${i}" class="hx-slot`)).join('')}</div>
         <aside class="hx-side">${eq ? `<div class="hx-tabs"><button class="${st.tab === 'attr' ? 'on' : ''}" data-a="tab" data-v="attr">Atributos</button><button class="${st.tab === 'bag' ? 'on' : ''}" data-a="tab" data-v="bag">Bolsa <small>${S.inv.length}</small></button></div>` : `<div class="hx-tabs"><button class="on">Ropero</button></div>`}
           <div class="hx-body">${side}</div></aside>
       </div>`;
-    if (sk === st.sk) { const nb = H.querySelector('.hx-body'); if (nb) nb.scrollTop = sy } st.sk = sk;
+    const tf = H.querySelector('.hx-ftira'); if (tf) { if (st.fsx == null) { const on = tf.querySelector('.on'); st.fsx = on ? Math.max(0, on.offsetLeft - 60) : 0 } tf.scrollLeft = st.fsx; tf.onscroll = () => st.fsx = tf.scrollLeft } if (sk === st.sk) { const nb = H.querySelector('.hx-body'); if (nb) nb.scrollTop = sy } st.sk = sk;
     poder(pw); requestAnimationFrame(lineas);
   }
   // líneas de luz: de cada ranura al punto del cuerpo que equipa
@@ -231,14 +209,12 @@ const HEROE = (() => {
     else if (a === 'ord') S.inv.sort((x, y) => y.t - x.t || y.q - x.q || F.SLOT_K.indexOf(x.s) - F.SLOT_K.indexOf(y.s) || y.r - x.r);
     else if (a === 'equip') { const it = S.inv.find(i => i.u === v); F.equipar(v); if (it) { st.sel = it.u; pose(it.s); escanear(RAR[it.q].c); fx = ['<small>Equipado</small><b>' + esc2(corto(it)) + '</b>', 'eq', RAR[it.q].c] } }
     else if (a === 'quitar') { F.quitar(v); st.sel = null }
-    else if (a === 'op') { st.op = st.op === v ? null : v; st.res = null }
-    else if (a === 'refinar') return refinar();
-    else if (a === 'enc') return encantar(+v);
-    else if (a === 'encnew') { st.enc = null; destello() }
-    else if (a === 'encold') { const P = st.enc; if (P) { const x = F.find(P.u); if (x) F.revertirEnc(x.it, P.i, P.old) } st.enc = null }
+    else if (a === 'salon') return SALON.abrir(v, st.sel);
     else if (a === 'pot') drink();
     else if (a === 'plr' && S.plR) { S.plR--; const p = MAPAS[S.save].spawn; cerrar(); travel(S.save, p[0], p[1]); return }
     else if (a === 'ple' && S.plE) { S.plE--; const p = freeSpot(5); G.me.x = p.x; G.me.z = p.z; G.me.dest = null; G.tgt = null; cerrar(); heroFxEvent('blink', G.me.P, '#bfe4ff'); return }
+    else if (a === 'fondos') { st.fon = !st.fon; st.fpv = null; st.fsx = null; if (!st.fon) { S.fnv = {}; FONDOS.monta(E3) } }
+    else if (a === 'fondo') { if (S.fnv) delete S.fnv[v]; if (FONDOS.gano(v)) FONDOS.elige(v); st.fpv = v; FONDOS.monta(E3, v); destello('#ffffff') }
     else if (a === 'cat') { st.cat = v; st.prev = null; modelo() }
     else if (a === 'ap') {
       const c = st.cat;
@@ -252,220 +228,37 @@ const HEROE = (() => {
     updHud(true); save(); pintar();
     if (fx) { const c = fx[2]; fxTexto(fx[0], fx[1]); const d = H.querySelector('.hx-fx:last-child'); if (d) d.style.setProperty('--fc', c) }
   }
-  function refinar() {
-    const x = F.find(st.sel); if (!x || st.busy) return; const it = x.it, c = F.refCosto(it);
-    if (it.r >= F.MAXR || S.z < c.z || F.has('temple') < c.p) return;
-    st.busy = true; st.res = null; pintar(); golpe(); carga();
-    setTimeout(() => { st.busy = false; const r = F.refinarPieza(it); if (r) { st.res = { u: it.u, ok: r.ok, base: c.base }; if (r.ok) { destello(it.r >= 7 ? '#ffd34a' : null); pose(it.s); escanear(it.r >= 7 ? '#ffd34a' : null) } else fallo() }
-      updHud(true); if (!st.on) return; pintar();
-      if (r) fxTexto(r.ok ? `<small>Refinado con éxito</small><b>+${it.r}</b>` : `<small>Falló · la pieza no se daña</small><b>+${Math.round(c.base * 50)}% Fervor</b>`, r.ok ? 'ok' + rfc(it.r) : 'mal') }, 950);
-  }
-  function encantar(i) {
-    const x = F.find(st.sel); if (!x || st.busy || st.enc) return; const it = x.it;
-    st.busy = true; pintar(); carga('#d59bff');
-    setTimeout(() => { st.busy = false; const r = F.encantarPieza(it, i); if (r) { if (r.old) st.enc = { u: it.u, i, old: r.old, nuevo: r.nuevo }; const g = F.GRADO[r.nuevo[2]]; destello(g.c); escanear(g.c) }
-      updHud(true); if (!st.on) return; pintar();
-      if (r) { const g = F.GRADO[r.nuevo[2]]; fxTexto(`<small>Encantamiento ${g.n}</small><b>${F.NOMK(r.nuevo[0])} ${F.fmtK(r.nuevo[0], r.nuevo[1])}</b>`, 'enc g' + r.nuevo[2]); const d = H.querySelector('.hx-fx:last-child'); if (d) d.style.setProperty('--fc', g.c) } }, 750);
-  }
   function entrada() { if (!H) return; H.classList.remove('entra'); void H.offsetWidth; H.classList.add('entra'); clearTimeout(entrada.t); entrada.t = setTimeout(() => { H.classList.remove('entra'); lineas() }, 1300) }
 
   // ---------------- estudio 3D: pedestal holográfico, anillos, rejilla y luces ----------------
   let E3 = null, M = null, mKey = '', mTok = 0, yaw = .5, vYaw = 0, idle = 9, drag = null, zf = 1, t3 = 0;
   function tex(w, h, f, lin) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); if (!lin) t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t }
-  // incrustación de oro en el suelo de piedra: rosa de los vientos con volutas (blanco, se tiñe con el color del material)
-  function suelo3() {
-    return tex(1024, 1024, (g) => {
-      g.translate(512, 512); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineCap = 'round';
-      const ring = (r, w) => { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, 6.2832); g.stroke() };
-      ring(492, 5); ring(478, 1.5); ring(330, 3); ring(318, 1);
-      for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832; g.save(); g.rotate(a);  // volutas entre los anillos
-        g.lineWidth = 2.2; g.beginPath(); g.moveTo(0, -338); g.bezierCurveTo(28, -370, 60, -380, 70, -420); g.bezierCurveTo(74, -446, 50, -456, 40, -440); g.stroke();
-        g.beginPath(); g.moveTo(0, -338); g.bezierCurveTo(-28, -370, -60, -380, -70, -420); g.bezierCurveTo(-74, -446, -50, -456, -40, -440); g.stroke();
-        g.beginPath(); g.moveTo(0, -470); g.lineTo(9, -456); g.lineTo(0, -442); g.lineTo(-9, -456); g.closePath(); g.fill(); g.restore() }
-      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832, L = i % 2 ? 230 : 300; g.save(); g.rotate(a);  // puntas de la rosa
-        g.beginPath(); g.moveTo(0, -L); g.lineTo(18, -150); g.lineTo(0, -120); g.lineTo(-18, -150); g.closePath(); g.lineWidth = 2; g.stroke(); g.globalAlpha = .35; g.fill(); g.globalAlpha = 1; g.restore() }
-    });
-  }
-  // rosetón de catedral detrás del héroe: pétalos y tracería (sin marcas de interfaz)
-  function roseton() {
-    return tex(1024, 1024, (g) => {
-      g.translate(512, 512); g.strokeStyle = '#fff'; g.lineWidth = 3;
-      const ring = (r, w) => { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, 6.2832); g.stroke() };
-      ring(496, 6); ring(470, 2); ring(200, 3); ring(110, 2);
-      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; g.save(); g.rotate(a);
-        g.lineWidth = 3; g.beginPath(); g.moveTo(0, -205); g.bezierCurveTo(90, -260, 90, -420, 0, -465); g.bezierCurveTo(-90, -420, -90, -260, 0, -205); g.stroke();
-        g.lineWidth = 1.5; g.beginPath(); g.arc(0, -330, 42, 0, 6.2832); g.stroke();
-        g.beginPath(); g.moveTo(0, -110); g.lineTo(0, -200); g.stroke(); g.restore() }
-      const gr = g.createRadialGradient(0, 0, 0, 0, 0, 500); gr.addColorStop(0, 'rgba(255,255,255,.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 470, 0, 6.2832); g.fill();
-    });
-  }
-  // losas de piedra del suelo del salón, con borde que se pierde en la penumbra
-  function losas() {
-    return tex(1024, 1024, (g, w) => {
-      g.fillStyle = '#4a443e'; g.fillRect(0, 0, w, w); let s = 7; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
-      g.translate(512, 512);
-      for (let k = 0; k < 7; k++) { const r0 = 60 + k * 66, n = 6 + k * 5;
-        for (let i = 0; i < n; i++) { const a0 = i / n * 6.2832 + k * .3, a1 = a0 + 6.2832 / n; const v = 58 + rn() * 22 | 0;
-          g.fillStyle = `rgb(${v + 6},${v + 2},${v - 4})`; g.beginPath(); g.arc(0, 0, r0 + 64, a0 + .006, a1 - .006); g.arc(0, 0, r0 + 2, a1 - .006, a0 + .006, true); g.closePath(); g.fill() } }
-      g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-in';
-      const r = g.createRadialGradient(512, 512, 0, 512, 512, 512); r.addColorStop(0, '#fff'); r.addColorStop(.62, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w);
-    });
-  }
-  function hudTex(seed) {
-    return tex(1024, 1024, (g) => {
-      let s = seed || 3; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
-      g.translate(512, 512); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 6;
-      const ring = (r, w, a0 = 0, a1 = 6.2832) => { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, a0, a1); g.stroke() };
-      ring(500, 3); ring(486, 1.2);
-      for (let i = 0; i < 180; i++) { const a = i / 180 * 6.2832, L = i % 15 ? (i % 5 ? 8 : 16) : 28; g.lineWidth = i % 15 ? 1.6 : 3.5; g.beginPath(); g.moveTo(Math.cos(a) * 476, Math.sin(a) * 476); g.lineTo(Math.cos(a) * (476 - L), Math.sin(a) * (476 - L)); g.stroke() }
-      for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .2; ring(420, 10, a, a + .9 + rn() * .4) }
-      for (let i = 0; i < 36; i++) { const a = i / 36 * 6.2832; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 380, a, a + .11); g.stroke() }
-      ring(340, 1.5); ring(250, 4, .3, 2.4); ring(250, 4, 3.4, 5.6); ring(236, 1);
-      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832; g.save(); g.rotate(a); g.fillRect(-3, -330, 6, 26); g.restore() }
-      g.setLineDash([6, 10]); ring(160, 2); g.setLineDash([]);
-    });
-  }
-  // ÉPICO (2026-12-08): el usuario encontró feo el cielo claro y pidió algo épico, como Overgeared.
-  // Atardecer dramático pintado: cielo de noche que arde en oro sobre el horizonte, rayos de luz que nacen detrás del héroe,
-  // bancos de nubes con el borde encendido, una ciudadela lejana en silueta, estrado de piedra con runas y brasas que suben.
-  const EPICO = true, CIELO = !EPICO && true;
-  function epico() {
-    return tex(2048, 1152, (g, w, h) => {
-      let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-      const fx = w * .4, fy = h * .66;   // el foco de luz queda detrás del personaje
-      const gr = g.createLinearGradient(0, 0, 0, h);
-      [[0, '#05060f'], [.22, '#0c1030'], [.42, '#221a44'], [.55, '#4a2a48'], [.62, '#9a5a3c'], [.665, '#f0b060'], [.69, '#a8603a'], [.75, '#3a2230'], [.88, '#140c16'], [1, '#07050a']].forEach(([k, c]) => gr.addColorStop(k, c));
-      g.fillStyle = gr; g.fillRect(0, 0, w, h);
-      // estrellas arriba
-      for (let i = 0; i < 420; i++) { const y = rn() * h * .5, a = (1 - y / (h * .5)) * (.25 + rn() * .75), r = rn() < .06 ? 1.8 : .9;
-        g.fillStyle = `rgba(${220 + rn() * 35 | 0},${220 + rn() * 35 | 0},255,${a})`; g.beginPath(); g.arc(rn() * w, y, r, 0, 6.283); g.fill() }
-      // resplandor grande detrás del héroe
-      let q = g.createRadialGradient(fx, fy, 0, fx, fy, w * .55); q.addColorStop(0, 'rgba(255,214,140,.85)'); q.addColorStop(.12, 'rgba(255,170,90,.45)'); q.addColorStop(.4, 'rgba(160,80,110,.18)'); q.addColorStop(1, 'rgba(40,20,60,0)');
-      g.globalCompositeOperation = 'lighter'; g.fillStyle = q; g.fillRect(0, 0, w, h);
-      // rayos de luz (dios-rayos) que se abren hacia arriba
-      for (let i = 0; i < 26; i++) { const a = -Math.PI / 2 + (rn() - .5) * 2.6, sp = .012 + rn() * .05, L = h * (.7 + rn() * .6);
-        const rg = g.createRadialGradient(fx, fy, 0, fx, fy, L); rg.addColorStop(0, `rgba(255,220,160,${.1 + rn() * .14})`); rg.addColorStop(1, 'rgba(255,200,140,0)');
-        g.fillStyle = rg; g.beginPath(); g.moveTo(fx, fy); g.arc(fx, fy, L, a - sp, a + sp); g.closePath(); g.fill() }
-      g.globalCompositeOperation = 'source-over';
-      // bancos de nubes: masa oscura violeta con el borde de abajo encendido en oro cerca del horizonte
-      const nube = (x, y, s, osc, luz) => { for (let k = 0; k < 14; k++) { const cx = x + (rn() - .5) * s * 3.2, cy = y + (rn() - .5) * s * .35, r = s * (.35 + rn() * .55);
-        let c = g.createRadialGradient(cx, cy, 0, cx, cy, r); c.addColorStop(0, `rgba(${osc},.7)`); c.addColorStop(.6, `rgba(${osc},.35)`); c.addColorStop(1, `rgba(${osc},0)`);
-        g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy, r * 2.2, r * .42, 0, 0, 6.283); g.fill();
-        if (luz > 0) { g.globalCompositeOperation = 'lighter'; c = g.createRadialGradient(cx, cy + r * .35, 0, cx, cy + r * .35, r * .9); c.addColorStop(0, `rgba(255,170,90,${luz})`); c.addColorStop(1, 'rgba(255,150,80,0)');
-          g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy + r * .3, r * 1.4, r * .35, 0, 0, 6.283); g.fill(); g.globalCompositeOperation = 'source-over' } } };
-      for (let i = 0; i < 7; i++) nube(rn() * w, h * (.12 + rn() * .14), 26 + rn() * 30, '30,26,60', 0);
-      for (let i = 0; i < 12; i++) { const x = rn() * w; nube(x, h * (.36 + rn() * .14), 60 + rn() * 70, '48,30,64', .16 * Math.max(0, 1 - Math.abs(x - fx) / w * 1.6)) }
-      for (let i = 0; i < 16; i++) { const x = rn() * w; nube(x, h * (.56 + rn() * .07), 50 + rn() * 60, '86,44,60', .35 * Math.max(0, 1 - Math.abs(x - fx) / w * 1.4)) }
-      // montañas lejanas y la ciudadela en silueta sobre el horizonte
-      const hz = h * .672;
-      const sierra = (y0, amp, col, n) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, h); let y = y0; for (let x = 0; x <= w; x += w / n) { y = y0 - amp * (.3 + rn() * .7) * (1 - .55 * Math.exp(-Math.pow((x - fx) / (w * .12), 2))); g.lineTo(x, y) } g.lineTo(w, h); g.closePath(); g.fill() };
-      sierra(hz + 6, 46, '#3a2236', 34); sierra(hz + 18, 30, '#22142a', 52);
-      const torre = (x, bw, th, col) => { g.fillStyle = col; g.fillRect(x - bw / 2, hz - th, bw, th + 40); g.beginPath(); g.moveTo(x - bw * .65, hz - th); g.lineTo(x, hz - th - bw * 2.2); g.lineTo(x + bw * .65, hz - th); g.fill();
-        g.fillStyle = 'rgba(255,190,100,.85)'; for (let k = 0; k < 3; k++) if (rn() < .7) g.fillRect(x - 1.5, hz - th * (.3 + k * .22), 3, 5) };
-      [[.08, 18, 120], [.12, 26, 190], [.15, 16, 140], [.185, 30, 240], [.22, 20, 150], [.26, 14, 100]].forEach(([u, bw, th]) => torre(w * u, bw, th, '#1a0f1e'));
-      [[.7, 16, 110], [.74, 28, 200], [.78, 18, 150], [.83, 24, 170], [.87, 14, 95]].forEach(([u, bw, th]) => torre(w * u, bw, th, '#1a0f1e'));
-      g.fillStyle = '#1a0f1e'; g.fillRect(w * .06, hz - 60, w * .22, 70); g.fillRect(w * .69, hz - 55, w * .2, 65);
-      // bruma dorada sobre el horizonte
-      q = g.createLinearGradient(0, hz - 40, 0, hz + 60); q.addColorStop(0, 'rgba(255,180,110,0)'); q.addColorStop(.5, 'rgba(255,180,110,.28)'); q.addColorStop(1, 'rgba(255,180,110,0)'); g.fillStyle = q; g.fillRect(0, hz - 40, w, 100);
-      // suelo: abismo oscuro con reflejo cálido bajo el foco
-      q = g.createLinearGradient(0, hz + 30, 0, h); q.addColorStop(0, 'rgba(10,6,14,.6)'); q.addColorStop(1, 'rgba(4,3,6,1)'); g.fillStyle = q; g.fillRect(0, hz + 30, w, h);
-      q = g.createRadialGradient(fx, hz + 40, 0, fx, hz + 40, w * .3); q.addColorStop(0, 'rgba(255,170,90,.22)'); q.addColorStop(1, 'rgba(255,170,90,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = q; g.fillRect(0, hz, w, h - hz); g.globalCompositeOperation = 'source-over';
-      // viñeta
-      q = g.createRadialGradient(fx, h * .55, h * .35, fx, h * .55, w * .75); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.75)'); g.fillStyle = q; g.fillRect(0, 0, w, h);
-    });
-  }
-  function cielo() {
-    return tex(1024, 1024, (g, w, h) => {
-      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5f9fe3'); gr.addColorStop(.45, '#9cc8f2'); gr.addColorStop(.7, '#d6e9fb'); gr.addColorStop(1, '#eef6ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-      const sol = g.createRadialGradient(w * .7, h * .18, 0, w * .7, h * .18, w * .45); sol.addColorStop(0, 'rgba(255,252,235,.75)'); sol.addColorStop(1, 'rgba(255,252,235,0)'); g.fillStyle = sol; g.fillRect(0, 0, w, h);
-      let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-      const nube = (x, y, s, a) => { for (let k = 0; k < 9; k++) { const cx = x + (rnd() - .5) * s * 2.2, cy = y + (rnd() - .5) * s * .5, r = s * (.45 + rnd() * .5);
-        const q = g.createRadialGradient(cx, cy - r * .2, 0, cx, cy, r); q.addColorStop(0, `rgba(255,255,255,${a})`); q.addColorStop(.6, `rgba(255,255,255,${a * .6})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.beginPath(); g.arc(cx, cy, r, 0, 6.283); g.fill() } };
-      for (let i = 0; i < 7; i++) nube(rnd() * w, h * (.2 + rnd() * .25), 40 + rnd() * 50, .5);
-      for (let i = 0; i < 14; i++) nube(rnd() * w, h * (.62 + rnd() * .3), 70 + rnd() * 80, .85);
-    });
-  }
   function estudio() {
     if (E3) return E3;
-    const sc = new T.Scene(), add = (m, ...p) => { m.position.set(...p); sc.add(m); return m };
-    // fondo oscuro del salón (el usuario lo prefiere al cielo claro); cielo() queda por si se quiere probar de nuevo
-    sc.background = EPICO ? epico() : CIELO ? cielo() : tex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b0a14'); gr.addColorStop(.38, '#1c1a2a'); gr.addColorStop(.62, '#2b2430'); gr.addColorStop(.78, '#17131a'); gr.addColorStop(1, '#060508'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
+    const sc = new T.Scene(), add = (m, ...p) => { m.position.set(...p); sc.add(m); return m }, add2 = o => Object.assign({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }, o);
     try { sc.environment = envMap() } catch (e) {}
-    sc.add(EPICO ? new T.HemisphereLight(0x8c90c8, 0x2a1820, .6) : CIELO ? new T.HemisphereLight(0xeaf4ff, 0xb9c9dc, .95) : new T.HemisphereLight(0xfff1dc, 0x2a2026, .55));
-    const key = new T.DirectionalLight(0xfff0dc, 1.5); key.position.set(2.6, 4.2, 3.6); sc.add(key);
-    const rim = new T.DirectionalLight(0xa9b8ff, 1.5); rim.position.set(-3, 2.6, -3.2); sc.add(rim);
-    const rim2 = new T.DirectionalLight(0xffc89a, 1); rim2.position.set(3.4, 1.6, -2.6); sc.add(rim2);
-    const fill = new T.DirectionalLight(0xc8d8ff, .4); fill.position.set(-3, 1.2, 2.5); sc.add(fill);
-    if (EPICO) { rim2.intensity = 2.4; rim2.color.set(0xffb070); rim2.position.set(1.2, 2.2, -3.6); rim.intensity = 1.2; key.intensity = 1.35; key.color.set(0xffe6c8) }   // contraluz del atardecer
-    const add2 = o => Object.assign({ transparent: true, depthWrite: false, blending: T.AdditiveBlending }, o);
-    const plano = (w, mat, y, rotX = true) => { const m = add(new T.Mesh(new T.PlaneGeometry(w, w), mat), 0, y, 0); if (rotX) m.rotation.x = -Math.PI / 2; return m };
-    const cyan = new T.Color(CY);
-    // suelo: rejilla holográfica que se desvanece
-    const rej = tex(512, 512, (g, w) => { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2; for (let i = 0; i <= w; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, w); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke() }
-      g.globalCompositeOperation = 'destination-in'; const r = g.createRadialGradient(256, 256, 0, 256, 256, 256); r.addColorStop(0, '#fff'); r.addColorStop(.55, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w) });
-    const piso = plano(7, new T.MeshStandardMaterial({ map: losas(), transparent: true, depthWrite: false, metalness: 0, roughness: .85 }), .002);
-    const rejilla = plano(16, new T.MeshBasicMaterial(add2({ map: rej, color: cyan, opacity: .14 })), 0);
-    const sombra = plano(5, new T.MeshBasicMaterial({ map: tex(128, 128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128) }), transparent: true, depthWrite: false }), .005);
-    // anillo HUD grande en el suelo (gira lento) y otro detrás del personaje
-    const hudS = plano(4.6, new T.MeshBasicMaterial(add2({ map: suelo3(), color: cyan, opacity: .5 })), .012);
-    const hudB = add(new T.Mesh(new T.PlaneGeometry(5.4, 5.4), new T.MeshBasicMaterial(add2({ map: roseton(), color: cyan, opacity: .16 }))), 0, 1.5, -2.4);
-    // pedestal: base oscura de metal, canal de luz y placa con runas
-    const met = (c, m, r) => new T.MeshStandardMaterial({ color: new T.Color(c).convertSRGBToLinear(), metalness: m, roughness: r });
-    // pedestal de piedra tallada con ribetes de oro
-    const ped = [add(new T.Mesh(new T.CylinderGeometry(1.12, 1.24, .12, 8), met('#36312c', .05, .8)), 0, .06, 0)]; ped[0].rotation.y = Math.PI / 8;
-    ped.push(add(new T.Mesh(new T.CylinderGeometry(1.02, 1.1, .1, 72), met('#433d37', .05, .75)), 0, .17, 0));
-    ped.push(add(new T.Mesh(new T.CylinderGeometry(.94, .98, .05, 72), met('#4e4740', .1, .55)), 0, .245, 0));
-    for (const [r, y] of [[1.1, .222], [1.24, .002], [.98, .272]]) { const o = add(new T.Mesh(new T.TorusGeometry(r, .016, 8, 96), met('#d8b36a', 1, .3)), 0, y, 0); o.rotation.x = Math.PI / 2; ped.push(o) }
-    // nubes bajo los pies, en lugar del pedestal de piedra
-    const nubeT = tex(128, 128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(.55, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128) });
-    const nubes = []; for (let i = 0; i < (CIELO ? 16 : 0); i++) { const a = i / 16 * 6.283 + (i % 3) * .3, r = .55 + (i % 4) * .22, sp = new T.Sprite(new T.SpriteMaterial({ map: nubeT, transparent: true, depthWrite: false, opacity: .9 }));
-      sp.scale.set(1.1 + (i % 3) * .35, .55 + (i % 2) * .2, 1); add(sp, Math.cos(a) * r, .05 + (i % 3) * .05, Math.sin(a) * r * .7); sp.userData.ph = i; nubes.push(sp) }
-    const canal = add(new T.Mesh(new T.CylinderGeometry(1.105, 1.105, .022, 72, 1, true), new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide })), 0, .2, 0);
-    const borde = add(new T.Mesh(new T.TorusGeometry(.985, .01, 6, 128), new T.MeshBasicMaterial({ color: 0xffffff })), 0, .27, 0); borde.rotation.x = Math.PI / 2;
-    const ocho = add(new T.Mesh(new T.TorusGeometry(1.2, .008, 4, 8), new T.MeshBasicMaterial({ color: 0xffffff })), 0, .121, 0); ocho.rotation.x = Math.PI / 2; ocho.rotation.z = Math.PI / 8;
-    const runa = plano(1.86, new T.MeshBasicMaterial(add2({ map: RUNE, opacity: .55 })), .272);
-    const luzP = plano(4, new T.MeshBasicMaterial(add2({ map: GLOW, opacity: .3 })), .02);
-    // arcos que orbitan el pedestal
-    const arcos = []; [[1.34, .018, 1.7, .32, 1], [1.46, .01, 2.6, .36, -1], [1.58, .006, 4.2, .29, 1]].forEach(([r, w, L, y, d], i) => {
-      const m = add(new T.Mesh(new T.RingGeometry(r, r + w, 96, 1, 0, L), new T.MeshBasicMaterial(add2({ color: 0xffffff, side: T.DoubleSide, opacity: .7 - i * .15 }))), 0, y, 0); m.rotation.x = -Math.PI / 2; m.userData.d = d * (.35 + i * .15); arcos.push(m) });
-    // órbita inclinada alrededor del personaje
-    const orb = add(new T.Mesh(new T.TorusGeometry(1.05, .006, 4, 160, 5.2), new T.MeshBasicMaterial(add2({ color: 0xffffff, opacity: .45 }))), 0, 1.1, 0); orb.rotation.set(Math.PI / 2 - .32, .18, 0);
-    const orbP = new T.Sprite(new T.SpriteMaterial(add2({ map: GLOW, opacity: .9 }))); orbP.scale.setScalar(.16); sc.add(orbP);
-    // haz de luz que sube del pedestal
-    const haz = add(new T.Mesh(new T.CylinderGeometry(.9, .98, 2.4, 48, 1, true), new T.MeshBasicMaterial(add2({ side: T.DoubleSide, opacity: .06,
-      map: tex(4, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.6, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = gr; g.fillRect(0, 0, w, h) }) }))), 0, 1.47, 0);
-    // columnas de luz al fondo
-    const colT = tex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
-    const cols = []; for (let i = 0; i < 9; i++) { const a = -1.1 + i * .28, R = 4.2 + (i % 3) * .5, hh = 3 + (i * 7 % 4);
-      const m = add(new T.Mesh(new T.PlaneGeometry(.05 + (i % 2) * .05, hh), new T.MeshBasicMaterial(add2({ map: colT, color: cyan, opacity: .35 }))), Math.sin(a) * R, hh / 2 - .2, -Math.cos(a) * R - .5); m.userData.ph = i * 1.7; cols.push(m) }
-    // halo detrás del personaje
-    const halo = new T.Sprite(new T.SpriteMaterial(add2({ map: GLOW, opacity: .22 }))); halo.scale.set(6, 6, 1); add(halo, 0, 1.3, -1.8);
-    // anillo de escaneo (sube por el cuerpo al equipar o refinar)
-    const scan = add(new T.Mesh(new T.TorusGeometry(.62, .012, 6, 96), new T.MeshBasicMaterial(add2({ color: 0xffffff, opacity: 0 }))), 0, 0, 0); scan.rotation.x = Math.PI / 2;
+    const hemi = new T.HemisphereLight(0xffffff, 0x888888, .6), key = new T.DirectionalLight(0xffffff, 1.2), rim = new T.DirectionalLight(0xffffff, 1.2), rim2 = new T.DirectionalLight(0xffffff, 2), fill = new T.DirectionalLight(0xc8d8ff, .35);
+    key.position.set(2.6, 4.2, 3.6); rim.position.set(-3, 2.6, -3.2); rim2.position.set(1.2, 2.2, -3.6); fill.position.set(-3, 1.2, 2.5); sc.add(hemi, key, rim, rim2, fill);
+    const plano = (w, mat, y) => { const m = add(new T.Mesh(new T.PlaneGeometry(w, w), mat), 0, y, 0); m.rotation.x = -Math.PI / 2; return m }, met = (c, m, r) => new T.MeshStandardMaterial({ color: new T.Color(c).convertSRGBToLinear(), metalness: m, roughness: r });
+    const sombra = plano(4.2, new T.MeshBasicMaterial({ map: tex(128, 128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,.8)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128) }), transparent: true, depthWrite: false }), .005);
+    // pedestal: tres gradas de piedra con filetes; el fondo elegido le da sus tonos
+    const pd = () => new T.MeshLambertMaterial(), ped = [add(new T.Mesh(new T.CylinderGeometry(.92, 1.02, .12, 8), pd()), 0, .06, 0)]; ped[0].rotation.y = Math.PI / 8;
+    ped.push(add(new T.Mesh(new T.CylinderGeometry(.84, .9, .1, 72), pd()), 0, .17, 0), add(new T.Mesh(new T.CylinderGeometry(.77, .8, .05, 72), pd()), 0, .245, 0));
+    for (const [r, y, n] of [[.9, .222, 96], [1, .122, 8], [.8, .272, 96]]) { const o = add(new T.Mesh(new T.TorusGeometry(r, .013, 8, n), met('#ffffff', .9, .3)), 0, y, 0); o.rotation.x = Math.PI / 2; if (n === 8) o.rotation.z = Math.PI / 8; ped.push(o) }
+    const canal = add(new T.Mesh(new T.CylinderGeometry(.906, .906, .022, 72, 1, true), new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide, fog: false })), 0, .2, 0);
+    const runa = plano(1.52, new T.MeshBasicMaterial(add2({ map: RUNE, opacity: .5 })), .273), luzP = plano(3.6, new T.MeshBasicMaterial(add2({ map: GLOW, opacity: .2 })), .02);
+    const halo = new T.Sprite(new T.SpriteMaterial(add2({ map: GLOW, opacity: .12 }))); add(halo, 0, 1.3, -1.6);
     const scanD = plano(1.6, new T.MeshBasicMaterial(add2({ map: GLOW, opacity: 0 })), 0);
-    // motas que suben
-    const motas = []; for (let i = 0; i < 40; i++) { const s = new T.Sprite(new T.SpriteMaterial(add2({ map: GLOW, opacity: 0 }))); const a = Math.random() * 6.283, r = .35 + Math.random() * .75;
-      s.userData = { a, r, y: Math.random() * 2.8, v: .22 + Math.random() * .45, z: .03 + Math.random() * .07 }; sc.add(s); motas.push(s) }
+    const motas = []; for (let i = 0; i < 34; i++) { const s = new T.Sprite(new T.SpriteMaterial(add2({ map: GLOW, opacity: 0 }))); s.userData = { a: Math.random() * 6.283, r: .35 + Math.random() * .6, y: Math.random() * 2.8, v: .22 + Math.random() * .45, z: .03 + Math.random() * .06 }; sc.add(s); motas.push(s) }
     const hold = new T.Group(); hold.position.y = .27; sc.add(hold);
-    const cam3 = new T.PerspectiveCamera(26, 1, .1, 80);
-    // nada de interfaz futurista: sin rejilla, sin órbitas ni columnas de luz; el escaneo es sólo un resplandor
-    for (const o of [rejilla, orb, orbP, scan, ...arcos, ...cols]) o.visible = false;
-    if (CIELO) { for (const o of [piso, hudS, hudB, runa, luzP, canal, borde, ocho, haz, ...ped]) o.visible = false; sombra.material.opacity = .35 }
-    if (EPICO) { for (const o of [hudS, ocho, haz]) o.visible = false; hudB.position.set(0, 1.55, -2.6); hudB.scale.setScalar(1.25);
-      // estrado de piedra oscura (no blanca): poco reflejo del entorno, sólo los filetes de oro brillan
-      const tonos = ['#2a2630', '#34303c', '#3c3746']; ped.forEach((m, i) => { const mt = m.material; if (mt.metalness < .5) m.material = new T.MeshLambertMaterial({ color: new T.Color(tonos[Math.min(2, i)]).convertSRGBToLinear() }); else mt.envMapIntensity = .9 });   // piedra mate: el contraluz no la vuelve blanca
-      const rad = m => { const tp = m.geometry.type; if (/Torus|Plane/.test(tp)) { m.scale.x *= .82; m.scale.y *= .82 } else { m.scale.x *= .82; m.scale.z *= .82 } }; for (const m of [...ped, canal, borde, runa]) rad(m) }
-    E3 = { sc, cam: cam3, piso, hold, canal, borde, ocho, runa, luzP, haz, halo, motas, arcos, orb, orbP, hudS, hudB, rejilla, cols, scan, scanD, sombra,
-      col: new T.Color('#7fb6ff'), flash: 0, fcol: new T.Color('#ffffff'), box: { h: 1.9 }, intro: 1, sc0: -1, scol: new T.Color(CY), carga: 0, ccol: new T.Color('#ffd34a') };
-    return E3;
+    E3 = { sc, cam: new T.PerspectiveCamera(26, 1, .1, 80), hemi, key, rim, rim2, ped, hold, canal, runa, luzP, halo, motas, scanD, sombra, col: new T.Color('#7fb6ff'), flash: 0, fcol: new T.Color('#ffffff'), box: { h: 1.9 }, intro: 1, sc0: -1, scol: new T.Color(CY), carga: 0, ccol: new T.Color('#ffd34a') };
+    FONDOS.monta(E3); return E3;
   }
   // color del pedestal: la etapa más alta que llevas (y oro si hay resonancia)
   function colorEtapa() { let t = -1; for (const s of F.SLOT_K) if (S.eq[s]) t = Math.max(t, S.eq[s].t); const rs = F.resonancia(); return rs.t >= 2 ? '#ffd77a' : t >= 0 ? F.ETAPAS[t].c : '#7fb6ff' }
   function destello(c) { if (!E3) return; E3.flash = 1; E3.fcol.set(c || colorEtapa()) }
   function escanear(c) { if (!E3) return; E3.sc0 = 0; E3.scol.set(c || CY) }
   function carga(c) { if (!E3) return; E3.carga = 1; E3.ccol.set(c || '#ffd34a') }
-  function fallo() { if (!E3) return; E3.flash = .6; E3.fcol.set('#5a6070') }
-  function golpe() { if (!M || !M.ent.P) return; try { play(M.ent, [[.25, { uaR: [-2.2, 0, -.3], laR: [-.6, 0, 0] }, 'o'], [.18, { uaR: [.4, 0, -.2], laR: [-.2, 0, 0], s: [.2, 0, 0] }, 'i']], '#ffd34a') } catch (e) {} }
   function pose(s) { if (!M || !M.ent.P) return; try { if (s === 'arma') play(M.ent, (COMBO[M.ent.P.style] || COMBO.espada)[0], M.ent.P.wcol); else play(M.ent, [[.3, { s: [-.12, 0, 0], hd: [-.15, 0, 0], uaL: [0, 0, .5], uaR: [0, 0, -.5] }, 'o'], [.35, {}, 'io']], '#fff') } catch (e) {} }
   // las luces del escenario son más fuertes que las del mundo: el equipo pintado usa una copia un poco más oscura
   const TN = new Map(); function tenue(m) { let c = TN.get(m); if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.color.multiplyScalar(.6); TN.set(m, c) } return c }
@@ -480,7 +273,7 @@ const HEROE = (() => {
     r.g.updateMatrixWorld(true); const au = r.g.children.filter(n => n.userData.aura); au.forEach(n => r.g.remove(n)); const bb = new T.Box3().setFromObject(r.g); au.forEach(n => r.g.add(n)); if (isFinite(bb.max.y)) { E3.box.h = Math.min(3.2, Math.max(1.4, bb.max.y - Math.max(0, bb.min.y))) }
     M.pop = 0;
   }
-  const _c = new T.Color(), _c2 = new T.Color();
+  const _c = new T.Color();
   const ez = k => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
   function render(dt, t) {
     const E = estudio(), st0 = H && H.querySelector('#hxStage'); if (!st0) return R.render(scene, cam);
@@ -497,23 +290,10 @@ const HEROE = (() => {
     // colores
     _c.set(colorEtapa()); E.col.lerp(_c, Math.min(1, dt * 3)); E.flash = Math.max(0, E.flash - dt * 1.3); E.carga = Math.max(0, E.carga - dt * 1.05);
     const fl = E.flash, cg = E.carga > 0 ? Math.sin((1 - E.carga) * Math.PI) : 0, cc = _c.copy(E.col).lerp(E.fcol, fl * .8).lerp(E.ccol, cg * .7);
-    _c2.set(CY).lerp(E.fcol, fl * .6).lerp(E.ccol, cg * .6);
-    for (const m of [E.canal, E.borde, E.runa, E.luzP, E.haz, E.halo, E.ocho]) m.material.color.copy(cc);
-    for (const m of [E.hudS, E.hudB, E.orb, E.orbP, ...E.arcos]) m.material.color.copy(_c2);
-    // anillos y hud
-    E.runa.rotation.z += dt * (.12 + cg * 3); E.hudS.rotation.z -= dt * (.004 + cg * .3);
-    E.hudS.scale.setScalar(.6 + .4 * IN); E.hudS.material.opacity = (.2 + fl * .4 + cg * .4) * IN; E.hudB.material.opacity = (.1 + fl * .12) * IN;
-    E.arcos.forEach((m, i) => { m.rotation.z += dt * m.userData.d * (1 + cg * 6); m.scale.setScalar(.7 + .3 * ez(E.intro * 1.4 - i * .15)); m.material.opacity = (.7 - i * .15 + fl * .3) * IN });
-    E.orb.rotation.z += dt * (.5 + cg * 4); const oa = E.orb.rotation.z; // punto que viaja por la órbita
-    E.orbP.position.set(Math.cos(-oa) * 1.05, 1.1 + Math.sin(-oa) * 1.05 * Math.sin(.32), Math.sin(-oa) * 1.05 * Math.cos(.32)); E.orb.material.opacity = (.35 + fl * .3) * IN; E.orbP.material.opacity = .9 * IN;
-    E.runa.material.opacity = .13 + Math.sin(t3 * 1.6) * .04 + fl * .5 + cg * .4; E.haz.material.opacity = (.05 + Math.sin(t3 * .9) * .015 + fl * .3 + cg * .25) * IN;
-    E.canal.material.opacity = 1; E.luzP.material.opacity = (EPICO ? .04 : .14) + fl * .5 + cg * .4; E.halo.material.opacity = .18 + fl * .3; E.halo.scale.setScalar(6 + fl * 2.5);
-    E.rejilla.material.opacity = .12 * IN + fl * .08;
-    for (const m of E.cols) m.material.opacity = (.18 + .17 * Math.sin(t3 * .7 + m.userData.ph)) * IN;
-    // escaneo
-    if (E.sc0 >= 0) { E.sc0 += dt / .95; const k = E.sc0, y = .27 + ez(k) * (E.box.h + .2), o = k < .15 ? k / .15 : 1 - Math.max(0, (k - .6) / .4);
-      E.scan.position.y = y; E.scanD.position.y = y; E.scan.material.opacity = o; E.scanD.material.opacity = o * .45; E.scan.material.color.copy(E.scol); E.scanD.material.color.copy(E.scol);
-      E.scan.scale.setScalar(1 + Math.sin(k * Math.PI) * .15); if (k >= 1) { E.sc0 = -1; E.scan.material.opacity = 0; E.scanD.material.opacity = 0 } }
+    for (const m of [E.canal, E.runa, E.luzP, E.halo]) m.material.color.copy(cc);
+    E.runa.rotation.z += dt * (.12 + cg * 3); E.runa.material.opacity = .3 + Math.sin(t3 * 1.6) * .06 + fl * .5 + cg * .4; E.luzP.material.opacity = .12 + fl * .5 + cg * .4; E.halo.material.opacity = .1 + fl * .35; E.halo.scale.setScalar(5 + fl * 2.5);
+    if (E.sc0 >= 0) { E.sc0 += dt / .95; const k = E.sc0; E.scanD.position.y = .27 + ez(k) * (E.box.h + .2); E.scanD.material.opacity = k >= 1 ? 0 : (k < .15 ? k / .15 : 1 - Math.max(0, (k - .6) / .4)) * .5; E.scanD.material.color.copy(E.scol); if (k >= 1) E.sc0 = -1 }
+    FONDOS.anda(dt, t3, cx, cy);
     for (const s of E.motas) { const u = s.userData; u.y += u.v * dt * (1 + fl * 3 + cg * 4); if (u.y > 3) { u.y = 0; u.a = Math.random() * 6.283 } u.a += dt * (.15 + cg * 2);
       s.position.set(Math.cos(u.a) * u.r, .27 + u.y, Math.sin(u.a) * u.r); s.scale.setScalar(u.z * (1 + fl)); s.material.color.copy(cc); s.material.opacity = Math.sin(u.y / 3 * Math.PI) * .85 * IN }
     E.hold.position.y = .27 - (1 - IN) * .25;
@@ -523,13 +303,13 @@ const HEROE = (() => {
 
   // ---------------- abrir / cerrar ----------------
   function crear() {
-    if (H) return; H = document.createElement('div'); H.id = 'heroe'; H.hidden = true; document.body.appendChild(H);
+    if (H) return; H = document.createElement('div'); H.id = 'equipo'; H.hidden = true; document.body.appendChild(H);
     H.addEventListener('click', clic); H.addEventListener('change', clic);
-    H.addEventListener('pointerdown', e => { if (!e.target.closest('#hxStage')) return; drag = { x: e.clientX, id: e.pointerId, lt: performance.now() }; idle = 0; vYaw = 0; e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId) });
+    H.addEventListener('pointerdown', e => { if (!e.target.closest('#hxStage') || e.target.closest('button,.hx-fondos')) return; drag = { x: e.clientX, id: e.pointerId, lt: performance.now() }; idle = 0; vYaw = 0; e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId) });
     H.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, n = performance.now(), dtm = Math.max(1, n - drag.lt); drag.x = e.clientX; drag.lt = n; yaw += dx * .011; vYaw = dx * .011 / (dtm / 1000) * .6; idle = 0 });
     const fin = e => { if (drag && e.pointerId === drag.id) drag = null };
     H.addEventListener('pointerup', fin); H.addEventListener('pointercancel', fin);
-    H.addEventListener('wheel', e => { if (!e.target.closest('#hxStage')) return; e.preventDefault(); zf = Math.max(.8, Math.min(1.8, zf * (e.deltaY > 0 ? .92 : 1.08))) }, { passive: false });
+    H.addEventListener('wheel', e => { if (!e.target.closest('#hxStage') || e.target.closest('.hx-fondos')) return; e.preventDefault(); zf = Math.max(.8, Math.min(1.8, zf * (e.deltaY > 0 ? .92 : 1.08))) }, { passive: false });
     addEventListener('keydown', e => { if (!st.on || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase();
       if (k === 'escape' || k === 'i' || k === 'v' && st.modo === 'ap') { e.stopImmediatePropagation(); e.preventDefault(); cerrar() }
       else if (k === 'v') { e.stopImmediatePropagation(); st.modo = 'ap'; pintar(); modelo(); entrada() } }, true);
@@ -538,7 +318,7 @@ const HEROE = (() => {
   function abrir(modo) {
     if (!S || !G.started) return; if (!S.eq) F.init(); crear(); try { $i('win').hidden = true; closeDlg() } catch (e) {}
     if (modo) st.modo = modo; st.prev = null; st.enc = null; st.busy = false; st.res = null; st.pw = null; idle = 9; zf = 1;
-    st.on = true; H.hidden = false; document.body.classList.add('heroe-on'); estudio(); E3.intro = 0; pintar(); entrada(); modelo(); setTimeout(() => escanear(), 450);
+    st.on = true; H.hidden = false; document.body.classList.add('heroe-on'); st.fon = false; st.fpv = null; estudio(); FONDOS.monta(E3); E3.intro = 0; pintar(); entrada(); modelo(); setTimeout(() => escanear(), 450);
   }
   function cerrar() {
     if (!st.on) return; st.on = false; if (H) H.hidden = true; document.body.classList.remove('heroe-on'); st.prev = null; st.enc = null; drag = null;

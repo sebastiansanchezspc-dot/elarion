@@ -180,11 +180,20 @@ Jugabilidad moderna tomada de las referencias:
 - Las capas de las etapas 6 y 7 son alas: de murciélago roja y de plumas blanca.
 - Al rehacer íconos, sube `EQV` en forja.js.
 
-## Interfaz de papel y tela (2026-12-16, segunda vuelta) — manda sobre lo anterior
-- Los materiales salen de mirar a los héroes: son luminosos, con telas crema, colores suaves y contorno fino de tinta. La interfaz también.
-- **La distribución no se toca**: ventanas al centro, etapas arriba, piezas a la izquierda, receta a la derecha, héroe con ranuras a los lados. Se probó cambiarla (pantallas completas con una franja de color detrás del héroe) y se rechazó.
-- Papel crema (`--pap`), texto café tinta (`--tx1`, `--tx2`), tela del color de la clase en títulos y en lo elegido (`--tl`, `--tn-tela`), dorado sólo en el botón principal.
-- Letras: **Philosopher** (títulos, nombres, botones, daño) y **Rosario** (lectura y números; la Q viene de Overlock). Números siempre parejos.
-- La pantalla del héroe conserva el atardecer épico; sus paneles son de papel.
-- `ui/tinta.js` pinta papel y tela; `ui/tinta.css` va al final y manda. `ia3d/legible.js` revisa el contraste: `legible('#win')`.
-- Rechazado: cuero y letra medieval (antiguo), grafito con franja de clase (frío y rompe la distribución).
+## Interfaz «Cielo claro», salones y fondos (2026-12-16)
+Elegida por el usuario entre tres opciones. Reemplaza al papel y la tela.
+- **Un solo panel** perlado, teñido como la escena, con borde blanco de 2,5 px. Nada de cajas dentro de cajas: los datos son filas.
+- **Casillas llenas** del color de su rareza (gris, azul, morado, naranja; rojo = oculta) y el dibujo ocupa casi todo.
+- Celeste `#2cc3ea` para lo elegido, índigo `#5468d8` para el botón principal, azul noche `#34406e` para el texto. Letra: **Asap**.
+- Sobre el mundo: texto blanco con contorno, sin caja. Las posiciones de cada pantalla no se mueven.
+- `ui/equipo.css` = Equipo y salones. `ui/tinta.css` = todo lo demás (va casi al final y manda). `ui/misiones.css` = distribución de Misiones.
+
+**Salones** (`ui/salones3d.js` escenas, `ui/salones.js` lógica): Gran Forja, Cámara del Temple (refinar) y Archivo de los Grimorios (encantar).
+El resultado se decide y se guarda en `forja.js` antes de la animación; cerrar a la mitad no pierde nada. Tocar adelanta.
+Celebración por rareza: común = golpe limpio · raro = haz azul · épico = cristales y cámara lenta · legendario = silencio, pilares y alas de luz · oculto = se apaga el salón y despierta afuera.
+
+**Fondos de Equipo** (`ui/fondos.js`): 13, sólo se ganan jugando. Cada uno trae luz, color de pedestal y partículas; los de jefe muestran al jefe vencido detrás del héroe.
+Para agregar uno: una línea en `L` con su meta; cielo animado = un `modo` nuevo en el shader.
+
+Pruebas: `ia3d/prueba.js` (`lista(clase, nivel)`) y `ia3d/forzar.js` (elige qué rareza sale).
+

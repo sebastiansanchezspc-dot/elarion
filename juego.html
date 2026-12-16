@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crónicas de Elarion</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Philosopher:wght@700&family=Rosario:wght@500;600;700&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Overlock:wght@700&text=Q&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Asap:wght@500;600;700;800&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Overlock:wght@700&text=Q&display=swap" rel="stylesheet">
 <style>
 /* Interfaz al estilo de los MMORPG móviles modernos: marcos azul noche con filo dorado, retratos circulares,
    habilidades en arco abajo a la derecha, minimapa redondo arriba a la derecha y nombres bajo los pies. */
@@ -341,17 +341,16 @@ body.touch #log{height:84px}
 #quest .qh{background:linear-gradient(90deg,rgba(150,100,25,.95),rgba(90,60,15,.6) 60%,rgba(90,60,15,0));border-left:3px solid #fff0b8;box-shadow:inset 0 1px 0 rgba(255,240,200,.35);text-shadow:0 1px 2px #000}
 #quest .go{background:linear-gradient(#fff0b0,#e3b452 45%,#9a6a1c);border:1px solid #0b0804;box-shadow:0 2px 6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.7);font-family:var(--f-tit);font-weight:800}
 </style>
-<link rel="stylesheet" href="ui/cristal.css?v=20261227a">
-<link rel="stylesheet" href="ui/forja.css?v=20261227a">
-<link rel="stylesheet" href="ui/tipo.css?v=20261227a">
-<link rel="stylesheet" href="ui/era.css?v=20261227a">
-<link rel="stylesheet" href="ui/heroe.css?v=20261227a">
-<link rel="stylesheet" href="ui/heroe_nw.css?v=20261227a">
-<link rel="stylesheet" href="ui/heroe_epico.css?v=20261227a">
-<link rel="stylesheet" href="ui/vista.css?v=20261227a">
-<link rel="stylesheet" href="ui/progreso.css?v=20261227a">
-<link rel="stylesheet" href="ui/nw.css?v=20261227a">
-<link rel="stylesheet" href="ui/tinta.css?v=20261227a">
+<link rel="stylesheet" href="ui/cristal.css?v=20261228a">
+<link rel="stylesheet" href="ui/forja.css?v=20261228a">
+<link rel="stylesheet" href="ui/tipo.css?v=20261228a">
+<link rel="stylesheet" href="ui/era.css?v=20261228a">
+<link rel="stylesheet" href="ui/vista.css?v=20261228a">
+<link rel="stylesheet" href="ui/progreso.css?v=20261228a">
+<link rel="stylesheet" href="ui/nw.css?v=20261228a">
+<link rel="stylesheet" href="ui/misiones.css?v=20261228a">
+<link rel="stylesheet" href="ui/tinta.css?v=20261228a">
+<link rel="stylesheet" href="ui/equipo.css?v=20261228a">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -416,13 +415,13 @@ body.touch #log{height:84px}
 <script src="data.js?v=20261205m"></script>
 <script src="progresion.js?v=20261205m"></script>
 <script>var R,scene,cam,root,ticks=[],model=null,parts={epic:true};</script>
-<script src="motor.js?v=20261227a"></script>
-<script src="clases.js?v=20261227a"></script>
-<script src="pintura.js?v=20261227a"></script>
-<script src="ascenso.js?v=20261227a"></script>
-<script src="armas.js?v=20261227a"></script>
-<script src="arsenal.js?v=20261227a"></script>
-<script src="ui/tinta.js?v=20261227a"></script>
+<script src="motor.js?v=20261228a"></script>
+<script src="clases.js?v=20261228a"></script>
+<script src="pintura.js?v=20261228a"></script>
+<script src="ascenso.js?v=20261228a"></script>
+<script src="armas.js?v=20261228a"></script>
+<script src="arsenal.js?v=20261228a"></script>
+<script src="ui/tinta.js?v=20261228a"></script>
 <script src="anima.js?v=20261218a"></script>
 <script src="graficos.js?v=20261216a"></script>
 <script src="monstruos.js?v=20261215e"></script>
@@ -432,17 +431,20 @@ body.touch #log{height:84px}
 <script src="ui/ico/eq/lista.js?v=20261214a"></script>
 <script src="ui/glifos.js?v=20261205c"></script>
 <script src="ui/emblemas.js?v=20261205i"></script>
-<script src="ui/emblemas2.js?v=20261227a"></script>
+<script src="ui/emblemas2.js?v=20261228a"></script>
 <script src="ui/emblemas_menu.js?v=20261211a"></script>
 <script src="iconos.js?v=20261205z"></script>
-<script src="ui.js?v=20261227a"></script>
-<script src="ui/progreso.js?v=20261227a"></script>
-<script src="ui/inicio.js?v=20261227a"></script>
-<script src="juego.js?v=20261227a"></script>
+<script src="ui.js?v=20261228a"></script>
+<script src="ui/progreso.js?v=20261228a"></script>
+<script src="ui/inicio.js?v=20261228a"></script>
+<script src="juego.js?v=20261228a"></script>
 <script src="jugo.js?v=20261218a"></script>
-<script src="forja.js?v=20261227a"></script>
-<script src="hazanas.js?v=20261227a"></script>
-<script src="ui/heroe.js?v=20261227a"></script>
+<script src="forja.js?v=20261228a"></script>
+<script src="hazanas.js?v=20261228a"></script>
+<script src="ui/salones3d.js?v=20261228a"></script>
+<script src="ui/salones.js?v=20261228a"></script>
+<script src="ui/fondos.js?v=20261228a"></script>
+<script src="ui/heroe.js?v=20261228a"></script>
 <script src="ui/misiones.js?v=20261208a"></script>
 <script src="ui/vista.js?v=20261209b"></script>
 </body>
