@@ -52,6 +52,9 @@
       '<path d="M32 22.4L35 35L32 33.2L29 35Z" fill="#c8283a" stroke="rgba(0,0,0,.6)" stroke-width=".4"/><path d="M32 22.4L35 35L32 33.2Z" fill="#000" opacity=".25"/>' +
       `<path d="M32 47.6L35 35L32 36.8L29 35Z" fill="${H.F('acero', 'h')}" stroke="rgba(0,0,0,.6)" stroke-width=".4"/>` + H.gem(32, 35, 2.2, '#2f8fe0') +
       '<ellipse cx="25" cy="27" rx="5" ry="2.4" fill="#fff" opacity=".35" transform="rotate(-35 25 27)"/>' + H.hl('M15.6 30Q18 21 26.6 17.4', .85, 1.1),
+    // Ajustes: engranaje de latón con remaches y gema al centro
+    'Menú Ajustes': H => { const D = Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4, p = (d, r) => (32 + Math.cos(a + d) * r).toFixed(2) + ' ' + (33 + Math.sin(a + d) * r).toFixed(2); return (i ? 'L' : 'M') + p(-.25, 17) + 'L' + p(-.17, 23.5) + 'L' + p(.17, 23.5) + 'L' + p(.25, 17) }).join('') + 'Z';
+      return H.bg('noche') + H.sh(D, H.F('oro', 'v')) + `<circle cx="32" cy="33" r="13" fill="${H.F('acero', 'v')}" ${H.K}/><circle cx="32" cy="33" r="8" fill="${H.F('oro', 'h')}" ${H.K}/>` + [0, 1, 2, 3].map(i => H.rivet(32 + Math.cos(i * Math.PI / 2 + .4) * 10.5, 33 + Math.sin(i * Math.PI / 2 + .4) * 10.5, .9)).join('') + H.gem(32, 33, 4, '#2f8fe0') + H.hl('M18 28Q21 20 28 18', .7, 1.1) },
     // Misión: pergamino enrollado con sello de lacre
     'Menú Misión': H => H.bg('noche') +
       H.sh('M16 14H48V50H16Z', H.F('hueso', 'v')) + H.ln('M21 22H43M21 27.6H43M21 33.2H37', '#6a5a3a', 1, .7) +

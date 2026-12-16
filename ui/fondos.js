@@ -115,7 +115,7 @@ void main(){ vec2 p=(u-foco)*vec2(asp,1.);vec3 c;float y=u.y;
     E.ped.slice(0, 3).forEach((m, i) => m.material.color.copy(lin(Z.ped[i]))); E.ped.slice(3).forEach(m => m.material.color.copy(lin(Z.filo)));
     if (pol) E.sc.remove(pol.o); pol = polvo(E.sc, GFX.movil ? 40 : 90, F0.pol[1], F0.pol[0] === 'nieve' ? .075 : .06, F0.pol[0] === 'viento' ? 5 : 8, MUEVE[F0.pol[0]]); pol.k = F0.epico ? 1 : .7;
     bru.forEach(s => { s.visible = !!F0.jefe; if (F0.jefe) s.material.color.copy(lin(F0.bruma)) }); E.sc.fog = F0.jefe ? new T.Fog(0, 7.5, 21) : null; if (F0.jefe) E.sc.fog.color.copy(lin(F0.bruma));
-    if (jefe) E.sc.remove(jefe.g); jefe = null;
+    if (jefe) { E.sc.remove(jefe.g); sueltaChar(jefe.g) } jefe = null;
     if (F0.jefe) MOBGLB.make(F0.jefe[0]).then(m => { if (me !== tk) return; const g = new T.Group(); g.add(m.g); m.play('idle'); m.update(.1); m.g.updateMatrixWorld(true); const b = new T.Box3().setFromObject(m.g), al = b.max.y - b.min.y; m.g.scale.multiplyScalar(F0.jefe[1] / Math.max(.1, al)); g.position.set(F0.jefe[2], -.5, F0.jefe[3]); g.rotation.y = F0.jefe[4]; g.userData = { m, n: 0, a: 4 + Math.random() * 4 }; g.traverse(q => { if (q.isMesh) { q.castShadow = q.receiveShadow = false; const z = F0.jefe[5]; if (z && q.material && q.material.color) { q.material = q.material.clone(); q.material.color.multiplyScalar(z) } } }); E.sc.add(g); jefe = { g, m } }).catch(e => console.warn('fondo', e));
   }
   function anda(dt, t, cx, cy) { if (!Q) return; const U = Q.material.uniforms; U.t.value = t + 40; U.asp.value = innerWidth / innerHeight; U.foco.value.set(cx / innerWidth, 1 - cy / innerHeight); if (pol) pol.tick(dt);

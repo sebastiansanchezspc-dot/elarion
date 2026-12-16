@@ -32,11 +32,15 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // ---------------- personajes (jugador, NPCs, otros aventureros) ----------------
 // Cada uno es una copia del cuerpo y de su conjunto, así pueden convivir muchos en el mapa.
+const DE_ARCHIVO = new WeakSet();   // geometrías de los modelos cargados: se comparten entre todos
+// suelta lo que se creó sólo para este personaje (antes cada cambio de equipo quedaba para siempre en la memoria)
+function sueltaChar(g) { if (!g) return; const sk = new Set(); g.traverse(n => { if ((n.isMesh || n.isPoints || n.isLine) && n.geometry && !DE_ARCHIVO.has(n.geometry)) n.geometry.dispose(); if (n.skeleton) sk.add(n.skeleton) }); sk.forEach(s => s.dispose()) }
 const cloneGl = x => x ? { scene: T.SkeletonUtils.clone(x.scene), userData: {} } : null;
 async function buildChar(cls, o) {
   const sid = setOf(cls, o), ar = earms(cls), hu = HELM_GLB(o.t_cabeza);
   const he = heroeOf(cls, o), urls = (he ? [he] : [EPIC.cuerpo, EPIC.sets + sid + '.glb']).concat(ar.map(a => 'modelos/' + a[0] + '.glb'), hu ? [hu] : []);
   const [res] = await Promise.all([Promise.all(urls.map(u => loadGLB(u).catch(() => null))), he && pielHeroe(cls)]);
+  for (const x of res) if (x && x.scene && !x.scene.userData.visto) { x.scene.userData.visto = 1; x.scene.traverse(n => n.geometry && DE_ARCHIVO.add(n.geometry)) }
   if (he) res.splice(1, 0, null);   // héroe de una pieza: no lleva conjunto aparte
   const [gl, sg, ...ws] = res; const hg = hu ? ws.pop() : null;
   const keep = ticks; ticks = []; let r;
@@ -51,8 +55,8 @@ function newEnt(kind, name, x, z) {
   const tg = document.createElement('div'); tg.className = 'tag ' + (kind === 'npc' ? 'npc' : kind === 'mob' ? 'mob' : 'pl'); OV.appendChild(tg); e.tag = tg; return e;
 }
 async function dressEnt(e, cls, o) {
-  if (e !== G.me) o = conRegalo(cls, o, e.kind !== 'npc'); const tok = e.tok = (e.tok || 0) + 1; const r = await buildChar(cls, o); if (tok !== e.tok) return;
-  if (e.P) e.o.remove(e.P.g); e.P = r.P; e.ticks = r.ticks; e.o.add(r.g); e.cls = cls; e.cur = null; e._sh = undefined;
+  if (e !== G.me) o = conRegalo(cls, o, e.kind !== 'npc'); const tok = e.tok = (e.tok || 0) + 1; const r = await buildChar(cls, o); if (tok !== e.tok) return sueltaChar(r.g);
+  if (e.P) { e.o.remove(e.P.g); sueltaChar(e.P.g) } e.P = r.P; e.ticks = r.ticks; e.o.add(r.g); e.cls = cls; e.cur = null; e._sh = undefined;
 }
 const OV = $i('ov');
 
@@ -690,7 +694,9 @@ function retratoMio() {
   me.o.traverse(n => { if (n.isBone && /Chest|Spine/.test(n.name)) lomo(n); if (n.userData.aura && n.visible) { n.visible = false; ocultas.push(n) } });
   const p = snapPortrait(me, 'me', { H: 1, ty: h + (deUna ? .1 : .13), fr: h * (deUna ? .5 : .8), ang: .35, fwd }); ocultas.forEach(c => c.visible = true); return p;
 }
-function dressMe() { TINTA.clase(S.cls); return dressEnt(G.me, S.cls, conAlas(Object.assign({}, S.o))).then(() => { $i('pcls').textContent = (ADV[S.cls] || CL[S.cls]).n; G.portWait = 20 }) }
+// con el menú abierto el mundo no se ve: tu personaje de afuera se viste una sola vez, al cerrar
+const enMenu = () => (typeof HEROE !== 'undefined' && HEROE.abierto) || (typeof SALON !== 'undefined' && SALON.abierto);
+function dressMe() { if (enMenu()) { G.vestirLuego = 1; return Promise.resolve() } G.vestirLuego = 0; return dressEnt(G.me, S.cls, conAlas(Object.assign({}, S.o))).then(() => { $i('pcls').textContent = (ADV[S.cls] || CL[S.cls]).n; G.portWait = 20 }) }
 
 function bolsa() {
   if (typeof FORJA !== 'undefined') return FORJA.bolsa();
@@ -753,11 +759,12 @@ const _v = new T.Vector3();
 // Nombres bajo los pies (como en los MMORPG de Ragnarok): nivel + nombre; barra de vida si es tu objetivo o lo golpeaste.
 // Arriba de la cabeza solo van los avisos: misión (! ?), globos de chat y carteles de venta.
 function updTags() {
-  const w = innerWidth, h = innerHeight, q = QUESTS[S.q], vis = [], mn = $i('menu').getBoundingClientRect(), bajoMenu = (x, y) => mn.width && x > mn.left - 40 && x < mn.right + 40 && y < mn.bottom + 4;   // los nombres no se montan sobre el menú
+  // zonas de la pantalla con paneles: ningún nombre, globo ni signo se monta encima
+  const w = innerWidth, h = innerHeight, q = QUESTS[S.q], vis = []; if (!updTags.z || (updTags.n = (updTags.n || 0) + 1) % 30 === 0) updTags.z = [...document.querySelectorAll('#menu,#quest,#me,#mapbox,#act>*,#chat')].map(n => n.getBoundingClientRect()).filter(r => r.width).map(r => [r.left, r.top, r.right, r.bottom]);
   for (const e of G.ents) {
     const tg = e.tag; if (!e.o.visible || !e.o.parent || dist(e, G.me) > 48 || e.dead) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue }
     const gy = e.o.position.y; _v.set(e.x, gy - .05, e.z).project(cam); if (_v.z > 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue }
-    if (bajoMenu((_v.x + 1) / 2 * w, (1 - _v.y) / 2 * h)) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue } tg.style.display = ''; tg.style.left = ((_v.x + 1) / 2 * w) + 'px'; tg.style.top = ((1 - _v.y) / 2 * h) + 'px';
+    tg.style.display = ''; tg.style.left = ((_v.x + 1) / 2 * w) + 'px'; tg.style.top = ((1 - _v.y) / 2 * h) + 'px';
     let html, head = '', cls;
     if (e.kind === 'mob') { const sel = G.tgt === e, show = sel || e.hitT && G.t - e.hitT < 6 || e.d.boss, dl = e.d.lv - S.L;
       cls = 'tag ' + (e.d.boss ? 'boss' : 'mob' + (dl >= 8 ? ' vh' : dl >= 4 ? ' hi' : dl <= -10 ? ' gr' : '')) + (sel ? ' sel' : '');
@@ -774,14 +781,14 @@ function updTags() {
     if (pri >= 5 && e.kind === 'mob' && dE > 30) { tg.style.visibility = 'hidden'; continue }
     vis.push({ tg, x: (_v.x + 1) / 2 * w, y: (1 - _v.y) / 2 * h, pri });
     if (head) { if (!e.hd) { e.hd = document.createElement('div'); e.hd.className = 'hd'; OV.appendChild(e.hd) }
-      _v.set(e.x, gy + e.h + .1, e.z).project(cam); e.hd.style.display = bajoMenu((_v.x + 1) / 2 * w, (1 - _v.y) / 2 * h - 26) ? 'none' : ''; e.hd.style.left = ((_v.x + 1) / 2 * w) + 'px'; e.hd.style.top = ((1 - _v.y) / 2 * h) + 'px';
-      if (e.hd._h !== head) { e.hd.innerHTML = head; e.hd._h = head } }
+      if (e.hd._h !== head) { e.hd.innerHTML = head; e.hd._h = head; e.hd._w = 0 }
+      _v.set(e.x, gy + e.h + .1, e.z).project(cam); const hx = (_v.x + 1) / 2 * w, hy = (1 - _v.y) / 2 * h; e.hd.style.display = ''; e.hd.style.left = hx + 'px'; e.hd.style.top = hy + 'px'; vis.push({ tg: e.hd, x: hx, y: hy, pri: Math.max(2, pri + .5), sube: 1 }) }
     else if (e.hd) e.hd.style.display = 'none';
   }
   // Sin choques: si dos nombres se pisan, queda el más importante (tú, tu objetivo, el jefe, NPCs, el que golpeas, el más cercano).
-  vis.sort((a, b) => a.pri - b.pri); const usados = [];
+  vis.sort((a, b) => a.pri - b.pri); const usados = [...updTags.z];
   for (const v of vis) { const tg = v.tg; if (!tg._w) { tg._w = tg.offsetWidth; tg._hh = tg.offsetHeight }
-    const r = [v.x - tg._w / 2 - 3, v.y - 2, v.x + tg._w / 2 + 3, v.y + tg._hh + 2];
+    const y0 = v.sube ? v.y - tg._hh : v.y, r = [v.x - tg._w / 2 - 3, y0 - 2, v.x + tg._w / 2 + 3, y0 + tg._hh + 2];
     const choca = v.pri > 1 && usados.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1]);
     tg.style.visibility = choca ? 'hidden' : ''; if (!choca) usados.push(r) }
   for (let i = G.dmg.length - 1; i >= 0; i--) { const d = G.dmg[i]; d.t += 1 / 60; _v.copy(d.p).project(cam); const pop = d.t < .12 ? 1 + (1 - d.t / .12) * .6 : 1;
@@ -819,9 +826,12 @@ function cullDeco() {
 // Calidad automática: si durante 3 s el juego va bajo 40 fps, baja un escalón (resolución → sombras chicas y menos pasto → sin sombras).
 const AUTO = { t: 0, n: 0, espera: 4 };
 function autoCalidad(rdt) {
-  if (document.hidden || GFX.nivel >= 3 || GFX.cal === 'ultra') return; AUTO.t += rdt; AUTO.n++; if (AUTO.t < 3) return;
+  if (document.hidden || AUTO.fija || GFX.nivel >= 3 || GFX.cal === 'ultra') return; if (enMenu()) { AUTO.t = AUTO.n = 0; return }   // con un menú abierto no se toca: cada cambio congela un momento
+  AUTO.t += rdt; AUTO.n++; if (AUTO.t < 3) return;
   const fps = AUTO.n / AUTO.t; AUTO.t = 0; AUTO.n = 0; if (AUTO.espera > 0) { AUTO.espera--; return }
-  if (fps >= 40) return; GFX.nivel++; AUTO.espera = 1;
+  // si bajar la resolución no ayudó, es el equipo el que va fijo (ahorro de batería a 30 fps): se devuelve la nitidez y no se insiste
+  if (GFX.nivel === 1 && fps < 40 && fps < AUTO.antes * 1.08) { GFX.nivel = 0; AUTO.fija = true; R.setPixelRatio(GFX.pr); dispatchEvent(new Event('resize')); return }
+  if (fps >= 40) return; AUTO.antes = fps; GFX.nivel++; AUTO.espera = 1;
   const piso = 1;   // nunca por debajo de 1: bajo eso el mundo se ve pixelado
   if (GFX.nivel === 1) { R.setPixelRatio(Math.max(piso, GFX.pr * .78)); dispatchEvent(new Event('resize')) }
   if (GFX.nivel === 2) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map && (sun.shadow.map.dispose(), sun.shadow.map = null); R.shadowMap.type = T.PCFShadowMap; PASTO_U.uR.value = 30; R.setPixelRatio(Math.max(1, GFX.pr * .66)); dispatchEvent(new Event('resize')) }
@@ -949,7 +959,7 @@ function loop(now) {
   avisosTick(dt); AMB_U.uT.value += dt; AMB_U.uP.value.set(me.x, me.o.position.y, me.z); cieloM && (cieloM.position.copy(cam.position), cieloM.rotation.y += dt * .0025); sun.position.set(me.x + 38, me.o.position.y + 31, me.z + 22); /* sol más bajo (≈35°): sombras largas */ PASTO_U.uP.value.set(me.x, me.o.position.y, me.z); sun.target.position.set(me.x, me.o.position.y, me.z);
   ringTick(dt); eventTick(dt);
   if (typeof SALON !== 'undefined' && SALON.abierto) SALON.render(rdt, t); else if (typeof HEROE !== 'undefined' && HEROE.abierto) HEROE.render(rdt, t); else { POST.render(); updTags() } updHud();
-  if (G.portWait != null && --G.portWait <= 0) { G.portWait = null; const p = retratoMio(); if (p) $i('pimg').src = p; else G.portWait = 40 }
+  if (G.vestirLuego && !enMenu()) dressMe(); if (G.portWait != null && !enMenu() && --G.portWait <= 0) { G.portWait = null; const p = retratoMio(); if (p) $i('pimg').src = p; else G.portWait = 40 }
   G.mmT -= dt; if (G.mmT <= 0) { G.mmT = .15; drawMini(); occlude(); cullDeco() } autoCalidad(rdt);
   G.saveT -= dt; if (G.saveT <= 0) { G.saveT = 10; save() }
 }

@@ -7,9 +7,6 @@ const HEROE = (() => {
   const CAT = { full: { n: 'Traje', ico: 'tunica' }, arma: { n: 'Arma', ico: 'espada' }, cuerpo: { n: 'Cuerpo', ico: 'armadura' }, manos: { n: 'Manos', ico: 'guantelete' }, pies: { n: 'Pies', ico: 'bota' }, cabeza: { n: 'Cabeza', ico: 'yelmo' }, cara: { n: 'Cara', ico: 'gema' }, boca: { n: 'Boca', ico: 'sello' },
     espalda: { n: 'Espalda', ico: 'alas' }, cola: { n: 'Cola', ico: 'espiritu' }, mascota: { n: 'Mascota', ico: 'garra' }, aura: { n: 'Aura', ico: 'halo' } };
   const AL = ['cabeza', 'cuerpo', 'manos', 'pies'], AR = ['arma', 'espalda', 'full', 'aura'], AX = ['cara', 'boca', 'cola', 'mascota'];
-  // a qué altura del cuerpo apunta la línea de luz de cada ranura (fracción del escenario)
-  const ANC = { cabeza: .13, cuerpo: .33, manos: .5, pies: .8, arma: .5, espalda: .3, anillo: .55, colgante: .25,
-    full: .38, cara: .17, boca: .22, cola: .6, mascota: .82, aura: .45 };
   const SRC = { tienda: 'Tienda', evento: 'Evento', mazmorra: 'Mazmorra', logro: 'Logro', clase: 'Clase', oculta: 'Arma oculta', forja: 'Forja', pronto: 'Próximamente' };
   const CY = '#e6c27a';
   const st = { on: false, modo: 'eq', tab: 'attr', bf: 'eq', flt: null, sel: null, op: null, res: null, enc: null, busy: false, cat: 'cuerpo', prev: null, pw: null };
@@ -113,9 +110,9 @@ const HEROE = (() => {
     let h = `<div class="hx-chipsc">${AX.map(x => `<button class="${c === x ? 'on' : ''}" data-a="cat" data-v="${x}">${CAT[x].n}</button>`).join('')}</div><div class="hx-h">${CAT[c].n} <small>${c === 'aura' ? 'se gana jugando' : 'apariencia'}</small></div>
       <p class="hx-p">${VISIBLE.includes(c) ? 'Luce cualquier pieza que hayas tenido y conserva el poder de la que llevas.' : 'Lo de la tienda es sólo apariencia: no brilla ni da poder.'} Toca algo para probártelo.</p>
       ${detalleAp(c, L, k0, pv)}<div class="hx-aps">${Object.entries(L).map(([k, it]) => { const o = origen(c, it), mio = tuyo(c, k), on = k0 === k, pr = pv === k;
-        return `<button class="hx-ap${on ? ' on' : ''}${pr ? ' pr' : ''}${mio ? '' : ' lk'} o-${k === 'none' ? 'none' : o}" data-a="ap" data-v="${k}" style="${it.c ? '--ac:' + it.c : ''}">
-          ${it.ic ? F.ico(it.ic, it.c || '#fff') : ''}<b>${esc2(it.n)}</b><small>${on && k === 'none' ? 'Puesto' : k === 'none' ? VISIBLE.includes(c) ? 'Seguir equipo' : 'Quitar' : on ? 'Puesto' : mio ? 'Tuyo' : o === 'tienda' ? '300 ✦' : '🔒 ' + (o === 'clase' ? ADV[deClase(k)].n : SRC[o])}</small></button>` }).join('')}</div>`;
-    h += `<label class="hx-chk"><input type="checkbox" data-a="prueba" ${G.prueba ? 'checked' : ''}> Modo prueba (ver todo sin desbloquear)</label>`;
+        return `<button class="hx-ap${on ? ' on' : ''}${pr ? ' pr' : ''}${mio ? '' : ' lk'} o-${k === 'none' ? 'none' : o}" data-a="ap" data-v="${k}" aria-label="${esc2(it.n)}" style="${it.c ? '--ac:' + it.c : ''}">
+          <span class="hx-ai">${it.ic ? F.ico(it.ic, it.c || '#fff') : k === 'none' || k === 'no' ? '' : `<b>${esc2(it.n)}</b>`}${mio || o === 'tienda' ? '' : '<i class="hx-lk"></i>'}</span><small>${k === 'none' ? VISIBLE.includes(c) ? 'Tu equipo' : 'Nada' : k === 'no' ? 'Ocultar' : on ? 'Puesto' : mio ? 'Tuyo' : o === 'tienda' ? '300 ✦' : o === 'clase' ? ADV[deClase(k)].n : SRC[o]}</small></button>` }).join('')}</div>`;
+    h += `<label class="hx-chk"><input type="checkbox" data-a="prueba" ${G.prueba ? 'checked' : ''}> Modo prueba: ver todo</label>`;
     return h;
   }
   function detalleAp(c, L, k0, pv) {
@@ -143,18 +140,16 @@ const HEROE = (() => {
     if (!H) return; const x = st.sel && F.find(st.sel); if (st.sel && !x) { st.sel = null; st.op = null }
     const eq = st.modo === 'eq', cls = (ADV[S.cls] || CL[S.cls] || { n: '' }).n, pw = F.poderHeroe();
     const side = eq ? (st.tab === 'bag' ? (x ? pDetalle(x) : pBolsa()) : x ? pDetalle(x) : pAtributos()) : pApariencia();
-    const ob = H.querySelector('.hx-body'), sy = ob ? ob.scrollTop : 0, sk = st.modo + st.tab + st.cat + st.bf + (st.sel || '');
-    H.innerHTML = `<i class="hx-scan"></i><i class="hx-frame t"></i><i class="hx-frame b"></i>
+    const sk = st.modo + st.tab + st.cat + st.bf + (st.sel || '');
+    H.dataset.modo = st.modo; pintaEn(H, `
       <div class="hx-top">
         <div class="hx-brand"><span class="hx-logo">${F.ico(eq ? 'armadura' : 'tunica', CY)}</span><div><b>${eq ? 'Equipamiento' : 'Apariencia'}</b><small>Héroe · ${esc2(S.name)}</small></div></div>
         <div class="hx-modos"><button class="${eq ? 'on' : ''}" data-a="modo" data-v="eq">Equipo</button><button class="${eq ? '' : 'on'}" data-a="modo" data-v="ap">Apariencia</button></div>
         <div class="hx-cur"><span>${F.ico('moneda', '#ffd34a')}<b>${nf(S.z)}</b></span><span class="cr"><i>✦</i><b>${nf(S.cris)}</b></span><span>${F.orb('temple')}<b>${F.has('temple')}</b></span><span>${F.orb('polvo')}<b>${F.has('polvo')}</b></span></div>
         <button class="hx-x" data-a="x" aria-label="Cerrar"><i>×</i></button></div>
       <div class="hx-main">
-        <svg class="hx-lines" id="hxLines"></svg>
         <div class="hx-col">${(eq ? GL : AL).map((s, i) => (eq ? slotEq(s) : slotAp(s)).replace('class="hx-slot', `style="--i:${i}" class="hx-slot`)).join('')}</div>
         <div class="hx-stage" id="hxStage">
-          <i class="hx-brk a"></i><i class="hx-brk b"></i><i class="hx-brk c"></i><i class="hx-brk d"></i>
           <div class="hx-id"><span class="hx-lv"><small>Nv</small><b>${S.L}</b></span><div><b>${esc2(S.name)}</b><small>${esc2(cls)}</small></div></div>
           <div class="hx-pow"><small>Poder de combate</small><b id="hxPow">${nf(st.pw == null ? pw : st.pw)}</b><i id="hxDelta"></i></div>
           ${st.prev ? '<div class="hx-prueba">Probándote · no está puesto</div>' : ''}
@@ -164,20 +159,9 @@ const HEROE = (() => {
         <div class="hx-col der">${(eq ? GR : AR).map((s, i) => (eq ? slotEq(s, 1) : slotAp(s, 1)).replace('class="hx-slot', `style="--i:${i}" class="hx-slot`)).join('')}</div>
         <aside class="hx-side">${eq ? `<div class="hx-tabs"><button class="${st.tab === 'attr' ? 'on' : ''}" data-a="tab" data-v="attr">Atributos</button><button class="${st.tab === 'bag' ? 'on' : ''}" data-a="tab" data-v="bag">Bolsa <small>${S.inv.length}</small></button></div>` : `<div class="hx-tabs"><button class="on">Ropero</button></div>`}
           <div class="hx-body">${side}</div></aside>
-      </div>`;
-    const tf = H.querySelector('.hx-ftira'); if (tf) { if (st.fsx == null) { const on = tf.querySelector('.on'); st.fsx = on ? Math.max(0, on.offsetLeft - 60) : 0 } tf.scrollLeft = st.fsx; tf.onscroll = () => st.fsx = tf.scrollLeft } if (sk === st.sk) { const nb = H.querySelector('.hx-body'); if (nb) nb.scrollTop = sy } st.sk = sk;
-    poder(pw); requestAnimationFrame(lineas);
-  }
-  // líneas de luz: de cada ranura al punto del cuerpo que equipa
-  function lineas() {
-    if (!H || !st.on) return; const m = H.querySelector('.hx-main'), sv = H.querySelector('#hxLines'), sg = H.querySelector('#hxStage'); if (!m || !sv || !sg) return;
-    const R0 = m.getBoundingClientRect(), rs = sg.getBoundingClientRect(); sv.setAttribute('viewBox', `0 0 ${R0.width} ${R0.height}`);
-    const cx = rs.left + rs.width / 2 - R0.left; let p = '';
-    H.querySelectorAll('.hx-slot').forEach(s => { const r = s.getBoundingClientRect(); if (!r.width) return; const der = s.classList.contains('der'), dir = der ? -1 : 1;
-      const y = r.top + r.height / 2 - R0.top, x0 = (der ? r.left : r.right) - R0.left, x1 = x0 + dir * 16, tx = cx - dir * Math.min(70, rs.width * .12), ty = rs.top - R0.top + rs.height * (ANC[s.dataset.v] || .5);
-      const c = s.dataset.c || CY, on = s.classList.contains('on'), vac = s.classList.contains('vac');
-      p += `<g class="${on ? 'on' : ''}${vac ? ' vac' : ''}" style="--lc:${c}"><path d="M${x0} ${y}H${x1}L${tx} ${ty}"/><path class="fl" d="M${x0} ${y}H${x1}L${tx} ${ty}"/><circle cx="${x0}" cy="${y}" r="2.6"/><circle class="dt" cx="${tx}" cy="${ty}" r="3"/></g>` });
-    sv.innerHTML = p;
+      </div>`);
+    const tf = H.querySelector('.hx-ftira'); if (tf) { if (st.fsx == null) { const on = tf.querySelector('.on'); st.fsx = on ? Math.max(0, on.offsetLeft - 60) : 0 } if (tf.scrollLeft !== st.fsx) tf.scrollLeft = st.fsx; tf.onscroll = () => st.fsx = tf.scrollLeft } if (sk !== st.sk) { const nb = H.querySelector('.hx-body'); if (nb) nb.scrollTop = 0 } st.sk = sk;
+    poder(pw);
   }
   // el número de poder sube contando (y muestra cuánto cambió)
   let powA = null;
@@ -190,7 +174,7 @@ const HEROE = (() => {
     powA = requestAnimationFrame(step); if (de > 0) destello();
   }
   // texto grande sobre el escenario (+8, FALLO, Divino…)
-  function fxTexto(html, cls) { const s = H && H.querySelector('#hxStage'); if (!s) return; const d = document.createElement('div'); d.className = 'hx-fx ' + (cls || ''); d.innerHTML = `<i class="rays"></i><div>${html}</div>`; s.appendChild(d); setTimeout(() => d.remove(), 2000) }
+  function fxTexto(html, cls) { const s = H && H.querySelector('#hxStage'); if (!s) return; s.querySelectorAll('.hx-fx').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'hx-fx ' + (cls || ''); d.innerHTML = `<i class="rays"></i><div>${html}</div>`; s.appendChild(d); setTimeout(() => d.remove(), 2000) }
 
   // ---------------- acciones ----------------
   function clic(ev) {
@@ -202,13 +186,13 @@ const HEROE = (() => {
     if (a === 'modo') { if (st.modo === v) return; st.modo = v; st.prev = null; modelo(); entrada(); escanear() }
     else if (a === 'tab') { st.tab = v; if (v === 'attr') st.sel = null; st.op = null }
     else if (a === 'slot') { const it = S.eq[v]; st.tab = 'bag'; st.bf = 'eq'; st.op = null; st.res = null; if (it) { st.sel = it.u; st.flt = v } else { st.sel = null; st.flt = v } }
-    else if (a === 'sel') { st.sel = v; st.op = null; st.res = null }
+    else if (a === 'sel') { st.sel = v; st.op = null; st.res = null; const x = F.find(v); if (x) setTimeout(() => adelanta(x.it), 60) }
     else if (a === 'back') { st.sel = null; st.op = null; st.res = null }
     else if (a === 'bf') { st.bf = v; st.sel = null }
     else if (a === 'flt') st.flt = null;
     else if (a === 'ord') S.inv.sort((x, y) => y.t - x.t || y.q - x.q || F.SLOT_K.indexOf(x.s) - F.SLOT_K.indexOf(y.s) || y.r - x.r);
-    else if (a === 'equip') { const it = S.inv.find(i => i.u === v); F.equipar(v); if (it) { st.sel = it.u; pose(it.s); escanear(RAR[it.q].c); fx = ['<small>Equipado</small><b>' + esc2(corto(it)) + '</b>', 'eq', RAR[it.q].c] } }
-    else if (a === 'quitar') { F.quitar(v); st.sel = null }
+    else if (a === 'equip') { const it = S.inv.find(i => i.u === v); F.equipar(v); modelo(); if (it) { st.sel = it.u; pose(it.s); escanear(RAR[it.q].c); fx = ['<small>Equipado</small><b>' + esc2(corto(it)) + '</b>', 'eq', RAR[it.q].c] } }
+    else if (a === 'quitar') { F.quitar(v); modelo(); st.sel = null }
     else if (a === 'salon') return SALON.abrir(v, st.sel);
     else if (a === 'pot') drink();
     else if (a === 'plr' && S.plR) { S.plR--; const p = MAPAS[S.save].spawn; cerrar(); travel(S.save, p[0], p[1]); return }
@@ -228,7 +212,7 @@ const HEROE = (() => {
     updHud(true); save(); pintar();
     if (fx) { const c = fx[2]; fxTexto(fx[0], fx[1]); const d = H.querySelector('.hx-fx:last-child'); if (d) d.style.setProperty('--fc', c) }
   }
-  function entrada() { if (!H) return; H.classList.remove('entra'); void H.offsetWidth; H.classList.add('entra'); clearTimeout(entrada.t); entrada.t = setTimeout(() => { H.classList.remove('entra'); lineas() }, 1300) }
+  function entrada() { if (!H) return; H.classList.remove('entra'); void H.offsetWidth; H.classList.add('entra'); clearTimeout(entrada.t); entrada.t = setTimeout(() => { H.classList.remove('entra') }, 1300) }
 
   // ---------------- estudio 3D: pedestal holográfico, anillos, rejilla y luces ----------------
   let E3 = null, M = null, mKey = '', mTok = 0, yaw = .5, vYaw = 0, idle = 9, drag = null, zf = 1, t3 = 0;
@@ -261,14 +245,25 @@ const HEROE = (() => {
   function carga(c) { if (!E3) return; E3.carga = 1; E3.ccol.set(c || '#ffd34a') }
   function pose(s) { if (!M || !M.ent.P) return; try { if (s === 'arma') play(M.ent, (COMBO[M.ent.P.style] || COMBO.espada)[0], M.ent.P.wcol); else play(M.ent, [[.3, { s: [-.12, 0, 0], hd: [-.15, 0, 0], uaL: [0, 0, .5], uaR: [0, 0, -.5] }, 'o'], [.35, {}, 'io']], '#fff') } catch (e) {} }
   // las luces del escenario son más fuertes que las del mundo: el equipo pintado usa una copia un poco más oscura
-  const TN = new Map(); function tenue(m) { let c = TN.get(m); if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.color.multiplyScalar(.6); TN.set(m, c) } return c }
-  async function modelo() {
-    const o = Object.assign({}, S.o); if (st.prev) ponAp(o, st.prev.c, st.prev.k); conAlas(o);
-    const key = S.cls + JSON.stringify(o); if (key === mKey && M) return; mKey = key; const tk = ++mTok;
-    let r; try { r = await buildChar(S.cls, o) } catch (e) { console.warn('heroe', e); return }
-    if (tk !== mTok || !E3) return;
-    if (M) E3.hold.remove(M.g);
+  const TN = new WeakMap(); function tenue(m) { let c = TN.get(m); if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.color.multiplyScalar(.6); TN.set(m, c) } return c }
+  const aspectoDe = o => { if (st.prev) ponAp(o, st.prev.c, st.prev.k); conAlas(o); return o }, llave = o => S.cls + JSON.stringify(o);
+  // arma un personaje listo para el escenario, con sus materiales ya compilados: ponérselo después es instantáneo
+  async function prepara(o) {
+    const r = await buildChar(S.cls, o); if (!E3) return r;
     r.g.traverse(n => { if (n.isMesh) { if (n.material.isMeshToonMaterial && n.material.userData.done) n.material = tenue(n.material); n.castShadow = false; n.frustumCulled = false; if (/^HEROE/.test(n.material.name || '')) n.material.color.setScalar(.5) } });   // las luces del escenario queman a los héroes de una pieza
+    r.g.visible = false; E3.hold.add(r.g); try { R.compile(E3.sc, E3.cam) } catch (e) {} r.g.traverse(n => { for (const m of n.material ? [].concat(n.material) : []) for (const v of [...Object.values(m), ...Object.values(m.uniforms || {}).map(u => u && u.value)]) if (v && v.isTexture && v.image && v.version) try { R.initTexture(v) } catch (e) {} });   // las texturas también suben antes
+    E3.hold.remove(r.g); r.g.visible = true; return r;
+  }
+  let PRE = null; const tira = p => p && p.p.then(r => r && sueltaChar(r.g)).catch(() => { });
+  function adelanta(it) {
+    if (!it || !VISIBLE.includes(it.s) || S.eq[it.s] === it) return; const v = S.eq[it.s], o = Object.assign({}, S.o); S.eq[it.s] = it; try { if (it.s === 'arma') Object.assign(o, F.aspecto(it)); aspectoDe(o) } finally { if (v) S.eq[it.s] = v; else delete S.eq[it.s] }
+    const key = llave(o); if (key === mKey || PRE && PRE.key === key) return; tira(PRE); PRE = { key, p: prepara(o) }; PRE.p.catch(() => { });
+  }
+  async function modelo() {
+    const o = aspectoDe(Object.assign({}, S.o)), key = llave(o); if (key === mKey && M) return; mKey = key; const tk = ++mTok; let r, p = PRE && PRE.key === key ? PRE : null; if (p) PRE = null;
+    try { r = await (p ? p.p : prepara(o)) } catch (e) { console.warn('heroe', e); return }
+    if (tk !== mTok || !E3) return sueltaChar(r.g);
+    if (M) { E3.hold.remove(M.g); sueltaChar(M.g) }
     M = { g: r.g, s0: r.g.scale.x, ent: { P: r.P, ticks: r.ticks, x: 0, z: 0, mv: 0, walkPh: 0, blink: 2, face: 0, show: true } }; E3.hold.add(r.g);
     r.g.updateMatrixWorld(true); const au = r.g.children.filter(n => n.userData.aura); au.forEach(n => r.g.remove(n)); const bb = new T.Box3().setFromObject(r.g); au.forEach(n => r.g.add(n)); if (isFinite(bb.max.y)) { E3.box.h = Math.min(3.2, Math.max(1.4, bb.max.y - Math.max(0, bb.min.y))) }
     M.pop = 0;
@@ -313,7 +308,6 @@ const HEROE = (() => {
     addEventListener('keydown', e => { if (!st.on || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase();
       if (k === 'escape' || k === 'i' || k === 'v' && st.modo === 'ap') { e.stopImmediatePropagation(); e.preventDefault(); cerrar() }
       else if (k === 'v') { e.stopImmediatePropagation(); st.modo = 'ap'; pintar(); modelo(); entrada() } }, true);
-    addEventListener('resize', () => { if (st.on) requestAnimationFrame(lineas) });
   }
   function abrir(modo) {
     if (!S || !G.started) return; if (!S.eq) F.init(); crear(); try { $i('win').hidden = true; closeDlg() } catch (e) {}
@@ -321,11 +315,13 @@ const HEROE = (() => {
     st.on = true; H.hidden = false; document.body.classList.add('heroe-on'); st.fon = false; st.fpv = null; estudio(); FONDOS.monta(E3); E3.intro = 0; pintar(); entrada(); modelo(); setTimeout(() => escanear(), 450);
   }
   function cerrar() {
-    if (!st.on) return; st.on = false; if (H) H.hidden = true; document.body.classList.remove('heroe-on'); st.prev = null; st.enc = null; drag = null;
+    if (!st.on) return; st.on = false; if (H) H.hidden = true; document.body.classList.remove('heroe-on'); st.prev = null; st.enc = null; drag = null; tira(PRE); PRE = null;
     try { updHud(true) } catch (e) {}
   }
 
   // ---------------- enganches ----------------
+  const listos = []; const espera = setInterval(() => { if (!S || !G.started || !S.eq) return; clearInterval(espera); const K = new Set(Object.values(CAT).map(c => c.ico).concat('moneda', 'espada', 'escudo', 'cruz', 'estrella', 'estallido', 'rayo', 'bota', 'martillo', 'pergamino')); for (const it of F.todos()) K.add(F.icono(it.it)); for (const s of F.SLOT_K) K.add(F.icono({ s, b: s === 'arma' ? estilo() : tipoP(), t: 0 }));
+    for (const k of K) { const u = (F.ico(k, '#fff').match(/src="([^"]+)"/) || [])[1]; if (u) { const i = new Image(); i.src = u; listos.push(i) } } }, 2500);
   F.bolsa = () => { st.tab = 'bag'; abrir('eq') };
   bolsa = () => { st.tab = 'bag'; abrir('eq') };
   vestir = () => abrir('ap');

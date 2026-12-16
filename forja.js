@@ -139,8 +139,10 @@ const FORJA = (() => {
     S.mats.temple = (S.mats.temple || 0) + 3; S.mats.polvo = (S.mats.polvo || 0) + 1;
     ver++;
   }
+  // cómo se ve un arma puesta: refinado, rareza y si es oculta
+  const aspecto = w => ({ ref: w ? w.r : 0, rar: w ? Math.max(ETAPAS[w.t].rar, w.q >= 3 ? 3 : w.q >= 2 ? 2 : 0) : 0, oc: w && w.x || '' });
   function sync(dress) {
-    const w = S.eq.arma, ref = w ? w.r : 0, rar = w ? Math.max(ETAPAS[w.t].rar, w.q >= 3 ? 3 : w.q >= 2 ? 2 : 0) : 0;
+    const w = S.eq.arma, { ref, rar } = aspecto(w);
     const ala = VISIBLE.map(s => S.eq[s] ? S.eq[s].t : '-').join();   // todo lo que te equipas se ve puesto
     S.own = S.own || {}; for (const it of [...S.inv, ...Object.values(S.eq)]) if (it && VISIBLE.includes(it.s)) S.own[it.s + ':' + (it.x ? 'x_' + it.x : 'e' + it.t)] = 1;   // y queda en tu ropero
     const oc = w && w.x || ''; const ch = (S.o.oc || '') !== oc || S.o.ref !== ref || S.o.rar !== rar || sync.ala !== ala; sync.ala = ala; S.o.ref = ref; S.o.rar = rar; S.o.oc = oc; ver++;
@@ -425,5 +427,5 @@ const FORJA = (() => {
   };
 
   return { ETAPAS, SLOT_K, SLOT_N, ROM, RAR_M, GRADO, MAXR, BAG, RESON, nuevo, tipoArm, nombre, total, base, bonos, init, sync, forja, refina, encanta, tienda, bolsa, equipar, quitar, receta, ui,
-    card, ficha, filas, icono, ico, find, todos, refCosto, refinarPieza, encCosto, encantarPieza, revertirEnc, ranuras, precio, brilla, resonancia, puede, previo, maest, oddsForja, forjarPieza, poderPieza, poderHeroe, NOMK, fmtK, orb, matN, has, toca() { ver++; sync(false) }, get ver() { return ver } };
+    card, ficha, filas, icono, ico, find, todos, refCosto, refinarPieza, encCosto, encantarPieza, revertirEnc, ranuras, precio, brilla, resonancia, puede, previo, maest, oddsForja, forjarPieza, aspecto, poderPieza, poderHeroe, NOMK, fmtK, orb, matN, has, toca() { ver++; sync(false) }, get ver() { return ver } };
 })();

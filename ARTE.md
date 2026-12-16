@@ -197,3 +197,9 @@ Para agregar uno: una línea en `L` con su meta; cielo animado = un `modo` nuevo
 
 Pruebas: `ia3d/prueba.js` (`lista(clase, nivel)`) y `ia3d/forzar.js` (elige qué rareza sale).
 
+## Celular (2026-12-16)
+- Todo lo del celular apaisado vive en `ui/celu.css` (se carga al final). Márgenes: `--iz`, `--de`, `--ab`; nada se dibuja fuera de ellos (isla dinámica, barra de inicio).
+- Lo que se toca mide 44 px o más (filas de Atributos: 46×34). Letra mínima 12–13 px sobre el panel.
+- Con una ventana abierta el resto de la interfaz y los nombres del mundo se esconden. Los nombres del mundo no se escriben encima de paneles ni de otros nombres (`updTags`).
+- Equipar: la pieza se prepara al abrir su ficha (`adelanta`), el personaje del mundo se viste al cerrar el menú, y lo reemplazado se libera con `sueltaChar`.
+- Para probar: 852×393 simulando la isla (`--sl:59px; --sr:20px; --sb:21px` en `:root`), y 667×375 sin isla.

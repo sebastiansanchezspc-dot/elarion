@@ -55,7 +55,7 @@ body.heroe-on>*:not(#cv):not(#equipo):not(#salon):not(#toast):not(#lvup):not(scr
 :is(#equipo,#salon) .hx-slot{position:relative;width:76px;height:76px;flex:none}
 :is(#equipo,#salon) .hx-ic{position:absolute;inset:0;display:block}
 :is(#equipo,#salon) .hx-ic.gde{position:relative;inset:auto;width:74px;height:74px;flex:none}
-:is(#equipo,#salon) .hx-hx,:is(#equipo,#salon) .hx-tile,:is(#equipo,#salon) .hx-ap{border-radius:var(--r);border:var(--bc);background:var(--brillo),linear-gradient(168deg,color-mix(in srgb,var(--rk) 88%,#1a1f52),color-mix(in srgb,var(--rk) 74%,#fff));box-shadow:var(--sc)}
+:is(#equipo,#salon) .hx-hx,:is(#equipo,#salon) .hx-tile{border-radius:var(--r);border:var(--bc);background:var(--brillo),linear-gradient(168deg,color-mix(in srgb,var(--rk) 88%,#1a1f52),color-mix(in srgb,var(--rk) 74%,#fff));box-shadow:var(--sc)}
 :is(#equipo,#salon) .hx-hx{position:absolute;inset:0}
 :is(#equipo,#salon){--rk:#8b94b4}:is(#equipo,#salon) .q1{--rk:#3f8fe0}:is(#equipo,#salon) .q2{--rk:#9560e0}:is(#equipo,#salon) .q3{--rk:#f09a2c}
 :is(#equipo,#salon) .hx-ic .i3{inset:3px}
@@ -134,9 +134,6 @@ body.heroe-on>*:not(#cv):not(#equipo):not(#salon):not(#toast):not(#lvup):not(scr
 :is(#equipo,#salon) .hx-poder{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:linear-gradient(100deg,color-mix(in srgb,var(--c) 30%,#fff),rgba(255,255,255,.6))}:is(#equipo,#salon) .hx-poder b{font-size:17px;font-weight:800;color:color-mix(in srgb,var(--c) 45%,#1d1740)}:is(#equipo,#salon) .hx-poder p{margin:2px 0;font-size:14px}:is(#equipo,#salon) .hx-poder small{font-size:13px;color:var(--tx2)}
 #equipo .hx-sock small{margin-left:auto;color:var(--tx2)}#equipo .hx-acts{flex-wrap:wrap}#equipo .hx-acts .hx-btn:first-child{flex:1 0 100%}
 /* ropero */
-#equipo .hx-ap:is(.o-none){--rk:#a9b4da}#equipo .hx-ap.o-none::before,#equipo .hx-ap[data-v=no]::before{content:"";position:absolute;left:50%;top:38%;width:26px;height:26px;margin:-13px;border:4px solid #fff;border-radius:50%}#equipo .hx-ap.o-none::before{background:linear-gradient(45deg,transparent 43%,#fff 43% 57%,transparent 57%)}#equipo .hx-ap[data-v=no]{--rk:#a9b4da}#equipo .hx-ap[data-v=no]::before{border-radius:60% 10%;transform:rotate(45deg) scale(.8)}
-#equipo .hx-ap.lk{filter:none;--rk:#9aa3c4}#equipo .hx-ap.lk .i3{opacity:.62;filter:saturate(.45)}
-#equipo .hx-ap:not(:has(.i3)) b{display:grid;place-items:center;position:absolute;inset:4px 4px 18px;font:700 13px/1.1 var(--ff);color:#fff;text-align:center;overflow:hidden}
 #equipo .hx-apd{margin-bottom:12px;padding:10px 12px;border-radius:8px;background:var(--fila)}#equipo .hx-lock{margin:6px 0 0;font-size:14px}#equipo .hx-av div{position:relative;display:flex;justify-content:space-between;margin-top:6px;padding-bottom:8px;font-size:14px}#equipo .hx-av i{position:absolute;left:0;right:0;bottom:0;height:5px;border-radius:3px;background:linear-gradient(var(--ac),var(--ac)) 0/var(--p) 100% no-repeat,var(--pista)}#equipo .hx-av .ok b{color:var(--ok)}
 /* texto grande sobre el héroe al equipar */
 #equipo .hx-fx{position:absolute;left:0;right:0;bottom:16%;text-align:center;pointer-events:none;animation:eqFx 1.9s both}#equipo .hx-fx small{display:block;font:700 17px/1 var(--ff);color:#fff;-webkit-text-stroke:3px var(--bo);paint-order:stroke fill}#equipo .hx-fx b{font:800 34px/1.1 var(--ff);color:#fff;-webkit-text-stroke:5px color-mix(in srgb,var(--fc,#5468d8) 70%,#1a1f52);paint-order:stroke fill}@keyframes eqFx{0%{opacity:0;transform:translateY(24px)}15%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
@@ -201,3 +198,15 @@ body.heroe-on>*:not(#cv):not(#equipo):not(#salon):not(#toast):not(#lvup):not(scr
 #equipo .hx-fondos .hx-x i::before,#equipo .hx-fondos .hx-x i::after{background:#5468d8!important;box-shadow:none!important;-webkit-text-stroke:0}
 #salon .hx-tile:has(.sl-eq) .hx-tr{display:none}
 @media (max-height:520px){#salon .sl-et button{width:52px;font-size:11px}#equipo .hx-body .hx-tabs button,#equipo .hx-body .hx-sub button{padding-left:9px!important;padding-right:9px!important;font-size:13px!important}#equipo .hx-body{scrollbar-width:thin}}
+/* ---------- ropero: el dibujo en su casilla y el texto debajo ---------- */
+#equipo .hx-aps{grid-template-columns:repeat(4,1fr);gap:12px 10px}
+#equipo .hx-ap{--rk:#4d8fe0;position:relative;display:flex;flex-direction:column;gap:5px;aspect-ratio:auto;min-width:0}
+#equipo .hx-ap::after,#equipo .hx-ap::before{display:none}
+#equipo .hx-ai{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:var(--r);border:var(--bc);background:var(--brillo),linear-gradient(168deg,color-mix(in srgb,var(--rk) 88%,#1a1f52),color-mix(in srgb,var(--rk) 74%,#fff));box-shadow:var(--sc);overflow:hidden}
+#equipo .hx-ap .i3{inset:3px}#equipo .hx-ap small{position:static;font:700 13.5px/1.1 var(--ff);color:var(--tx);-webkit-text-stroke:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#equipo .hx-ap.on .hx-ai,#equipo .hx-ap.pr .hx-ai{box-shadow:0 0 0 3.5px var(--ac),0 0 12px var(--ac)}#equipo .hx-ap.on small{color:#1290b5}
+#equipo .hx-ap.lk{filter:none;--rk:#94a0c8}#equipo .hx-ap.lk .i3{opacity:.8;filter:saturate(.5)}
+#equipo .hx-ai b{display:grid;place-items:center;position:absolute;inset:4px;font:700 12.5px/1.1 var(--ff);color:#fff;text-align:center;overflow:hidden}
+#equipo .hx-ap:is(.o-none,[data-v=no]){--rk:#a9b4da}#equipo .hx-ap.o-none .hx-ai::before{content:"";position:absolute;inset:27%;border:4px solid #fff;border-radius:50%;background:linear-gradient(45deg,transparent 43%,#fff 43% 57%,transparent 57%)}#equipo .hx-ap[data-v=no] .hx-ai::before{content:"";position:absolute;inset:31%;border:4px solid #fff;border-radius:60% 10%;transform:rotate(45deg)}
+#equipo .hx-lk{position:absolute;right:5px;bottom:5px;width:15px;height:12px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #34406e}#equipo .hx-lk::before{content:"";position:absolute;left:3px;bottom:12px;width:5px;height:5px;border:2px solid #fff;border-bottom:0;border-radius:6px 6px 0 0;box-shadow:0 -1px 0 1px #34406e}
+#equipo .hx-ap:active .hx-ai,:is(#equipo,#salon) :is(.hx-tile,.hx-slot,.sl-sl,.hx-btn):active{transform:scale(.95)}

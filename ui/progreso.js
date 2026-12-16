@@ -247,17 +247,20 @@ const PROG = (() => {
     const P2 = (x, z) => [(x + W.W / 2) * k, (z + W.Hh / 2) * kz];
     g.imageSmoothingEnabled = true; g.filter = 'brightness(1.45) saturate(1.2)'; g.drawImage(W.mm, 0, 0, N, N); g.filter = 'none';
     const vg = g.createRadialGradient(N / 2, N / 2, N * .35, N / 2, N / 2, N * .72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.4)'); g.fillStyle = vg; g.fillRect(0, 0, N, N);
-    const txt = (t, x, y, c, f) => { g.font = f || '700 15px Asap,sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(8,10,16,.85)'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y) };
+    // la letra crece si el mapa se ve chico (celular) y un nombre que pisaría a otro no se escribe
+    const z = Math.max(1, 12 * N / (cv.clientWidth || N) / 14), puestos = [];
+    const txt = (t, x, y, c, f) => { f = (f || '700 15px Asap,sans-serif').replace(/(\d+)px/, (_, n) => Math.round(n * z) + 'px'); g.font = f; const m = g.measureText(t).width / 2 + 4, al = parseInt(f.slice(4)) + 2; x = Math.max(m + 4, Math.min(N - m - 4, x)); y = Math.max(al, Math.min(N - 6, y)); if (puestos.some(q => Math.abs(q[0] - x) < q[2] + m && Math.abs(q[1] - y) < (q[3] + al) / 2)) return; puestos.push([x, y, m, al]);
+      g.font = f || '700 15px Asap,sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(8,10,16,.85)'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y) };
+    for (const p of mp.portales) { const [x, y] = P2(p.x, p.z); g.save(); g.shadowColor = '#7fd8ff'; g.shadowBlur = 16; g.fillStyle = '#7fd8ff'; g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); g.restore();
+      g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke(); const lx = Math.max(70, Math.min(N - 70, x)), ly = y < 40 ? y + 28 : y - 16; txt('→ ' + p.n, lx, ly, '#bff0ff', '800 15px Asap,sans-serif') }
+    { const [x, y] = P2(me.x, me.z); txt('Tú', x, y + 13 + 15 * z, '#c8ffd8', '800 13px Asap,sans-serif') }
     // monstruos (puntos) y jefes (con nombre)
     for (const e of G.mobs) { if (e.dead) continue; const [x, y] = P2(e.x, e.z), boss = e.d.boss; g.fillStyle = boss ? '#ff9a1f' : '#ff5050'; g.beginPath(); g.arc(x, y, boss ? 7 : 3.2, 0, TAU); g.fill();
       if (boss) { g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); txt(e.d.n, x, y - 12, '#ffcf7a') } }
     for (const e of G.ents) { if (e.kind !== 'npc') continue; const [x, y] = P2(e.x, e.z); g.fillStyle = '#ffd34a'; g.beginPath(); g.arc(x, y, 5.5, 0, TAU); g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#3a2a08'; g.stroke();
-      txt(e.npc.n, x, y - 10, '#fff3c8', '700 13px Asap,sans-serif'); if (e.npc.sub) txt(e.npc.sub, x, y + 18, '#ffd77a', '600 11px Asap,sans-serif') }
-    for (const p of mp.portales) { const [x, y] = P2(p.x, p.z); g.save(); g.shadowColor = '#7fd8ff'; g.shadowBlur = 16; g.fillStyle = '#7fd8ff'; g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); g.restore();
-      g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke(); const lx = Math.max(70, Math.min(N - 70, x)), ly = y < 40 ? y + 28 : y - 16; txt('→ ' + p.n, lx, ly, '#bff0ff', '800 15px Asap,sans-serif') }
+      txt(e.npc.n, x, y - 10, '#fff3c8', '700 13px Asap,sans-serif'); if (e.npc.sub && z < 1.3) txt(e.npc.sub, x, y + 18, '#ffd77a', '600 11px Asap,sans-serif') }
     const d = me.dest || (G.goal && G.goal.map === G.map ? G.goal : null); if (d) { const [x0, y0] = P2(me.x, me.z), [x, y] = P2(d.x, d.z); g.strokeStyle = 'rgba(126,224,160,.95)'; g.setLineDash([8, 6]); g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke(); g.setLineDash([]) }
     const [px, py] = P2(me.x, me.z); g.save(); g.translate(px, py); g.rotate(-me.face + Math.PI); g.fillStyle = '#7ee0a0'; g.strokeStyle = '#06210f'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -15); g.lineTo(11, 11); g.lineTo(0, 5); g.lineTo(-11, 11); g.closePath(); g.fill(); g.stroke(); g.restore();
-    txt('Tú', px, py + 28, '#c8ffd8', '800 13px Asap,sans-serif');
   }
 
   // ----- Mapa del mundo: un reino pintado, sólo con nombres -----
@@ -269,7 +272,7 @@ const PROG = (() => {
   function vMundo() {
     body().innerHTML = `<div class="pg-mundo"><div class="pg-mc"><div class="pg-mw"><div class="pg-pin"><i></i><b>Estás aquí</b></div></div></div><div class="pg-mi"><b>Reino de Elarion</b><small>Toca un lugar y tu personaje camina solo hasta allí, cruzando los portales.</small><div class="pg-ms2"></div></div></div>`;
     const wrap = body().querySelector('.pg-mw'); wrap.prepend(lienzoMundo());
-    const here = SITIO[G.map] || SITIO.lumen, pin = body().querySelector('.pg-pin'); pin.style.left = here[0] / MW * 100 + '%'; pin.style.top = here[1] / MH2 * 100 + '%';
+    const here = SITIO[G.map] || SITIO.lumen, pin = body().querySelector('.pg-pin'); pin.style.left = here[0] / MW * 100 + '%'; pin.style.top = here[1] / MH2 * 100 + '%'; const mc = body().querySelector('.pg-mc'); mc.scrollTop = wrap.offsetHeight * here[1] / MH2 - mc.clientHeight / 2;
     const info = body().querySelector('.pg-ms2');
     wrap.onclick = e => { const r = wrap.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * MW, y = (e.clientY - r.top) / r.height * MH2;
       let best = null, bd = 95; for (const id in SITIO) { const d = Math.hypot(SITIO[id][0] - x, SITIO[id][1] - y); if (d < bd) { bd = d; best = id } }

@@ -1,0 +1,68 @@
+/* ui/celu.css — todo lo del celular apaisado. Se carga al final.
+   1) nada queda bajo la isla dinámica ni bajo la barra de inicio  2) todo lo que se toca mide 44 px o más  3) los textos no se cruzan */
+/* El iPhone deja el mismo margen a los dos lados; el costado sin isla sólo necesita librar la esquina redonda (tinta.js pone data-isla) */
+:root[data-isla=izq]{--sr:min(env(safe-area-inset-right,0px),20px)}
+:root[data-isla=der]{--sl:min(env(safe-area-inset-left,0px),20px)}
+@media (max-height:520px),(max-width:900px){
+  :root{--iz:max(10px,calc(var(--sl) + 4px));--de:max(10px,calc(var(--sr) + 4px));--ab:max(6px,calc(var(--sb) - 8px));--alto:calc(100vh - 54px - var(--st) - var(--ab))}
+  @supports (height:100dvh){:root{--alto:calc(100dvh - 54px - var(--st) - var(--ab))}}
+  body{-webkit-touch-callout:none}button{touch-action:manipulation}
+  /* ---- equipo y salones ---- */
+  :is(#equipo,#salon) .hx-top{top:var(--st);height:50px;padding:0 var(--de) 0 var(--iz)}
+  :is(#equipo,#salon) .hx-modos button{min-height:46px;padding:0 8px;font-size:16px}:is(#equipo,#salon) .hx-modos{gap:8px}
+  :is(#equipo,#salon) .hx-x{width:46px;height:46px}:is(#equipo,#salon) .hx-x i::before,:is(#equipo,#salon) .hx-x i::after{left:10px;right:10px;top:21px}
+  #equipo .hx-main{inset:calc(54px + var(--st)) var(--de) var(--ab) var(--iz);--ic:clamp(44px,calc(var(--alto)/4 - 22px),72px);grid-template-columns:var(--ic) minmax(120px,1fr) var(--ic) clamp(250px,40vw,350px);gap:12px}
+  #equipo .hx-col{gap:4px;justify-content:space-between}#equipo .hx-slot{width:var(--ic);height:calc(var(--ic) + 19px)}#equipo .hx-slot .hx-ic{inset:0 0 19px}#equipo .hx-slot.on::after{inset:-3px -3px 16px}
+  #equipo .hx-sl{left:-6px;right:-6px}#equipo .hx-sl small{font-size:13px}
+  #equipo .vac .i3{opacity:.8;filter:brightness(1.35) saturate(.3)}#equipo .vac .hx-hx{background:rgba(84,98,160,.62)}
+  /* Atributos y Bolsa pasan de la orilla a la cabecera del panel: más grandes y el panel más ancho */
+  #equipo .hx-side{display:flex;flex-direction:column;grid-column:4;grid-row:1;min-height:0;min-width:0;gap:6px}
+  #equipo .hx-side>.hx-tabs{flex:none;flex-direction:row;gap:6px;margin:0;padding:0}#equipo .hx-side>.hx-tabs button,#equipo .hx-side>.hx-tabs button.on{flex:1;min-height:42px;padding:0;border-radius:21px;text-align:center;font-size:16px;opacity:1;background:rgba(38,50,104,.55)}
+  #equipo .hx-side>.hx-tabs button.on{background:#5468d8}#equipo .hx-side>.hx-tabs button::before{display:none}#equipo[data-modo=ap] .hx-side>.hx-tabs{display:none}
+  #equipo .hx-side .hx-body{flex:0 1 auto;min-height:0;max-height:none;align-self:stretch}
+  #equipo .hx-chipsc button,#equipo .hx-sub button{min-height:44px;font-size:15px!important}#equipo :is(.hx-mini,.hx-flt,.hx-back){min-height:40px;padding:6px 14px;font-size:14.5px}
+  :is(#equipo,#salon) .hx-stats div{height:33px}:is(#equipo,#salon) .hx-stats small{font-size:15px}:is(#equipo,#salon) .hx-si{top:4px}:is(#equipo,#salon) .hx-fst>div{height:30px;font-size:15px}
+  :is(#equipo,#salon) .hx-btn{min-height:46px;font-size:16px}#equipo .hx-li .hx-btn{min-height:44px}
+  #equipo .hx-chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14.5px}#equipo .hx-chk input{width:24px;height:24px;margin:0}
+  #equipo .hx-fbt{min-height:44px;left:0;bottom:0}#equipo .hx-fbt i{width:60px;height:38px}
+  /* Equipar / Refinar / Encantar siempre a la vista, sin tener que bajar */
+  #equipo .hx-acts{position:sticky;bottom:-12px;z-index:3;margin:10px -12px -12px;padding:9px 10px;background:linear-gradient(rgba(240,243,255,.9),#f7f9ff 30%);box-shadow:0 -6px 12px rgba(60,74,150,.14)}#equipo .hx-acts .hx-btn{padding:6px 8px;white-space:nowrap}#equipo .hx-acts .hx-btn,#equipo .hx-acts .hx-btn:first-child{flex:1 1 0}
+  #equipo .hx-fx{bottom:50px}#equipo .hx-fx small{font-size:14px}#equipo .hx-fx b{font-size:19px;-webkit-text-stroke-width:4px}
+  #salon .sl-main{inset:calc(54px + var(--st)) var(--de) var(--ab) var(--iz);grid-template-columns:156px minmax(120px,1fr) clamp(240px,34vw,300px);gap:10px}
+  #salon .sl-sl,#salon .sl-sl .hx-ic{width:64px}#salon .sl-sl .hx-ic{height:clamp(44px,calc(var(--alto)/4 - 24px),64px)}#salon .sl-sl .hx-ic .i3{inset:3px}
+  #salon:not(.oficio) .sl-let{left:calc(var(--iz) + 166px);right:calc(var(--de) + clamp(240px,34vw,300px) + 10px)}
+  #salon .sl-pie .hx-btn,#salon .sl-acc .hx-btn{min-height:48px}
+  #salon .sl-et button{width:46px;min-height:46px}#salon .sl-et button:not(.on) span{display:none}#salon .sl-et .on span{font-size:14px;white-space:nowrap}
+  /* ---- mundo ---- */
+  html body.enjuego #me{transform:scale(.8);transform-origin:top left;left:var(--iz)!important}
+  html body.enjuego #menu{transform:none!important;right:calc(var(--de) + 100px)!important;top:calc(4px + var(--st))!important;max-width:none;flex-wrap:nowrap;gap:0!important;opacity:1}
+  html body.enjuego #menu .mi{width:auto!important;min-width:46px;height:48px!important;padding:0 4px!important;justify-content:center;font-size:10.5px!important;white-space:nowrap}html body.enjuego #menu .mi .ico{width:32px!important;height:32px!important}
+  html body.enjuego #mapbox{transform:scale(.9);transform-origin:top right;right:var(--de)!important}
+  html body.enjuego #quest{transform:scale(.82);transform-origin:top left;left:var(--iz)!important;top:calc(68px + var(--st))!important;opacity:.95}html body.enjuego #quest .go{min-height:40px;font-size:15px}
+  html body.enjuego #joy{left:calc(var(--sl) + 22px);bottom:calc(var(--ab) + 10px);width:124px;height:124px}
+  html body.enjuego:not(.barra) #act{transform:scale(.82)!important;transform-origin:bottom right!important;right:var(--de)!important;bottom:calc(var(--ab) + 6px)!important}
+  html body.enjuego.touch #act .sk .k{display:none}html body.enjuego.touch:not(.barra) #auto{translate:-18px -8px}   /* sin teclado no hacen falta los números */
+  html body.enjuego.barra #act{transform:translateX(-50%) scale(.9)!important;bottom:calc(var(--ab) + 4px)!important}
+  html body.enjuego.touch #chat{left:calc(var(--sl) + 164px)!important;right:auto!important;bottom:calc(var(--ab) + 8px)!important;width:min(250px,calc(100vw - var(--sl) - var(--sr) - 460px))!important;height:72px!important}
+  /* con una ventana o un diálogo abierto, el resto de la interfaz se esconde: así no se cruzan textos */
+  body:has(#win:not([hidden]),#dlg:not([hidden]),#prog:not([hidden])) :is(#menu,#quest,#act,#chat,#joy,#ov,#tgt,#me,#mapbox){opacity:0!important;pointer-events:none!important}   /* no visibility: los dibujos de las ventanas comparten recortes con estos */
+  body:has(#win:not([hidden]),#dlg:not([hidden]),#prog:not([hidden])) :is(#menu,#act,#quest,#chat,#joy,#me,#mapbox) *{pointer-events:none!important}
+  body:has(#win:not([hidden]),#dlg:not([hidden]),#prog:not([hidden])) #toast,body.heroe-on #toast{top:calc(5px + var(--st))}
+  /* ---- ventanas ---- */
+  html #win.pan{left:calc((100vw + var(--iz) - var(--de))/2)!important;max-width:calc(100vw - var(--iz) - var(--de))!important;top:calc((100% + var(--st) - var(--ab))/2)!important;max-height:calc(100% - var(--st) - var(--ab) - 6px)!important}
+  html #win.pan header{padding:9px 60px!important;min-height:30px}
+  html #wx,html .pg-x{width:42px!important;height:42px!important;font-size:20px!important}html #wx{right:6px!important;margin-top:-21px!important}
+  html #dlg.pan{left:calc((100vw + var(--iz) - var(--de))/2)!important;max-width:calc(100vw - var(--iz) - var(--de))!important;bottom:calc(var(--ab) + 6px)!important;max-height:calc(100% - var(--ab) - 40px);overflow:visible}
+  #dlg .opt{min-height:46px}.gbtn,.ms .ms-go,#win .fj-btn{min-height:44px;font-size:15px}.vj-seg button{min-height:44px;padding:0 12px}
+  /* ---- atributos, habilidades y mapas ---- */
+  html .pg-top{padding:2px 4px 2px 8px!important;align-items:center}html .pg-tabs button{min-height:42px;padding:0 14px!important;font-size:16px!important}
+  html .pg-at{grid-template-columns:40px minmax(0,1fr) 64px 36px 46px 46px;gap:6px;padding:0 2px}html .pg-pts{padding:0 8px!important;margin:0}html .pg-mas{height:34px;font-size:19px!important}html .pg-mas.x5{font-size:15px!important}html .pg-ab{width:40px;height:30px}
+  html #prog .pg-btns{margin-top:3px}html #prog .pg-btns button{min-height:38px!important;padding:4px 14px!important;font-size:15px!important}html .pg-db button{min-height:42px!important;font-size:15px!important}html .pg-jt{overflow:hidden}html .pg-jt button{min-height:38px;padding:0 8px;font-size:15px!important}html .pg-jt button small{display:none}html .pg-hp{margin-left:auto;font-size:0!important}html .pg-hp::before{content:'Puntos ';font-size:14px}
+  html .pg-n .pg-ic{width:46px!important;height:46px!important}html .pg-up{right:calc(50% - 32px);width:20px;height:20px}
+  html .pg-slot{width:42px;height:42px}html .pg-slot .pg-ic{width:36px!important;height:36px!important}
+  html .pg-zona{flex-direction:row-reverse;gap:14px}html .pg-zh{flex:none;width:190px;flex-direction:column;align-items:flex-start;gap:8px}html .pg-zh .pg-lk{margin:0;min-height:44px}
+  /* el mundo ocupa todo el ancho y se desliza con el dedo: los nombres se leen */
+  html .pg-mc{display:block;overflow-y:auto;touch-action:pan-y;border-radius:12px}html .pg-mw{width:100%;height:auto}html .pg-mi{width:190px}html .pg-mi>small{display:block;font-size:13.5px}html .pg-sel button{min-height:44px}
+}
+/* títulos crema que sobre el panel claro no se leían */
+.ev b,.vj-f b{color:#34406e!important}.ev small,.vj-f small{color:#5c6896!important;font-size:13px!important}.ev .tm{color:#b4560a!important;font-size:13px!important}.ev .tm.on{color:#1f8a50!important}
