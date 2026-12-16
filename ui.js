@@ -178,18 +178,18 @@ function toast(t) { const el = $i('toast'); el.textContent = t; el.style.opacity
 // ---------------- menú, chat, joystick ----------------
 // dibujos de línea para los accesos del mundo (los pintados quedan para el cajón, donde sí se lucen)
 const LINEA = {
-  eq: '<path class="r" d="M8 3.5 4 6l-1.5 4 3.5 1.5V20h12v-8.5L21.5 10 20 6l-4-2.5c-1 2-2.4 2.8-4 2.8S9 5.5 8 3.5Z"/><path d="M12 6.3V20M6 15h12"/>',
-  hab: '<path class="r" d="M12 2.8 14.4 9l6.4 2.6-6.4 2.6L12 20.6l-2.4-6.4-6.4-2.6L9.6 9Z"/><path d="M19.5 3v4M17.5 5h4M4.5 17.5v3.5M2.8 19.2h3.5"/>',
-  ev: '<rect class="r" x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.8h17M8 2.8V6.5M16 2.8V6.5"/><path class="o" d="m12 11.4 1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.2-2.4 1.2.5-2.6-1.9-1.8 2.6-.4Z"/>',
-  menu: '<path d="M4 6.5h16M4 12h16M4 17.5h10"/>',
+  shop: '<path fill="#fff6e2" d="M4.2 10.5h15.6V19.5a1.5 1.5 0 0 1-1.5 1.5H5.7a1.5 1.5 0 0 1-1.5-1.5Z"/><path fill="#8a6bea" stroke-width="1.3" d="M9.7 21v-6.2a2.3 2.3 0 0 1 4.6 0V21Z"/><path fill="#ff6f7d" d="M4.8 3h14.4L22 9.4a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0Z"/><path stroke-width="1.3" d="M9 3 7 9.4M15 3l2 6.4M12 3v6.4"/>',
+  eq: '<path fill="#6fb0ff" d="M8 3.5 4 6l-1.5 4 3.5 1.5V20h12v-8.5L21.5 10 20 6l-4-2.5c-1 2-2.4 2.8-4 2.8S9 5.5 8 3.5Z"/><path stroke-width="1.3" d="M6 16.5h12"/><path fill="#ffd45e" stroke-width="1.2" d="m12 9 2.3 2.6L12 14.2l-2.3-2.6Z"/>',
+  hab: '<path fill="#ffc93c" d="M11.5 2.8 14.2 9l6.6 2.6-6.6 2.6-2.7 6.6-2.7-6.6L2.2 11.6 8.8 9Z"/><path fill="#fff" stroke-width=".8" d="m19.3 1.8.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9Z"/>',
+  ev: '<rect fill="#fff6e2" x="3.5" y="4.8" width="17" height="16" rx="2.8"/><path fill="#ff6f7d" d="M3.5 9.8V7.6a2.8 2.8 0 0 1 2.8-2.8h11.4a2.8 2.8 0 0 1 2.8 2.8v2.2Z"/><path d="M8 2.6v4M16 2.6v4"/><path fill="#ffb52e" stroke-width=".9" d="m12 11 1.35 2.7 3 .44-2.17 2.11.52 2.98L12 17.82l-2.7 1.41.52-2.98-2.17-2.11 3-.44Z"/>',
+  menu: '<rect fill="#6fb0ff" x="3.5" y="3.5" width="7.2" height="7.2" rx="2"/><rect fill="#ffc93c" x="13.3" y="3.5" width="7.2" height="7.2" rx="2"/><rect fill="#63d99a" x="3.5" y="13.3" width="7.2" height="7.2" rx="2"/><rect fill="#ff8a96" x="13.3" y="13.3" width="7.2" height="7.2" rx="2"/>',
   ir: '<path d="M4 12h14M13 6.5 18.8 12 13 17.5"/>', alto: '<path d="M8.5 6v12M15.5 6v12"/>', ver: '<path d="m9 5.5 6.5 6.5L9 18.500"/>',
 };
 const linea = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${LINEA[k]}</svg>`;
 // Todo el juego en un cajón: [clave, nombre, dibujo, acción]
 const CAJON = [
   ['Tu héroe', [['inv', 'Equipo', 'Menú Bolsa', () => bolsa()], ['lin', 'Camino', 'Menú Camino', () => typeof CAMINO !== 'undefined' && CAMINO.abrir()], ['atr', 'Atributos', 'Menú Atributos', () => PROG.atributos()], ['hab', 'Habilidades', 'Menú Habilidades', () => PROG.habilidades()]]],
-  ['Mundo', [['map', 'Mapa', 'Menú Mapa', () => PROG.mundo()], ['mis', 'Misiones', 'Menú Misión', () => misiones()], ['best', 'Bestiario', 'Menú Bestiario', () => bestiario()], ['ev', 'Eventos', 'Menú Eventos', () => eventos()]]],
-  ['', [['opt', 'Ajustes', 'Menú Ajustes', () => ajustes()]]],
+  ['Mundo', [['shop', 'Tienda', 'Menú Tienda', () => FORJA.tienda()], ['map', 'Mapa', 'Menú Mapa', () => PROG.mundo()], ['mis', 'Misiones', 'Menú Misión', () => misiones()], ['best', 'Bestiario', 'Menú Bestiario', () => bestiario()], ['ev', 'Eventos', 'Menú Eventos', () => eventos()], ['opt', 'Ajustes', 'Menú Ajustes', () => ajustes()]]],
 ];
 function cajon(on) {
   let c = $i('cajon'); if (!c) { c = document.createElement('div'); c.id = 'cajon'; document.body.appendChild(c);
@@ -200,8 +200,8 @@ function cajon(on) {
       CAJON.map(([t, l], x) => (t ? `<div class="cj-t">${t}</div>` : '') + `<div class="cj-g">` + l.map(([k, n, i], y) => `<button class="cj-b" data-c="${x}.${y}"><span class="ic2">${svgI(k, 1.8, null, i)}</span>${n}${d[k] ? '<b class="dot"></b>' : ''}</button>`).join('') + '</div>').join('') + '</div>'; void c.offsetWidth }
   c.classList.toggle('on', !!on) }
 function buildMenu() {
-  const it = [['eq', 'Equipo', () => bolsa()], ['hab', 'Habilidades', () => PROG.habilidades()], ['ev', 'Eventos', eventos], ['menu', 'Menú', () => cajon(true)]];
-  const m = $i('menu'); m.innerHTML = it.map(([k, n], i) => `<button class="mb" data-i="${i}" title="${n}" aria-label="${n}">${linea(k)}<b class="dot" data-d="${k}"${k === 'ev' ? ' id="evDot"' : ''} hidden></b></button>`).join('');
+  const it = [['shop', 'Tienda', () => FORJA.tienda()], ['eq', 'Equipo', () => bolsa()], ['hab', 'Habilidades', () => PROG.habilidades()], ['ev', 'Eventos', eventos], ['menu', 'Menú', () => cajon(true)]];
+  const m = $i('menu'); m.innerHTML = it.map(([k, n], i) => `<button class="mb" data-i="${i}" title="${n}" aria-label="${n}">${linea(k)}<span>${n}</span><b class="dot" data-d="${k}"${k === 'ev' ? ' id="evDot"' : ''} hidden></b></button>`).join('');
   m.onclick = e => { const b = e.target.closest('[data-i]'); if (b) it[+b.dataset.i][2]() };
   $i('mmring').onclick = () => typeof PROG !== 'undefined' ? PROG.mapa() : mapaMundo(); $i('pport').onclick = () => bolsa(); $i('tgt').onclick = () => G.tgt && fichaMob(G.tgt.k);
   $i('chat').addEventListener('click', e => { if (document.body.classList.contains('touch') && !e.target.closest('nav')) $i('chat').classList.toggle('ab') });

@@ -34,7 +34,7 @@
 
 /* reflejo de cristal: brillo superior suave */.sk::before,#auto::before,#potB::before{background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,0))!important;height:42%!important}
 
-/* ===== ARTE.md §4c: emblemas ilustrados por habilidad — llenan la ficha completa ===== */.ic.em{width:100%;height:100%;display:block;border-radius:50%}
+/* ===== ARTE.md §4c: emblemas ilustrados por habilidad — llenan la ficha completa ===== */.ic.em{width:100%;height:100%;display:block;border-radius:inherit;object-fit:cover}
 .sk .face:has(.ic.em){padding:0!important;background:#0c111e!important}
 .sk .face .ic.em{filter:none}
 .sk.lock .face .ic.em{filter:grayscale(.7) brightness(.7)}

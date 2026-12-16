@@ -82,7 +82,7 @@ const CALMA = {}; for (const k in CALMA_ST) CALMA[k] = Object.assign({}, _CALMA,
 // ---------------- caminar y correr ----------------
 // Cada tabla: [momento del ciclo, adelante (en piernas), altura (en piernas), punta abajo]. 0 = el pie toca el suelo.
 const PASO = {
-  corre: { ap: .24, t: [[0, .46, 0, -.12], [.24, -.6, 0, .75], [.36, -.86, .24, 1.25], [.47, -.72, .5, 1.35], [.6, -.02, .52, .85], [.72, .56, .36, .25], [.84, .82, .17, -.2], [.93, .7, .06, -.25]] },
+  corre: { ap: .24, t: [[0, .46, 0, -.16], [.24, -.6, 0, .7], [.36, -.84, .16, 1.1], [.47, -.7, .34, 1.15], [.6, -.04, .36, .7], [.72, .52, .24, .2], [.84, .76, .11, -.2], [.93, .67, .04, -.22]] },
   anda: { ap: .58, t: [[0, .48, 0, -.32], [.58, -.52, 0, .6], [.68, -.5, .13, .8], [.78, -.12, .16, .45], [.89, .36, .08, -.1], [.95, .5, .04, -.3]] } };
 for (const k in PASO) { const M = PASO[k], a = M.t; M.ciclo = (a[0][1] - a[1][1]) / M.ap }   // largo de un ciclo entero, en piernas
 // metros del mundo que cubre un ciclo completo (dos pasos) de este cuerpo
@@ -109,7 +109,7 @@ function walkPose(ph, style, run) {
   w.pL = [run ? -.055 : -.03, f1[1] * K, f1[0] * K]; w.rL = [f1[2], run ? .02 : .08, 0]; w.pR = [run ? .055 : .03, f2[1] * K, f2[0] * K]; w.rR = [f2[2], run ? -.02 : -.08, 0];
   const md = M.ap / 2, c0 = cs(u - .02), ap = cs(u - md), b2 = cs(2 * (u - md));   // c0: pierna izquierda adelante; ap: peso en la izquierda; b2: dos veces por ciclo
   // correr: abajo al apoyar, arriba en el vuelo. Caminar: al revés (arriba al pasar sobre el pie)
-  w.root = run ? [ap * .012, -.072 - .048 * b2, .012 * sn(2 * u)] : [ap * .016, -.034 + .013 * b2, 0];
+  w.root = run ? [ap * .014, -.088 - .016 * b2, .008 * sn(2 * u)] : [ap * .016, -.036 + .007 * b2, 0];
   w.h = [run ? .12 + .03 * b2 : .02, -.26 * c0 * ang, ap * (run ? .075 : .05)];
   w.s = [run ? .14 + .03 * b2 : .03, .2 * c0 * ang, -ap * .05]; w.c = [run ? .07 : .02, .24 * c0 * ang, -ap * .03]; w.u = [.02, .06 * c0 * ang, 0];
   w.n = [run ? -.1 : -.02, -.1 * c0 * ang, 0]; w.hd = [(run ? -.16 : -.03) - .02 * b2, -.14 * c0 * ang, ap * .015];

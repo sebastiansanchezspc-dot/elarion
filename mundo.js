@@ -224,6 +224,7 @@ const KIT = (() => {
   transformed.x += (sin(ph) + .4 * sin(ph * 2.3 + 1.0)) * hh * ${amp.toFixed(3)}; transformed.z += cos(ph * .8 + 1.3) * hh * ${(amp * .6).toFixed(3)}; }`) };
     m.customProgramCacheKey = () => 'wind' + amp + h0;
   }
+  const HUECO = { value: new T.Vector4(0, 0, -20, 0) };   // centro del héroe en coordenadas de cámara y radio (0 = apagado)
   function prepMat(m) {
     if (m.userData.done) return; m.userData.done = 1; m.userData.lin = 1;
     const env = envMap(); m.envMap = env; m.envMapIntensity = m.metalness > .5 ? 1.3 : .35;
@@ -277,6 +278,13 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
 }`) };
       m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|transl' }
     m.needsUpdate = true;
+    if (!/agua/.test(m.name)) { const pv = m.onBeforeCompile, pk = m.customProgramCacheKey;   // hueco: lo que queda entre la cámara y el héroe se deshace en puntitos (casas, muros, copas)
+      m.onBeforeCompile = (sh, r) => { pv && pv.call(m, sh, r); sh.uniforms.uHueco = HUECO;
+        sh.fragmentShader = 'uniform vec4 uHueco;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+{ vec3 hf = -vViewPosition; float ht = dot(hf, uHueco.xyz) / max(dot(uHueco.xyz, uHueco.xyz), 1e-3);
+  if (uHueco.w > 0. && ht < .93) { float hd = length(hf - uHueco.xyz * ht) / max(ht, .02) / uHueco.w;   // y lo que está pegado a la cámara (un techo, una copa) se deshace entero
+    if (min(smoothstep(.62, 1., hd), smoothstep(.34, .5, length(hf) / length(uHueco.xyz))) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * .98 + .01) discard; } }`) };
+      m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|hueco' }
   }
   // copas: el GLB trae normal y color por cara (se veían facetadas); se promedian por posición (2026-12-16)
   function alisar(geo) {
@@ -293,9 +301,26 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   }
   function get(kit, name) { return (kits[kit] || {})[name] }
   // [geometría, material, matriz relativa] de cada malla de la pieza (para instanciar)
+  // 2026-12-17: las copas y flores del kit traen esferas de miles de triángulos que, repetidas cientos de veces, hundían los fps.
+  // Se juntan los vértices que caen en la misma casilla y se botan los triángulos que quedan sin área.
+  function aliviana(geo, c) {
+    const A = geo.attributes, P = A.position, ix = geo.index, n = ix ? ix.count : P.count, cel = new Map(), de = new Int32Array(P.count), sum = {}; let k = 0;
+    for (let i = 0; i < P.count; i++) { const q = Math.round(P.getX(i) / c) + ',' + Math.round(P.getY(i) / c) + ',' + Math.round(P.getZ(i) / c); let v = cel.get(q); if (v === undefined) cel.set(q, v = k++); de[i] = v }
+    const peso = new Float32Array(k); for (let i = 0; i < P.count; i++) peso[de[i]]++;
+    const g = new T.BufferGeometry(); for (const a in A) { const t = A[a], d = t.itemSize, src = t.isInterleavedBufferAttribute ? null : t.array, esc = t.normalized ? 1 / ({ Uint8Array: 255, Uint16Array: 65535, Int8Array: 127, Int16Array: 32767 }[(src || t.data.array).constructor.name] || 1) : 1, o = new Float32Array(k * d), L = ['getX', 'getY', 'getZ', 'getW'];
+      for (let i = 0; i < P.count; i++) for (let j = 0; j < d; j++) o[de[i] * d + j] += t[L[j]](i) * esc / peso[de[i]]; g.setAttribute(a, new T.BufferAttribute(o, d)) }
+    const I = [], ya = new Set(); for (let i = 0; i < n; i += 3) { const a = de[ix ? ix.getX(i) : i], b = de[ix ? ix.getX(i + 1) : i + 1], d = de[ix ? ix.getX(i + 2) : i + 2]; if (a === b || b === d || a === d) continue; const q = [a, b, d].sort((x, y) => x - y).join(); if (ya.has(q)) continue; ya.add(q); I.push(a, b, d) }
+    g.setIndex(I); g.normalizeNormals(); g.userData = geo.userData; g.computeBoundingBox(); g.computeBoundingSphere(); return g;
+  }
+  const livianas = new Map();
+  function ligera(kit, name, geo, mat) {
+    if (kit !== 'natura') return geo; const ma = mat.name || '', cop = /copa/.test(ma), flor = /^flor/.test(name); if (!cop && !(flor && /vc/.test(ma)) && !(/^(arbusto|roca)/.test(name) && /vc/.test(ma))) return geo;
+    if (livianas.has(geo)) return livianas.get(geo); geo.computeBoundingBox(); const z = geo.boundingBox.getSize(new T.Vector3()), D = Math.max(z.x, z.y, z.z);
+    const g = aliviana(geo, flor ? .042 : /^roca/.test(name) ? D * .065 : cop ? Math.max(.2, D * .075) : .1); livianas.set(geo, g); return g;
+  }
   function partsOf(kit, name) {
     const key = kit + '/' + name; if (parts[key]) return parts[key]; const t = get(kit, name), out = [];
-    if (t) { const inv = new T.Matrix4().copy(t.matrixWorld).invert(); t.traverse(c => { if (c.isMesh) out.push([c.geometry, c.material, new T.Matrix4().multiplyMatrices(inv, c.matrixWorld)]) }) }
+    if (t) { const inv = new T.Matrix4().copy(t.matrixWorld).invert(); t.traverse(c => { if (c.isMesh) out.push([ligera(kit, name, c.geometry, c.material), c.material, new T.Matrix4().multiplyMatrices(inv, c.matrixWorld)]) }) }
     return parts[key] = out;
   }
   function box(kit, name) { const key = kit + '/' + name; if (boxes[key]) return boxes[key]; const t = get(kit, name); const b = new T.Box3(); if (t) { const p = t.position.clone(); t.position.set(0, 0, 0); t.updateMatrixWorld(true); b.setFromObject(t); t.position.copy(p); t.updateMatrixWorld(true) } return boxes[key] = b }
@@ -316,7 +341,7 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
       if (o.teja || o.tela || o.vc || o.cristal) { const ms = mats(n).map(m => /teja/.test(m.name) && o.teja ? tint(m, o.teja) : /tela/.test(m.name) && o.tela ? tint(m, o.tela) : /k_vc/.test(m.name) && o.vc ? tint(m, o.vc) : /cristal/.test(m.name) && o.cristal ? tint(m, o.cristal) : m); n.material = Array.isArray(n.material) ? ms : ms[0] } });
     p.add(c); return c;
   }
-  return { load, get, parts: partsOf, box, put, tint, WIND, SNOW, SNOWC, ready: () => NAMES.every(k => kits[k]) };
+  return { HUECO, load, get, parts: partsOf, box, put, tint, WIND, SNOW, SNOWC, ready: () => NAMES.every(k => kits[k]) };
 })();
 
 // qué pieza usa cada tipo de decoración: [kit, piezas, radio de choque, escala [min,max], tinte, alto (se oculta si tapa al héroe), sombra]
@@ -439,7 +464,7 @@ function rosetonLumen(g) {
   const m = new T.MeshStandardMaterial({ map: tex, metalness: .7, roughness: .38, transparent: true, depthWrite: false,
     emissive: new T.Color('#ffb84a').convertSRGBToLinear(), emissiveMap: tex, emissiveIntensity: .06, polygonOffset: true, polygonOffsetFactor: -2, envMap: envMap(), envMapIntensity: 1 });
   m.userData.done = 1;
-  const d = new T.Mesh(new T.PlaneGeometry(31, 31), m); d.rotation.x = -Math.PI / 2; d.position.y = .045; d.receiveShadow = true; d.renderOrder = 1; g.add(d);
+  const d = new T.Mesh(new T.PlaneGeometry(31, 31), m); d.rotation.x = -Math.PI / 2; d.position.y = .06; d.receiveShadow = true; d.renderOrder = 1; g.add(d);
 }
 
 // Volumen para Lumen (2026-12-16): bordillos y jardineras de piedra elevadas con arbustos y flores, todo instanciado (pocos dibujos)
@@ -448,9 +473,9 @@ function relieveLumen(g, obs, R0) {
   const planta = (n, x, y, z, s) => (lote[n] = lote[n] || []).push(M(x, y, z, s, s, s, R0() * 6));
   for (const [ax, az] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) for (const sd of [-1, 1]) {
     const P = (t, o) => ax ? [ax * t, sd * o] : [sd * o, az * t];
-    for (let t = 20; t < 70; t += 1.5) { const [x, z] = P(t, 4.2); cajas.push(M(x, .09, z, ax ? 1.46 : .4, .2, ax ? .4 : 1.46)) }   // bordillo de bloques
-    for (const [t0, t1] of [[23, 28], [32.5, 40], [44, 48.5], [52, 60]]) {
-      if (az === -1 && t1 > 36) continue;   // iglesia
+    for (let t = 20; t < 70; t += 1.5) { if (LUMEN_CALLES.some(c => Math.abs(t - c) < LUMEN_AC + .5)) continue; const [x, z] = P(t, 4.2); cajas.push(M(x, .09, z, ax ? 1.46 : .4, .2, ax ? .4 : 1.46)) }   // bordillo de bloques
+    for (const [t0, t1] of [[22.4, 28.6], [34.4, 43.6], [49.4, 60]]) {
+      if (az === -1 && t1 > 30) continue;   // iglesia
       const L = t1 - t0, c = (t0 + t1) / 2, [x, z] = P(c, 7.5), w = 2.4, dx = ax ? L : w, dz = ax ? w : L, e = .34;
       for (const k of [-1, 1]) {
         cajas.push(M(x, .24, z + k * (dz / 2 - e / 2), dx, .56, e), M(x + k * (dx / 2 - e / 2), .24, z, e, .56, dz));
@@ -469,9 +494,59 @@ function relieveLumen(g, obs, R0) {
   for (const n in lote) for (const [geo, mat, rel] of KIT.parts('natura', n)) inst(geo, mat, lote[n].map(m => m.clone().multiply(rel)), /arbusto/.test(n));
 }
 
+// 2026-12-16 · Barrio de Lumen: calles entre las manzanas, parque junto a las avenidas, ronda con árboles al pie de la muralla,
+// enredaderas y pendones. Todo instanciado; esquiva a los personajes, puestos y casas.
+const LUMEN_CALLES = [31.5, 46.5, 63.2], LUMEN_AC = 1.9;   // eje de cada calle y medio ancho
+function enCalleLumen(x, z, m = 0) { const a = Math.abs(x), b = Math.abs(z), h = LUMEN_AC + m; if (a < 4 || b < 4 || a > 65.2 || b > 65.2) return false;
+  if (z < 0 && Math.hypot(x + 2, z + 50) < 12) return false;
+  return LUMEN_CALLES.some(c => (Math.abs(a - c) < h && b < 65.1) || (Math.abs(b - c) < h && a < 65.1)) }
+function barrioLumen(g, obs, R0) {
+  const npc = typeof NPCS !== 'undefined' ? NPCS.filter(n => (n.map || 'lumen') === 'lumen') : [], lote = {}, cajas = [], madera = [];
+  const libre = (x, z, r) => !enCalleLumen(x, z, r * .6) && Math.abs(x) > 5 + r && Math.abs(z) > 5 + r && Math.hypot(x, z) > 20.5 + r && !npc.some(n => Math.hypot(n.x - x, n.z - z) < 2.6 + r) &&
+    !obs.some(o => o.hw ? Math.abs(x - o.x) < o.hw + r && Math.abs(z - o.z) < o.hd + r : Math.hypot(x - o.x, z - o.z) < (o.r || 0) + r);
+  const pon = (kit, n, x, y, z, s, ry = R0() * 6.28, rx = 0) => (lote[kit + '/' + n] = lote[kit + '/' + n] || []).push(MX(x, y, z, s, s * (.9 + R0() * .2), s, ry, rx));
+  // calles: una malla por sentido, con la textura en coordenadas del mundo para que los cruces calcen
+  const P = [], U = [], I = [], cuadro = (x0, z0, x1, z1) => { const b = P.length / 3; P.push(x0, 0, z0, x1, 0, z0, x0, 0, z1, x1, 0, z1); U.push(x0 / 4, -z0 / 4, x1 / 4, -z0 / 4, x0 / 4, -z1 / 4, x1 / 4, -z1 / 4); I.push(b, b + 2, b + 1, b + 1, b + 2, b + 3) };
+  const A = LUMEN_AC, cortes = [4, ...LUMEN_CALLES.flatMap(c => [c - A, c + A])];
+  for (const qx of [-1, 1]) for (const qz of [-1, 1]) for (const c of LUMEN_CALLES) {
+    const r = (a0, b0, a1, b1) => cuadro(Math.min(qx * a0, qx * a1), Math.min(qz * b0, qz * b1), Math.max(qx * a0, qx * a1), Math.max(qz * b0, qz * b1));
+    r(c - A, 4, c + A, LUMEN_CALLES[2] + A);                                                        // norte-sur, entera
+    for (let i = 0; i < cortes.length - 1; i += 2) { const a0 = qz < 0 && qx < 0 && c > 40 && c < 60 && i === 0 ? 12 : qz < 0 && c > 40 && c < 60 && i === 0 ? 9 : cortes[i]; r(a0, c - A, cortes[i + 1], c + A) } }   // este-oeste, a trozos entre las otras
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals();
+  const calle = new T.Mesh(geo, adoquinMt('#c4b496', 1)); calle.position.y = .014; calle.receiveShadow = true; g.add(calle);
+  // solera baja a cada lado, cortada en los cruces
+  const M = (x, y, z, sx, sy, sz, ry = 0) => MX(x, y, z, sx, sy, sz, ry);
+  for (const qx of [-1, 1]) for (const qz of [-1, 1]) for (const c of LUMEN_CALLES) for (const k of [-1, 1]) { const o = c + k * (A + .12); if (o > 65.4) continue;
+    for (let t = 5.2; t < 65; t += 1.3) { if (LUMEN_CALLES.some(q => Math.abs(t - q) < A + .75)) continue; if (qz < 0 && Math.hypot(qx * t + 2, qz * o + 50) < 13.5) continue;
+      if (R0() < .07) continue; cajas.push(M(qx * o, .05, qz * t, .26, .14, 1.22)); if (!(qz < 0 && Math.hypot(qx * t + 2, qz * o + 50) < 13)) cajas.push(M(qx * t, .05, qz * o, 1.22, .14, .26)) } }
+  // parque junto a las avenidas (entre las jardineras y la primera hilera de casas): árboles, macizos y setos
+  const arbol = (x, z, s) => { if (!libre(x, z, 1.5)) return; pon('natura', 'roble' + (1 + Math.floor(R0() * 3)), x, -.04, z, s); obs.push({ x, z, r: .55 });
+    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; cajas.push(M(x + Math.cos(a) * 1.15, .08, z + Math.sin(a) * 1.15, .3, .24, .78, -a)) } for (let i = 0; i < 8; i++) { const a = R0() * 6.28, q = .4 + R0() * .5; pon('natura', 'flor' + (1 + i % 4), x + Math.cos(a) * q, 0, z + Math.sin(a) * q, 1.2 + R0() * .4) } };
+  const macizo = (x, z) => { if (!libre(x, z, 1.8)) return; const f = 1 + Math.floor(R0() * 4); for (let i = 0; i < 30; i++) { const a = R0() * 6.28, q = 1.9 * Math.sqrt(R0()); pon('natura', 'flor' + (R0() < .75 ? f : 1 + Math.floor(R0() * 4)), x + Math.cos(a) * q, 0, z + Math.sin(a) * q * .7, 1.3 + R0() * .6) }
+    for (let i = 0; i < 4; i++) { const a = R0() * 6.28; pon('natura', 'roca' + (1 + i % 3), x + Math.cos(a) * 2, -.05, z + Math.sin(a) * 1.5, .22 + R0() * .18) } };
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let i = 0; i < 5; i++) { const t = 25 + i * 8.6, j = () => (R0() - .5) * 1.6;
+    arbol(sx * (t + j()), sz * (12.6 + j()), .62 + R0() * .2); arbol(sx * (12.6 + j()), sz * (t + j()), .62 + R0() * .2);
+    macizo(sx * (t + 4.3), sz * (14.6 + j())); macizo(sx * (14.6 + j()), sz * (t + 4.3)) }
+  // pie de cada casa: matas y flores pegadas al muro, dejando libre la puerta
+  for (const o of obs.filter(o => o.hw && o.hw < 8 && o.hd < 8 && Math.abs(o.x) > 17 && Math.abs(o.z) > 17)) for (let i = 0; i < 26; i++) { const lado = Math.floor(R0() * 4), u = (R0() - .5) * 2, x = o.x + (lado < 2 ? u * o.hw : (lado === 2 ? 1 : -1) * (o.hw + .25)), z = o.z + (lado < 2 ? (lado ? 1 : -1) * (o.hd + .25) : u * o.hd);
+    if (Math.abs(u) < .34 || enCalleLumen(x, z, .1) || npc.some(n => Math.hypot(n.x - x, n.z - z) < 1.8)) continue; R0() < .28 ? pon('natura', 'arbusto' + (1 + i % 2), x, -.06, z, .34 + R0() * .26) : pon('natura', 'flor' + (1 + (i + Math.round(o.x)) % 4), x, 0, z, 1.2 + R0() * .6) }
+  // pie de la muralla: árboles, matas, enredaderas y pendones
+  const borde = [['x', -1], ['x', 1], ['z', -1], ['z', 1]];
+  for (const [ax, k] of borde) for (let t = -62; t <= 62; t += 3.1) { if (Math.abs(t) < 14) continue; const u = t + (R0() - .5) * 2, lug = d => ax === 'x' ? [u, k * d] : [k * d, u], [x, z] = lug(67.6), n = Math.round((t + 62) / 3.1);
+    if (n % 3 === 0) { pon('natura', R0() < .35 ? 'pino2' : 'roble' + (1 + Math.floor(R0() * 3)), x, -.05, z, .6 + R0() * .28); obs.push({ x, z, r: .5 }) } else pon('natura', 'arbusto' + (1 + n % 2), x, -.08, z, .6 + R0() * .5);
+    if (n % 5 < 2) { const alto = 2.5 + R0() * 3; for (let h = .2; h < alto; h += .42) for (let w = 0; w < 2; w++) { const v = u + (R0() - .5) * 2.6 * (1 - h / 8); pon('natura', 'arbusto' + (1 + w), ax === 'x' ? v : k * 70.5, h, ax === 'x' ? k * 70.5 : v, .24 + R0() * .2) } } }
+  const inst = (geo, mat, ms, sombra, dep, lejos) => { const CEL = lejos ? 22 : 48, cel = {}; ms.forEach(m => { const k = Math.floor(m.elements[12] / CEL) + ',' + Math.floor(m.elements[14] / CEL); (cel[k] = cel[k] || []).push(m) });
+    geo.boundingSphere || geo.computeBoundingSphere();
+    for (const l of Object.values(cel)) { const c = new T.Vector3(), v = new T.Vector3(); l.forEach(m => c.add(v.setFromMatrixPosition(m))); c.multiplyScalar(1 / l.length); let r = 0; l.forEach(m => r = Math.max(r, v.setFromMatrixPosition(m).distanceTo(c)));
+      const g2 = new T.BufferGeometry(); for (const a in geo.attributes) g2.setAttribute(a, geo.attributes[a]); g2.setIndex(geo.index); g2.groups = geo.groups; g2.userData = geo.userData; g2.boundingSphere = new T.Sphere(c, r + geo.boundingSphere.radius * 1.6 + 1);
+      const im = new T.InstancedMesh(g2, mat, l.length), tc = new T.Color(); l.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, tc.setScalar(.84 + (i * 7 % 11) * .028)) }); im.castShadow = sombra; im.receiveShadow = true; if (dep) im.customDepthMaterial = dep; if (lejos) { im.userData.cc = [c.x, c.z]; im.userData.far = lejos + r } g.add(im) } };
+  const pm = new T.MeshStandardMaterial({ color: new T.Color('#c9bb9c').convertSRGBToLinear(), roughness: .9, metalness: 0 }); pm.userData.done = 1; pm.userData.lin = 1; detail(pm, 1.4, .22); inst(new T.BoxGeometry(1, 1, 1), pm, cajas, false);
+  for (const k in lote) { const [kit, n] = k.split('/'); for (const [ge, mat, rel] of KIT.parts(kit, n)) inst(ge, mat, lote[k].map(m => m.clone().multiply(rel)), /roble|pino/.test(n), mat.userData.depth, /^flor/.test(n) ? 34 : /^(arbusto|roca)/.test(n) ? 52 : 0) }
+}
+
 function ciudadLumen(g, obs, R0, mp) {
-  const plaza = new T.Mesh(new T.CircleGeometry(19, 64), adoquinMt('#e6dcc6', 38 / 4)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .03; plaza.receiveShadow = true; g.add(plaza);
-  for (const [w, d] of [[150, 8], [8, 150]]) { const r = new T.Mesh(new T.PlaneGeometry(w, d), adoquinMt('#d8ccb2', [w / 4, d / 4])); r.rotation.x = -Math.PI / 2; r.position.set(0, .02, 0); r.receiveShadow = true; g.add(r) }
+  const plaza = new T.Mesh(new T.CircleGeometry(19, 64), adoquinMt('#e6dcc6', 38 / 4)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .04; plaza.receiveShadow = true; g.add(plaza);
+  for (const [w, d] of [[150, 8], [8, 150]]) { const r = new T.Mesh(new T.PlaneGeometry(w, d), adoquinMt('#d8ccb2', [w / 4, d / 4])); r.rotation.x = -Math.PI / 2; r.position.set(0, w > d ? .026 : .022, 0); r.receiveShadow = true; g.add(r) }
   rosetonLumen(g);
   KIT.put(g, 'ciudad', 'fuente', 0, 0, 0, { vc: '#d6cdb8' }); obs.push({ x: 0, z: 0, r: 5.9 }); const fg = grp(g, [0, 0, 0]);
   emitter(fg, { n: 30, color: '#bfe8ff', size: .16, area: 1.2, h: 1.4, sp: 1.6, sway: .02, y0: 5.6 }); emitter(fg, { n: 20, color: '#d8f2ff', size: .12, area: 2.4, h: .9, sp: 1.2, sway: .03, y0: 3.4 });
@@ -479,7 +554,7 @@ function ciudadLumen(g, obs, R0, mp) {
   KIT.put(g, 'ciudad', 'iglesia', -2, -50); obs.push({ x: -2, z: -50, hw: 7.6, hd: 10.6 }, { x: -2, z: -39.5, hw: 3.3, hd: 3.4 });
   KIT.put(g, 'ciudad', 'forja', 26, 24); obs.push({ x: 26, z: 25, hw: 3.8, hd: 2.7 }); const fx = grp(g, [26, 0, 24]);
   luzAt(fx, 0, 1.4, 2.6, '#ff8a2a', 3.4, .5, 7); emitter(fx, { n: 14, color: '#ffb05a', size: .12, area: .6, h: 2.5, sp: 1.5, sway: .05, y0: 1.3 }); emitter(fx, { n: 10, color: '#6a6a74', size: .7, area: .5, h: 6, sp: .8, sway: .2, y0: 10 });
-  const TE = (mp && mp.techos) || ['#3f5f9a', '#4a6aa8', '#355284', '#5a7ab4', '#2f4f8a', '#3f6f8a'], CASAS   /* tejados de pizarra azul como Prontera en RO New World */ = ['casa1', 'casa2', 'casa3', 'casa4', 'casa5'];
+  const TE = (mp && mp.techos) || ['#3f5878', '#486284', '#394f6c', '#557090', '#8a5440', '#426a74'], CASAS   /* tejados de pizarra azul como Prontera en RO New World */ = ['casa1', 'casa2', 'casa3', 'casa4', 'casa5'];
   for (const qx of [-1, 1]) for (const qz of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
     const x = qx * (24 + i * 15), z = qz * (24 + j * 15); if (Math.hypot(x + 2, z + 50) < 18 || Math.hypot(x - 26, z - 24) < 10) continue;
     const name = CASAS[Math.floor(R0() * CASAS.length)], ry = caraAvenida(x, z);
@@ -503,10 +578,11 @@ function ciudadLumen(g, obs, R0, mp) {
   KIT.put(g, 'ciudad', 'pozo', -42, 42); obs.push({ x: -42, z: 42, r: 1.4 });
   KIT.put(g, 'ciudad', 'carreta', 56, 10, .3); obs.push({ x: 56, z: 10, r: 1.6 });
   for (const [x, z] of [[21, 28.5], [22, 30], [31, 28.6], [30.5, 30], [-8.5, 22.2], [9, -22]]) KIT.put(g, 'ciudad', R0() < .5 ? 'barril' : 'caja', x, z, R0() * 6);
+  barrioLumen(g, obs, R0);
 }
 
 function ciudadAmbar(g, obs, R0) {
-  const plaza = new T.Mesh(new T.CircleGeometry(19, 64), LMt(texTiles('#c8a878', '#b08c5c'))); plaza.material.map.repeat.set(5, 5); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .03; plaza.receiveShadow = true; g.add(plaza);
+  const plaza = new T.Mesh(new T.CircleGeometry(19, 64), LMt(texTiles('#c8a878', '#b08c5c'))); plaza.material.map.repeat.set(5, 5); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .04; plaza.receiveShadow = true; g.add(plaza);
   for (const [w, d] of [[150, 8], [8, 150]]) { const r = new T.Mesh(new T.PlaneGeometry(w, d), LMt(texStone('#dcc08e', 24))); r.material.map.repeat.set(w / 8, d / 8); r.rotation.x = -Math.PI / 2; r.position.y = .02; r.receiveShadow = true; g.add(r) }
   KIT.put(g, 'ciudad', 'fuente', 0, 0, 0, { vc: '#ffe6bc' }); obs.push({ x: 0, z: 0, r: 5.9 }); emitter(grp(g), { n: 30, color: '#bfe8ff', size: .16, area: 1.2, h: 1.4, sp: 1.6, sway: .02, y0: 5.6 });
   murallaK(g, obs, 72, { n: 'abierta', e: 'abierta' }, { vc: '#ffe0b0', torre: '#c8743a', estandarte: '#c8742a' });
@@ -626,7 +702,7 @@ function buildMap(id) {
   KIT.SNOW.value = mp.nieve || 0; KIT.SNOWC.value.set(mp.nieveC || '#dfe8f4').convertSRGBToLinear();
   if (mp.tipo === 'ciudad') (mp.estilo === 'desierto' ? ciudadAmbar : ciudadLumen)(g, obs, R0, mp);
   // césped con briznas también en las ciudades verdes (ARTE.md §5): fuera de la plaza, las calles y lo construido
-  if (mp.tipo === 'ciudad' && id === 'lumen') PASTO(g, id, mp, H, (x, z) => Math.abs(x) < W / 2 - 2 && Math.abs(z) < Hh / 2 - 2 && Math.hypot(x, z) > 20 && Math.abs(x) > 4.6 && Math.abs(z) > 4.6 &&
+  if (mp.tipo === 'ciudad' && id === 'lumen') PASTO(g, id, mp, H, (x, z) => Math.abs(x) < W / 2 - 2 && Math.abs(z) < Hh / 2 - 2 && Math.hypot(x, z) > 20 && Math.abs(x) > 4.6 && Math.abs(z) > 4.6 && !enCalleLumen(x, z, .25) &&
     !obs.some(o => o.hw ? Math.abs(x - o.x) < o.hw + .6 && Math.abs(z - o.z) < o.hd + .6 : Math.hypot(x - o.x, z - o.z) < (o.r || 0) + .5));
   if (mp.tipo === 'mazmorra') ({ cripta: mazCripta, gruta: mazGruta, templo: mazTemplo })[mp.estilo || 'cripta'](g, obs, mp, R0, W, Hh, mp.deco || {});
   if (mp.tipo === 'mazmorra' && typeof MAZ !== 'undefined') MAZ.vestir(g, obs, mp, R0, W, Hh);

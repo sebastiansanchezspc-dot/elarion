@@ -6,7 +6,7 @@ const HEROE = (() => {
   const GL = ['cabeza', 'cuerpo', 'manos', 'pies'], GR = ['arma', 'espalda', 'anillo', 'colgante'];
   const CAT = { full: { n: 'Traje', ico: 'tunica' }, arma: { n: 'Arma', ico: 'espada' }, cuerpo: { n: 'Cuerpo', ico: 'armadura' }, manos: { n: 'Manos', ico: 'guantelete' }, pies: { n: 'Pies', ico: 'bota' }, cabeza: { n: 'Cabeza', ico: 'yelmo' }, cara: { n: 'Cara', ico: 'gema' }, boca: { n: 'Boca', ico: 'sello' },
     espalda: { n: 'Espalda', ico: 'alas' }, cola: { n: 'Cola', ico: 'espiritu' }, mascota: { n: 'Mascota', ico: 'garra' }, aura: { n: 'Aura', ico: 'halo' } };
-  const AL = ['cabeza', 'cuerpo', 'manos', 'pies'], AR = ['arma', 'espalda', 'full', 'aura'], AX = ['cara', 'boca', 'cola', 'mascota'];
+  const AL = ['cabeza', 'cuerpo', 'manos', 'pies'], AR = ['arma', 'espalda', 'full', 'aura'], AX = ['full', 'arma', 'cabeza', 'cuerpo', 'manos', 'pies', 'espalda', 'cola', 'cara', 'boca', 'mascota', 'aura'], ANC = { full: 'Sets', arma: 'Armas', cuerpo: 'Coraza', espalda: 'Alas' };
   const SRC = { tienda: 'Tienda', evento: 'Evento', mazmorra: 'Mazmorra', logro: 'Logro', clase: 'Clase', oculta: 'Arma oculta', forja: 'Forja', pronto: 'Próximamente' };
   const CY = '#e6c27a';
   const st = { on: false, modo: 'eq', tab: 'bag', bf: 'eq', flt: null, sel: null, op: null, res: null, enc: null, busy: false, cat: 'cuerpo', prev: null, pw: null };
@@ -87,12 +87,12 @@ const HEROE = (() => {
       h += `<div class="hx-tools">${st.flt ? `<button class="hx-flt" data-a="flt">${F.SLOT_N[st.flt]} ✕</button>` : '<small>Toca una pieza para verla y compararla.</small>'}<button class="hx-mini" data-a="ord">Ordenar</button></div>`;
       h += `<div class="hx-bag">${L.map(it => tile(it, 'sel', st.sel === it.u)).join('')}${Array.from({ length: Math.max(0, (st.flt ? 28 : F.BAG) - L.length) }, () => '<i class="hx-tile vac"></i>').join('')}</div>`;
       if (!L.length) h += `<p class="hx-p">${st.flt ? 'No tienes piezas de ' + F.SLOT_N[st.flt].toLowerCase() + ' en la bolsa. Fórjalas con Torvald o cázalas.' : 'Tu bolsa no tiene equipo.'}</p>`;
-    } else if (st.bf === 'obj') {
-      h += `<div class="hx-list">${[['pocion', 'Poción Roja', S.pots, 'cura 35% · tecla F', 'pot', '#ff6a6a'], ['alas', 'Pluma de Regreso', S.plR, 'vuelve a ' + MAPAS[S.save].n, 'plr', '#9fdcff'], ['alas', 'Pluma Errante', S.plE, 'salto al azar en este mapa', 'ple', '#c9b6ff']]
-        .map(([ic, n, c, d, a, col]) => `<div class="hx-li">${hexVac(ic, col)}<span><b>${n} <i>×${c}</i></b><small>${esc2(d)}</small></span><button class="hx-btn sec${c ? '' : ' dis'}" data-a="${a}">Usar</button></div>`).join('')}</div>`;
-    } else {
-      const L = Object.entries(S.mats).filter(([, n]) => n > 0);
-      h += L.length ? `<div class="hx-mats">${L.map(([k, n]) => `<div title="${esc2((MATS[k] && MATS[k].d) || '')}">${F.orb(k)}<span><b>${esc2(F.matN(k))}</b><small>×${n}</small></span></div>`).join('')}</div>` : '<p class="hx-p">Vacía. Caza monstruos: el botín se recoge solo.</p>';
+    } else {   // objetos y materiales: las mismas casillas del equipo; al tocar una, su ficha aparece arriba
+      const ob = st.bf === 'obj', L = ob ? [['pot', 'pocion', 'Poción Roja', S.pots, 'Cura el 30% de tu vida. Tecla F.', '#e0455a'], ['plr', 'alas', 'Pluma de Regreso', S.plR, 'Te lleva al instante a ' + MAPAS[S.save].n + '.', '#4a9fe0'], ['ple', 'alas', 'Pluma Errante', S.plE, 'Te salta a un lugar al azar de este mapa.', '#8a6ae0']].map(([k, ic, n, c, d, col]) => ({ k, n, c: c || 0, d, col, ic: F.ico(ic, col), usa: 1 }))
+        : Object.entries(S.mats).filter(([, n]) => n > 0).map(([k, n]) => ({ k, n: F.matN(k), c: n, d: (MATS[k] && MATS[k].d) || '', col: (MATS[k] && MATS[k].c) || '#8fa4dc', ic: F.orb(k), deja: Object.values(MOBS).filter(m => (m.drops || m.drop || []).some && (m.drops || m.drop || []).some(q => (Array.isArray(q) ? q[0] : q) === k)).map(m => m.n) }));
+      const x = L.find(q => q.k === st.ob) || L[0];
+      h += x ? `<div class="hx-ob"><span class="hx-cas" style="--mc:${x.col}">${x.ic}</span><div><b>${esc2(x.n)} <em>×${x.c}</em></b><p>${esc2(x.d)}${x.deja && x.deja.length ? ' Lo sueltan: ' + esc2(x.deja.slice(0, 3).join(', ')) + '.' : x.d ? '' : 'Material de forja.'}</p></div>${x.usa ? `<button class="hx-btn${x.c ? '' : ' dis'}" data-a="${x.k}">Usar</button>` : ''}</div>` : '<p class="hx-p">Vacía. Caza monstruos: el botín se recoge solo.</p>';
+      h += `<div class="hx-bag">${L.map(q => `<button class="hx-tile hx-cas${x === q ? ' on' : ''}${q.c ? '' : ' cero'}" data-a="ob" data-v="${q.k}" title="${esc2(q.n)}" style="--mc:${q.col}">${q.ic}<b class="hx-n">${q.c}</b></button>`).join('')}${Array.from({ length: Math.max(0, 42 - L.length) }, () => '<i class="hx-tile vac"></i>').join('')}</div>`;
     }
     return h;
   }
@@ -106,12 +106,12 @@ const HEROE = (() => {
     return h;
   }
   function pApariencia() {
-    const c = st.cat, chips = `<div class="hx-chipsc">${AX.map(x => `<button class="${c === x ? 'on' : ''}" data-a="cat" data-v="${x}">${CAT[x].n}</button>`).join('')}<button class="${c === 'fondo' ? 'on' : ''}" data-a="cat" data-v="fondo">Fondo${Object.keys(S.fnv || {}).length ? '<i class="dot"></i>' : ''}</button></div>`; if (c === 'fondo') return chips + pFondos(); const L = items(c), k0 = actual(c), pv = st.prev && st.prev.c === c ? st.prev.k : null;
+    const c = st.cat, nv = Object.keys(S.fnv || {}).length, chips = `<div class="hx-cats">${AX.concat('fondo').map(x => `<button class="${c === x ? 'on' : ''}" data-a="cat" data-v="${x}"><img src="ui/ico/${x === 'fondo' ? 'mapa' : CAT[x].ico}.png" alt="">${ANC[x] || (x === 'fondo' ? 'Fondo' : CAT[x].n)}${x === 'fondo' && nv ? '<i class="dot"></i>' : ''}</button>`).join('')}</div>`; if (c === 'fondo') return chips + pFondos(); const L = items(c), k0 = actual(c), pv = st.prev && st.prev.c === c ? st.prev.k : null;
     let h = chips + `<div class="hx-h">${CAT[c].n} <small>${c === 'aura' ? 'se gana jugando' : 'apariencia'}</small></div>
       <p class="hx-p">${VISIBLE.includes(c) ? 'Luce cualquier pieza que hayas tenido y conserva el poder de la que llevas.' : 'Lo de la tienda es sólo apariencia: no brilla ni da poder.'} Toca algo para probártelo.</p>
       ${detalleAp(c, L, k0, pv)}<div class="hx-aps">${Object.entries(L).map(([k, it]) => { const o = origen(c, it), mio = tuyo(c, k), on = k0 === k, pr = pv === k;
         return `<button class="hx-ap${on ? ' on' : ''}${pr ? ' pr' : ''}${mio ? '' : ' lk'} o-${k === 'none' ? 'none' : o}" data-a="ap" data-v="${k}" aria-label="${esc2(it.n)}" style="${it.c ? '--ac:' + it.c : ''}">
-          <span class="hx-ai">${it.ic ? F.ico(it.ic, it.c || '#fff') : k === 'none' || k === 'no' ? '' : `<img class="hx-af" src="ui/ico/ap/${c}_${k}.webp?v=1" alt="" loading="lazy" draggable="false" onerror="this.outerHTML='<b>'+this.closest('button').getAttribute('aria-label')+'</b>'">`}${mio || o === 'tienda' ? '' : '<i class="hx-lk"></i>'}</span><small>${k === 'none' ? VISIBLE.includes(c) ? 'Tu equipo' : 'Nada' : k === 'no' ? 'Ocultar' : on ? 'Puesto' : mio ? 'Tuyo' : o === 'tienda' ? '300 ✦' : o === 'clase' ? ADV[deClase(k)].n : SRC[o]}</small></button>` }).join('')}</div>`;
+          <span class="hx-ai">${it.ic ? F.ico(it.ic, it.c || '#fff') : k === 'none' || k === 'no' ? '' : `<img class="hx-af" src="ui/ico/ap/${c}_${k}.webp?v=1" alt="" loading="lazy" draggable="false" onerror="this.outerHTML='<b>'+this.closest('button').getAttribute('aria-label')+'</b>'">`}${mio || o === 'tienda' ? '' : '<i class="hx-lk"></i>'}</span><small>${k === 'none' ? VISIBLE.includes(c) ? 'Tu equipo' : 'Nada' : k === 'no' ? 'Ocultar' : mio || o !== 'tienda' ? esc2(it.n) : '300 ✦'}</small></button>` }).join('')}</div>`;
     if (/[?&]prueba\b/.test(location.search)) h += `<label class="hx-chk"><input type="checkbox" data-a="prueba" ${G.prueba ? 'checked' : ''}> Modo prueba: ver todo</label>`;
     return h;
   }
@@ -194,6 +194,7 @@ const HEROE = (() => {
     else if (a === 'equip') { const it = S.inv.find(i => i.u === v); F.equipar(v); modelo(); if (it) { st.sel = it.u; pose(it.s); escanear(RAR[it.q].c); fx = ['<small>Equipado</small><b>' + esc2(corto(it)) + '</b>', 'eq', RAR[it.q].c] } }
     else if (a === 'quitar') { F.quitar(v); modelo(); st.sel = null }
     else if (a === 'salon') return SALON.abrir(v, st.sel);
+    else if (a === 'ob') st.ob = v;
     else if (a === 'pot') drink();
     else if (a === 'plr' && S.plR) { S.plR--; const p = MAPAS[S.save].spawn; cerrar(); travel(S.save, p[0], p[1]); return }
     else if (a === 'ple' && S.plE) { S.plE--; const p = freeSpot(5); G.me.x = p.x; G.me.z = p.z; G.me.dest = null; G.tgt = null; cerrar(); heroFxEvent('blink', G.me.P, '#bfe4ff'); return }
@@ -287,6 +288,7 @@ const HEROE = (() => {
     for (const m of [E.canal, E.runa, E.luzP, E.halo]) m.material.color.copy(cc);
     E.runa.rotation.z += dt * (.12 + cg * 3); E.runa.material.opacity = .3 + Math.sin(t3 * 1.6) * .06 + fl * .5 + cg * .4; E.luzP.material.opacity = .12 + fl * .5 + cg * .4; E.halo.material.opacity = .1 + fl * .35; E.halo.scale.setScalar(5 + fl * 2.5);
     if (E.sc0 >= 0) { E.sc0 += dt / .95; const k = E.sc0; E.scanD.position.y = .27 + ez(k) * (E.box.h + .2); E.scanD.material.opacity = k >= 1 ? 0 : (k < .15 ? k / .15 : 1 - Math.max(0, (k - .6) / .4)) * .5; E.scanD.material.color.copy(E.scol); if (k >= 1) E.sc0 = -1 }
+    { const solo = /^(hab|zona|mundo)$/.test(document.body.dataset.prog || ''); for (const o of [E.hold, E.canal, E.runa, E.luzP, E.halo, E.sombra, ...E.ped, ...E.motas]) o.visible = !solo }   // habilidades y mapas: sólo el fondo, sin personaje
     FONDOS.anda(dt, t3, cx, cy);
     for (const s of E.motas) { const u = s.userData; u.y += u.v * dt * (1 + fl * 3 + cg * 4); if (u.y > 3) { u.y = 0; u.a = Math.random() * 6.283 } u.a += dt * (.15 + cg * 2);
       s.position.set(Math.cos(u.a) * u.r, .27 + u.y, Math.sin(u.a) * u.r); s.scale.setScalar(u.z * (1 + fl)); s.material.color.copy(cc); s.material.opacity = Math.sin(u.y / 3 * Math.PI) * .85 * IN }

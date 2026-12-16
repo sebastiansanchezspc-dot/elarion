@@ -51,14 +51,14 @@ const elemMod = (a, d) => (ELEM_MOD[a] && ELEM_MOD[a][d] != null ? ELEM_MOD[a][d
 // ---------- Presupuesto de daño (lo que mantiene el juego equilibrado) ----------
 // Cada habilidad de daño se calcula desde un presupuesto de "% de ATQ/MATQ por segundo" a nivel máximo.
 // Así ninguna habilidad rompe el juego: una con recarga larga pega más fuerte por golpe, pero no más por segundo.
-const PRESUPUESTO = { 0: 120, 1: 160, 2: 230, 3: 320 };             // por nivel de clase
+const PRESUPUESTO = { 0: 120, 1: 160, 2: 195, 3: 260 };             // por nivel de clase
 const ROLES = {                                                      // identidad: menos daño = más supervivencia o utilidad
-  tanque:   { n: 'Tanque',   k: .8,  d: 'Aguanta y protege. Menos daño, mucha defensa, provoca y escuda a la party.' },
-  apoyo:    { n: 'Apoyo',    k: .75, d: 'Cura, bendice y resucita. El daño es lo de menos: sin él la party cae.' },
+  tanque:   { n: 'Tanque',   k: .9,  d: 'Aguanta y protege. Menos daño, mucha defensa, provoca y escuda a la party.' },
+  apoyo:    { n: 'Apoyo',    k: 1, d: 'Cura, bendice y resucita. El daño es lo de menos: sin él la party cae.' },
   luchador: { n: 'Luchador', k: 1,   d: 'Daño cuerpo a cuerpo constante con algo de aguante.' },
   mago:     { n: 'Mago',     k: 1.1, d: 'Mucho daño en área, pero con tiempo de lanzamiento y poca vida.' },
-  asesino:  { n: 'Asesino',  k: 1.1, d: 'Daño explosivo a un objetivo; frágil si lo atrapan.' },
-  tirador:  { n: 'Tirador',  k: 1,   d: 'Daño constante desde lejos; débil si lo alcanzan.' },
+  asesino:  { n: 'Asesino',  k: 1, d: 'Daño explosivo a un objetivo; frágil si lo atrapan.' },
+  tirador:  { n: 'Tirador',  k: .9,   d: 'Daño constante desde lejos; débil si lo alcanzan.' },
 };
 const CD_BASE = { golpe: 2, proj: 2.5, area: 6, remate: 12, zona: 10, carga: 5 };
 const T_DANO = new Set(Object.keys(CD_BASE));
@@ -262,12 +262,12 @@ function indiceArea(id) { const j = JOBS[id], a = j.sk.filter(s => s.t === 'area
 
 // ---------- Monstruos: estadísticas desde la curva ----------
 // Daño de referencia de UN jugador en su nivel (después de defensa). Los monstruos se miden en "segundos de ese jugador".
-const dpsRef = L => 8 + 9.5 * L;
-const vidaRef = L => 120 + 22 * L;                                  // vida de un jugador sin equipo especial
+const dpsRef = L => BAL.ref(L, 1);   // curva medida: balance.js
+const vidaRef = L => BAL.ref(L, 3);                                  // vida de un jugador sin equipo especial
 const RANGO = {   // ttk: segundos-jugador para matarlo · golpe: segundos para matar a un jugador · xp: multiplicador
-  basico:     { n: 'Básico',            ttk: 2.5,  golpe: 30, xp: 1,   c: '#9fb0c0' },
-  medio:      { n: 'Intermedio',        ttk: 3.5,  golpe: 22, xp: 1.4, c: '#6fcf7a' },
-  elite:      { n: 'Élite',             ttk: 6,    golpe: 12, xp: 2.5, c: '#4aa8ff' },
+  basico:     { n: 'Básico',            ttk: 4.5,  golpe: 50, xp: 1,   c: '#9fb0c0' },
+  medio:      { n: 'Intermedio',        ttk: 6,    golpe: 38, xp: 1.4, c: '#6fcf7a' },
+  elite:      { n: 'Élite',             ttk: 9,    golpe: 30, xp: 2.5, c: '#4aa8ff' },
   intermedio: { n: 'Jefe intermedio',   ttk: 120,  golpe: 6,  xp: 20,  c: '#ff8a5a' },
   campo:      { n: 'Jefe de campo',     ttk: 400,  golpe: 5,  xp: 60,  c: '#b55cff' },
   mazmorra:   { n: 'Jefe de mazmorra',  ttk: 900,  golpe: 4,  xp: 120, c: '#ff9a1f' },

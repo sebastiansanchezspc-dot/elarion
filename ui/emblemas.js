@@ -17,7 +17,7 @@ const EMBLEMA = (() => {
   };
   // ARTE.md §4d "cristal": el sujeto es vidrio esmerilado blanco (apenas teñido), sin contorno de tinta ni rayos;
   // el elemento vive en el fondo de vidrio oscuro. Limpio, moderno, legible a 40 px.
-  const K = 'stroke="rgba(4,6,14,.72)" stroke-width=".75" stroke-linejoin="round" stroke-linecap="round"';
+  const K = 'stroke="rgba(8,10,26,.85)" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round"';
   // materiales: metal pulido con bandas de reflejo, orgánicos mates, energía con núcleo brillante
   const MET = { acero: 1, oro: 1, tiempo: 1 }, ORG = { cuero: 1, madera: 1, hueso: 1, bestia: 1, piedra: 1 };
   const hx = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), mix = (a, b, t) => '#' + hx(a).map((v, i) => Math.round(v + (hx(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
@@ -34,7 +34,8 @@ const EMBLEMA = (() => {
     const R = pal => { const key = 'r' + pal; if (!defs.has(key)) { const p = PAL[pal];
       defs.set(key, `<radialGradient id="${id}${key}"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="${mix(p[1], '#ffffff', .5)}" stop-opacity=".7"/><stop offset="1" stop-color="${p[1]}" stop-opacity="0"/></radialGradient>`) } return `url(#${id}${key})` };
     const BG = pal => { const key = 'bg' + pal; if (!defs.has(key)) { const p = PAL[pal];
-      defs.set(key, `<linearGradient id="${id}${key}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${mix(p[2], '#1a2236', .45)}"/><stop offset=".6" stop-color="${mix(p[2], '#0c1120', .72)}"/><stop offset="1" stop-color="${mix(p[3], '#070a14', .6)}"/></linearGradient>`) } return `url(#${id}${key})` };
+      /* 2026-12-17: fondo vivo del elemento con luz detrás del sujeto (antes vidrio casi negro: todos los íconos se veían iguales) */
+      defs.set(key, `<radialGradient id="${id}${key}" cx=".5" cy=".42" r=".78"><stop offset="0" stop-color="${mix(p[1], p[2], .3)}"/><stop offset=".42" stop-color="${mix(p[2], p[1], .08)}"/><stop offset="1" stop-color="${mix(p[3], p[2], .22)}"/></radialGradient>`) } return `url(#${id}${key})` };
     defs.set('blur', `<filter id="${id}b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>`);
     defs.set('gloss', `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`);
     const INK = /^#0a0d1a$/i;
@@ -62,14 +63,14 @@ const EMBLEMA = (() => {
         for (let i = 0; i < Math.ceil(n / 2); i++) o += `<circle cx="${(a[0] + r() * (a[2] - a[0])).toFixed(1)}" cy="${(a[1] + r() * (a[3] - a[1])).toFixed(1)}" r="${(.4 + r() * .6).toFixed(1)}" fill="#fff" opacity="${(.2 + r() * .25).toFixed(2)}"/>`; return o },
       rays: (cx, cy, r1, r2, n, col, w, o, a0) => { let d = ''; for (let i = 0; i < n; i++) { const a = (a0 || 0) + i * Math.PI * 2 / n; d += `M${(cx + Math.cos(a) * r1).toFixed(1)} ${(cy + Math.sin(a) * r1).toFixed(1)}L${(cx + Math.cos(a) * r2).toFixed(1)} ${(cy + Math.sin(a) * r2).toFixed(1)}` }
         return `<path d="${d}" stroke="#fff" stroke-width=".6" stroke-linecap="round" opacity="${Math.min(.16, (o || .5) * .3)}"/>` },
-      bg: (pal, extra) => `<circle cx="32" cy="32" r="32" fill="${BG(pal)}"/>${extra || ''}<!--bg-->`,
+      bg: (pal, extra) => `<rect width="64" height="64" fill="${BG(pal)}"/><path d="M32 30L8 -6H24ZM32 30L44 -6H58ZM32 30L70 8V26ZM32 30L-6 14V34Z" fill="#fff" opacity=".1"/>${extra || ''}<!--bg-->`,
     };
     let body = draw(H);
     // área segura: el sujeto se escala hacia el centro para que nada toque el canto del círculo
     if (fit && body.includes('<!--bg-->')) { const [b, rest] = body.split('<!--bg-->'); body = b + `<g transform="translate(32 ${32 + (fit[1] || 0)}) scale(${fit[0]}) translate(-32 -32)">${rest}</g>`; }
-    return `<svg class="ic em" viewBox="0 0 64 64" aria-hidden="true"><defs>${[...defs.values()].join('')}<clipPath id="${id}c"><circle cx="32" cy="32" r="32"/></clipPath></defs>` +
-      `<g clip-path="url(#${id}c)">${body}<ellipse cx="32" cy="10" rx="30" ry="16" fill="url(#${id}g)"/></g>` +
-      `<circle cx="32" cy="32" r="31.4" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.2"/></svg>`;
+    // cuadrado y completo: la forma la pone el CSS. Va como imagen suelta para que sus degradados no dependan de otro dibujo de la página
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128"><defs>${[...defs.values()].join('')}</defs>${body}<rect width="64" height="26" fill="url(#${id}g)"/></svg>`;
+    return `<img class="ic em" alt="" draggable="false" src="data:image/svg+xml,${encodeURIComponent(svg)}">`;
   }
 
   // ---------- piezas con volumen (coordenadas locales, eje vertical, centro x=32) ----------

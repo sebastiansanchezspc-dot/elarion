@@ -68,11 +68,11 @@ const POST = (() => {
     if (!T.EffectComposer || !T.UnrealBloomPass) { ok = false; return }
     const w = innerWidth, h = innerHeight, pr = R.getPixelRatio();
     const rt = R.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget
-      ? new T.WebGLMultisampleRenderTarget(w, h, { format: T.RGBAFormat, type: T.HalfFloatType }) : undefined;
+      ? new T.WebGLMultisampleRenderTarget(w, h, { format: T.RGBAFormat, type: T.HalfFloatType, stencilBuffer: true }) : undefined;
     if (rt) rt.samples = GFX.movil && GFX.cal === 'media' ? 0 : 4;   // antialias también en celular (sin él, bordes en escalera)
     comp = new T.EffectComposer(R, rt); comp.setPixelRatio(pr); comp.setSize(w, h);
     comp.addPass(new T.RenderPass(scene, cam));
-    bloom = new T.UnrealBloomPass(new T.Vector2(w, h), .42, .45, .93); comp.addPass(bloom);
+    bloom = new T.UnrealBloomPass(new T.Vector2(w, h), .42, .45, .93); { const tam = bloom.setSize.bind(bloom); bloom.setSize = (x, y) => tam(x / 2, y / 2); bloom.setSize(w * pr, h * pr) } comp.addPass(bloom);   // el resplandor es borroso: a media resolución se ve igual y cuesta la cuarta parte
     comp.addPass(new T.ShaderPass(T.GammaCorrectionShader));
     grade = new T.ShaderPass(GRADE_SHADER); grade.uniforms.uRes.value.set(w * pr, h * pr); grade.uniforms.uSh.value = pr > 1.2 ? .22 : .12; comp.addPass(grade);
     addEventListener('resize', () => { comp.setPixelRatio(R.getPixelRatio()); comp.setSize(innerWidth, innerHeight); bloom.setSize(innerWidth, innerHeight); grade.uniforms.uRes.value.set(innerWidth * R.getPixelRatio(), innerHeight * R.getPixelRatio()) });
@@ -251,7 +251,7 @@ function sueloTipo(mp, id) {
 }
 function TERRENO(mp, kind) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, map: sueloTex(kind) });
-  if (kind === 'pasto') m.color.setRGB(.66, .8, .46);   // verde de pradera de RO NW (no lima, no oliva sucio)   // ARTE.md §5: oliva, nunca lima
+  if (kind === 'pasto') m.color.setRGB(.68, .74, .46);   // verde de pradera de RO NW (no lima, no oliva sucio)   // ARTE.md §5: oliva, nunca lima
   const sc = { pasto: .11, arena: .3, nieve: .22, tierra: .36 }[kind] || .36, bump = { pasto: .1, arena: .4, nieve: .35, tierra: .75 }[kind] || .6;   // relieve suave: desde la cámara alta el suelo debe verse pintado, no granulado
   m.onBeforeCompile = s => {
     s.uniforms.tCam = { value: sueloTex('camino') };
@@ -320,7 +320,7 @@ function pastoGeo() {
     for (let k = 0; k <= segs; k++) { const t = k / segs, y = h * t, off = lean * t * t * h, ww = w * (1 - t * .92);
       const cx = x0 + dx * off, cz = z0 + dz * off;
       P.push(cx - px * ww, y, cz - pz * ww, cx + px * ww, y, cz + pz * ww);
-      const v = .8 + .26 * t, y2 = v; /* base oscura: la mata nace del suelo */ C.push(v * (1 - t * .04), y2 * (1 + t * .04), v * (1 - t * .3), v * (1 - t * .04), y2 * (1 + t * .04), v * (1 - t * .3));   /* punta verde clara, no paja */ N.push(0, 1, 0, 0, 1, 0) }
+      const v = .5 + .72 * t, y2 = v; /* base oscura: la mata nace del suelo */ C.push(v * (.94 + t * .2), y2 * (1 + t * .04), v * (1 - t * .25), v * (.94 + t * .2), y2 * (1 + t * .04), v * (1 - t * .25));   /* punta verde clara, no paja */ N.push(0, 1, 0, 0, 1, 0) }
     for (let k = 0; k < segs; k++) { const i = base + k * 2; I.push(i, i + 1, i + 2, i + 1, i + 3, i + 2) }
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I);
@@ -328,7 +328,7 @@ function pastoGeo() {
 }
 function PASTO(grp, id, mp, H, libre) {
   const cf = PASTO_CFG[id]; if (!cf || !GFX.alta) return;
-  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: T.DoubleSide, color: new T.Color(.42, .52, .27) }); // briznas del mismo verde que el suelo: se funden como en RO NW
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: T.DoubleSide, color: new T.Color(.47, .52, .27) }); // briznas del mismo verde que el suelo: se funden como en RO NW
   mat.onBeforeCompile = s => { s.uniforms.uWind = KIT.WIND; s.uniforms.uP = PASTO_U.uP; s.uniforms.uR = PASTO_U.uR;
     s.vertexShader = 'uniform float uWind; uniform vec3 uP; uniform float uR;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 { vec3 o = instanceMatrix[3].xyz; float d = distance(o.xz, uP.xz); float k = 1. - smoothstep(uR * .62, uR, d);
@@ -357,9 +357,9 @@ float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   for (let cz = -Hh / 2; cz < Hh / 2; cz += CH) for (let cx = -W / 2; cx < W / 2; cx += CH) {
     const list = [], flo = []; const n = Math.round(CH * CH * dens);
     for (let i = 0; i < n; i++) { const x = cx + rnd() * CH, z = cz + rnd() * CH, p = .94;   /* menos calvas */ if (rnd() > p || !libre(x, z)) continue;
-      const s = cf.h[0] + rnd() * (cf.h[1] - cf.h[0]); const y = H(x, z) - .02;
+      const alto = rnd() < .035 + .1 * Math.max(0, nz(x * 2.3, z * 2.3) - .25), s = (cf.h[0] + rnd() * (cf.h[1] - cf.h[0])) * (alto ? 1.9 : 1);   /* matas altas sueltas: rompen la alfombra */ const y = H(x, z) - .02;
       Q.setFromEuler(E.set((rnd() - .5) * .25, rnd() * 6.283, (rnd() - .5) * .25)); M4.compose(V.set(x, y, z), Q, SC.set(s * (.8 + rnd() * .5), s, s * (.8 + rnd() * .5)));
-      tc.copy(c0).lerp(c1, .5).multiplyScalar(.97 + rnd() * .06); list.push([M4.clone(), tc.clone(), y]);
+      tc.copy(c0).lerp(c1, .35 + rnd() * .5).multiplyScalar(.88 + rnd() * .26); list.push([M4.clone(), tc.clone(), y]);
       if (FLORES[id] && rnd() < FLORES[id] && nz(x * 3.1, z * 3.1) > .1) flo.push([x + rnd() * .3, y, z + rnd() * .3, rnd()]) }
     if (!list.length) continue;
     const geo = new T.BufferGeometry(); for (const k in geo0.attributes) geo.setAttribute(k, geo0.attributes[k]); geo.setIndex(geo0.index);

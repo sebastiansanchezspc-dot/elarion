@@ -112,7 +112,7 @@ const PROG = (() => {
     for (let i = 0; i < 6; i++) {
       const id = S.barra[i], n = id && nodo(id), L = n ? lvH(id) : 0;
       if (!n || !L || !ch.includes(n.jid) || !activa(n)) { out.push(null); continue }
-      const r = Object.assign({}, n.r); const p = nivelPct(n.r, L); r.pct = r.pct1 = p; r.sp = spDe(n.r, L);
+      const r = Object.assign({}, n.r); const p = nivelPct(n.r, L); r.pct = r.pct1 = p; r.sp = Math.round(spDe(n.r, L) * (1 + S.L * .02));   /* el costo crece con tu nivel: el maná se cuida; pegar lo recupera */
       out.push({ id, s: n.s, job: n.j, r, un: 0, lvS: L });
     }
     return out;
@@ -153,7 +153,7 @@ const PROG = (() => {
   function cerrar() { if (!P) return; P.hidden = true; delete document.body.dataset.prog; if (tel) { tel = false; HEROE.cerrar() } clearInterval(mapT); st.asig = null; refrescar() }
   function abrir(t) {
     if (!S) return; ini(); panel(); st.tab = t || st.tab; P.hidden = false; $i('win').hidden = true; clearInterval(mapT);
-    P.querySelectorAll('.pg-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === st.tab)); P.dataset.t = st.tab; document.body.dataset.prog = st.tab; try { tel = HEROE.telon() || tel } catch (e) { console.warn('telón', e) }
+    P.querySelectorAll('.pg-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === st.tab)); P.dataset.t = st.tab; if (st.tab === 'attr') { st.at0 = Object.assign({}, S.st); st.at = null } body().onpointerdown = body().onclick = null; document.body.dataset.prog = st.tab; try { tel = HEROE.telon() || tel } catch (e) { console.warn('telón', e) }
     ({ attr: vAttr, hab: vHab, zona: vZona, mundo: vMundo })[st.tab]();
   }
   function refrescar() {
@@ -163,58 +163,59 @@ const PROG = (() => {
   const body = () => P.querySelector('.pg-body');
   const nf = n => Math.round(n).toLocaleString('es');
 
-  // ----- Atributos -----
+  // ----- Atributos -----  (2026-12-17, de cero) tu héroe al centro con sus cifras; a la derecha, los seis atributos con − y +
   const EMB = { fue: 'guantelete', agi: 'bota', vit: 'escudo', int: 'libro', des: 'flecha', sue: 'gema' };
+  const CIF = [['Ataque', 'atk', nf], ['Defensa', 'def', nf], ['Vida', 'hp', nf], ['Maná', 'sp', nf], ['Crítico', 'crit', v => (v * 100).toFixed(1) + ' %'], ['Golpes por segundo', 'aspd', v => (1 / v).toFixed(2)], ['Esquiva', 'flee', v => ((v || 0) * 100).toFixed(1) + ' %'], ['Regeneración', 'regen', v => '+' + Math.round((v || 0) * 100) + ' %']];
+  let rep = 0; const suelta = () => { clearTimeout(rep); clearInterval(rep) }; addEventListener('pointerup', suelta); addEventListener('pointercancel', suelta);
   function vAttr() {
-    const L = libres(), K = AT.map(a => a.k); if (!EMB[st.at]) st.at = { INT: 'int', DES: 'des' }[principal()] || 'fue';
-    const a = AT.find(q => q.k === st.at), x = val(a.k), c = costo(x), tope = x >= MAXS, puede = !tope && c <= L, m = stats();
-    // lo que cambiaría con un punto más: se calcula con el mismo stats() del juego
-    S.st[a.k] = (S.st[a.k] || 0) + 1; const m2 = tope ? m : stats(); S.st[a.k]--;
-    const cx = 98, cy = 98, R0 = 46, mx = Math.max(12, ...K.map(val)), pt = (i, r) => { const g = -Math.PI / 2 + i * Math.PI / 3; return [cx + Math.cos(g) * r, cy + Math.sin(g) * r] };
-    const poli = f => K.map((k, i) => pt(i, f(k, i)).map(n => n.toFixed(1)).join(',')).join(' '), radio = v => 8 + (R0 - 8) * Math.sqrt(v / mx);
-    const V = [['Ataque', 'atk', nf], ['Defensa', 'def', nf], ['Vida', 'hp', nf], ['Maná', 'sp', nf], ['Crítico', 'crit', v => (v * 100).toFixed(1) + '%'], ['Golpes/s', 'aspd', v => (1 / v).toFixed(2)], ['Esquiva', 'flee', v => ((v || 0) * 100).toFixed(1) + '%'], ['Regen.', 'regen', v => Math.round((v || 0) * 100) + '%']];
-    const pw = typeof FORJA !== 'undefined' && FORJA.poderHeroe ? nf(FORJA.poderHeroe()) : '';
-    const sube = V.filter(([, k, f]) => f(m[k]) !== f(m2[k])).slice(0, 3).map(([n, k, f]) => `${n} ${f(m2[k])}`);
-    body().innerHTML = `<div class="at"><div class="at-r"><svg viewBox="0 0 196 200"><polygon class="g f" points="${poli(() => R0)}"/><polygon class="g" points="${poli(() => R0 * .55)}"/>${puede ? `<polygon class="p" points="${poli(k => radio(val(k) + (k === a.k ? Math.max(1, mx * .12) : 0)))}"/>` : ''}<polygon class="v" points="${poli(k => radio(val(k)))}"/></svg>
-      ${AT.map((q, i) => { const [px, py] = pt(i, 74); return `<button class="at-n${q.k === a.k ? ' on' : ''}" data-at="${q.k}" style="left:${px.toFixed(0)}px;top:${(py + 4).toFixed(0)}px" aria-label="${q.l}: ${val(q.k)}"><img src="ui/ico/${EMB[q.k]}.png" alt=""><b>${val(q.k)}</b></button>` }).join('')}</div>
-      <div class="at-d"><h3>${a.l}${principal().includes(a.n) ? '<em>tu principal</em>' : ''}</h3><p>${a.d}</p>
-        <div class="at-c">${x}${tope ? '' : `<i>→ ${x + 1}</i>`}<small>${tope ? 'Al máximo' : c + (c > 1 ? ' puntos' : ' punto')}</small></div>
-        <p style="margin:4px 0 0;color:#127a4a;font-weight:600">${sube.join(' · ')}</p>
-        <div class="at-b"><button data-k="${a.k}" data-n="1" class="${puede ? '' : 'dis'}">+1</button><button data-k="${a.k}" data-n="5" class="${puede ? '' : 'dis'}">+5</button></div></div>
-      <div class="at-t">${V.map(([n, k, f]) => `<div class="${f(m[k]) !== f(m2[k]) ? 's' : ''}"><span>${n}</span><b>${f(m[k])}</b></div>`).join('')}<div><span>Poder</span><b>${pw}</b></div></div>
-      <div class="at-f"><button data-a="reco" class="${L ? '' : 'dis'}">Repartir por mí (${L} ${L === 1 ? 'punto' : 'puntos'})</button><button data-a="reset" class="no">Empezar de cero</button></div></div>`;
-    body().onclick = e => { const t = e.target.closest('button'); if (!t) return;
-      if (t.dataset.at) { st.at = t.dataset.at; vAttr() }
-      else if (t.dataset.k) { if (subir(t.dataset.k, +t.dataset.n)) { refrescar(); vAttr() } else toast(tope ? 'Ya está al máximo' : 'Te faltan puntos: sube de nivel') }
-      else if (t.dataset.a === 'reco') { recomendado(); refrescar(); vAttr() }
-      else if (t.dataset.a === 'reset') { if (!t.dataset.ok) { t.dataset.ok = 1; t.textContent = '¿Seguro? Toca otra vez'; return } for (const k in S.st) S.st[k] = 0; refrescar(); vAttr() } };
+    const L = libres(), m = stats(), sel = st.at && AT.find(a => a.k === st.at), mn = principal();
+    let m2 = m; if (sel && val(sel.k) < MAXS) { S.st[sel.k]++; m2 = stats(); S.st[sel.k]-- }
+    const pw = typeof FORJA !== 'undefined' && FORJA.poderHeroe ? nf(FORJA.poderHeroe()) : '', ini0 = st.at0 || S.st;
+    const fila = a => { const x = val(a.k), c = costo(x), tope = x >= MAXS, ok = !tope && c <= L, men = (S.st[a.k] || 0) > (ini0[a.k] || 0), pc = Math.min(100, x / MAXS * 100);
+      return `<div class="av-f${st.at === a.k ? ' on' : ''}" data-at="${a.k}" style="--c:${a.c}"><i class="av-i"><img src="ui/ico/${EMB[a.k]}.png" alt=""></i>
+        <div class="av-n"><b>${a.l}${mn.includes(a.n) ? ' <em>tu fuerte</em>' : ''}</b><small>${a.d}</small><u><s style="width:${pc}%"></s></u></div><strong>${x}</strong>
+        <button class="av-b${men ? '' : ' dis'}" data-m="${a.k}" aria-label="Quitar ${a.l}">−</button><button class="av-b mas${ok ? '' : ' dis'}" data-k="${a.k}" aria-label="Subir ${a.l}: cuesta ${c}">+<small>${tope ? 'máx' : c}</small></button></div>` };
+    body().innerHTML = `<div class="av"><div class="av-h"><div class="av-t"><small>Nv</small> ${S.L} <b>${esc(S.name || '')}</b></div><div class="av-p">${pw}<small>Poder de combate</small></div>
+        <dl>${CIF.map(([n, k, f]) => { const a = f(m[k]), b = f(m2[k]); return `<div class="${a !== b ? 's' : ''}"><dt>${n}</dt><dd>${a}${a !== b ? `<i>${b}</i>` : ''}</dd></div>` }).join('')}</dl></div>
+      <section class="av-c"><header><b>Atributos</b><span>${L ? `<b>${L}</b> ${L === 1 ? 'punto' : 'puntos'}` : 'Sin puntos: sube de nivel'}</span></header>
+        <div class="av-l">${AT.map(fila).join('')}</div>
+        <footer><button data-a="reco" class="${L ? '' : 'dis'}">Repartir por mí</button><button data-a="reset" class="no">Empezar de cero</button></footer></section></div>`;
+    const B = body(), da = k => { st.at = k; if (subir(k, 1)) { refrescar(); vAttr(); return true } toast(val(k) >= MAXS ? 'Ya está al máximo' : 'Te faltan puntos: sube de nivel'); vAttr(); return false };
+    B.onpointerdown = e => { const t = e.target.closest('[data-k]'); if (!t || e.button) return; const k = t.dataset.k; suelta(); rep = setTimeout(() => { rep = setInterval(() => { if (st.tab !== 'attr' || P.hidden || !da(k)) suelta() }, 90) }, 420) };
+    B.onclick = e => { const t = e.target.closest('[data-k],[data-m],[data-a],[data-at]'); if (!t) return; const d = t.dataset;
+      if (d.k) da(d.k);
+      else if (d.m) { st.at = d.m; if ((S.st[d.m] || 0) > (ini0[d.m] || 0)) { S.st[d.m]--; refrescar() } vAttr() }
+      else if (d.a === 'reco') { recomendado(); refrescar(); vAttr() }
+      else if (d.a === 'reset') { if (!d.ok) { d.ok = 1; t.textContent = '¿Seguro? Toca otra vez'; return } for (const k in S.st) S.st[k] = 0; st.at0 = Object.assign({}, S.st); refrescar(); vAttr() }
+      else if (d.at) { st.at = st.at === d.at ? null : d.at; vAttr() } };
   }
   function principal() { const j = jobOf(S.cls); return j.m === 'matk' ? 'INT' : styleOf(S.cls) === 'arco' ? 'DES' : j.m === 'both' ? 'FUE e INT' : 'FUE' }
 
-  // ----- Habilidades -----
+  // ----- Habilidades -----  (2026-12-17, de cero) pantalla completa sin el personaje: tres senderos de izquierda a derecha, ficha y tu barra abajo
   const ELC = e => (({ neutro: '#9fb4d8' })[e] || ELEM_C[e] || '#c9c4b8');
-  function icono(n, sz) { const c = ELC(n.r.e); return `<i class="pg-ic" style="--ec:${c};width:${sz}px;height:${sz}px;background:${skBg(c)}">${svgI(n.s.t, 2.1, c, n.s.n)}</i>` }
+  function icono(n) { const c = ELC(n.r.e); return `<i class="hb-ic" style="--ec:${c}">${svgI(n.s.t, 2.1, c, n.s.n)}</i>` }
   function tabsJobs() {
     const ch = cadena(), out = ch.map(j => ({ j, prev: false }));
     if (!ADV[S.cls]) for (const [k, a] of Object.entries(ADV)) if (a.base === baseCls() && JOBS[k]) out.push({ j: k, prev: true });
     return out;
   }
+  const CAMD = { of: 'Daño', ta: 'Control, mejoras y curación', ma: 'Siempre activas y movimiento' };
   function vHab() {
     const tabs = tabsJobs(); if (!st.job || !tabs.some(t => t.j === st.job)) st.job = tabs[Math.min(1, tabs.length - 1)].j;
-    const J = JOBS[st.job], cc = cols(st.job), pv = !cadena().includes(st.job);
+    const J = JOBS[st.job], cc = cols(st.job), pv = !cadena().includes(st.job), sc0 = P.querySelector('.hb-ar'), y0 = sc0 ? sc0.scrollTop : 0;
     if (!st.sel || !nodo(st.sel) || nodo(st.sel).jid !== st.job) st.sel = (cc.of[0] || cc.ta[0] || cc.ma[0]).id;
     const nodoH = n => { const L = lvH(n.id), e = estado(n), lk = !L && (e === 'clase' || e === 'nivel' || e === 'req');
-      const why = e === 'nivel' ? 'Nv ' + n.req : e === 'req' ? 'Req. ' + nodo(n.prev).s.n + ' ' + reqPrev(n) : '';
-      return `<button class="pg-n${L ? ' on' : ''}${lk ? ' lk' : ''}${e === 'ok' ? ' ok' : ''}${st.sel === n.id ? ' sel' : ''}${n.prev ? ' hp' : ''}" data-id="${n.id}" draggable="${L && activa(n) ? 'true' : 'false'}">
-        ${icono(n, 52)}<span class="pg-nl">${L}/${n.mx}</span>${e === 'ok' ? '<b class="pg-up">+</b>' : ''}<span class="pg-nn">${esc(n.s.n)}</span>${why ? `<small>${esc(why)}</small>` : ''}</button>` };
-    const tree = Object.keys(CAM).map(k => `<div class="pg-cam"><h4>${CAM[k][0]}</h4>${cc[k].map(nodoH).join('') || '<p class="pg-vac">—</p>'}</div>`).join('');
-    body().innerHTML = `<div class="pg-hab"><div class="pg-jt">${tabs.map(t => `<button data-j="${t.j}" class="${t.j === st.job ? 'on' : ''}${t.prev ? ' pv' : ''}">${esc(JOBS[t.j].n)}${t.prev ? ' <small>rama</small>' : ''}</button>`).join('')}</div>
-      <div class="pg-hm"><section class="pg-tree"><p class="pg-jd">${esc(J.d)}${pv ? ' <em>Vista previa: elige esta rama con el Maestro Oren a nivel 10.</em>' : J.tier === 3 && S.L < 35 ? ' <em>Despiertas a nivel 35.</em>' : ''}</p><div class="pg-cams">${tree}</div></section>
-      <aside class="pg-det">${detalle(nodo(st.sel))}</aside></div>
-      <footer class="pg-bar"><span>Tu barra <small>arrastra una habilidad o toca «Asignar»</small></span>${[0, 1, 2, 3, 4, 5].map(i => { const id = S.barra[i], n = id && nodo(id) && lvH(id) ? nodo(id) : null;
-        return `<div class="pg-slot${st.asig ? ' asig' : ''}${st.qs === i && n ? ' sel' : ''}" data-s="${i}"><b>${i + 1}</b>${n ? icono(n, 44) + `<button class="pg-q" data-q="${i}" title="Quitar">✕</button>` : ''}</div>` }).join('')}
-        <span class="pg-hp"><b>${ptsHab()}</b></span><button class="pg-reset" data-a="hreset">Reiniciar</button></footer></div>`;
-    const B = body();
+      return `<button class="hb-n${L ? ' on' : ''}${lk ? ' lk' : ''}${e === 'ok' ? ' ok' : ''}${e === 'max' ? ' mx' : ''}${st.sel === n.id ? ' sel' : ''}${n.prev ? ' hp' : ''}${n.prev && lvH(n.prev) >= reqPrev(n) ? ' ab' : ''}" data-id="${n.id}" draggable="${L && activa(n) ? 'true' : 'false'}">
+        <span class="hb-m">${icono(n)}<em>${lk && e === 'nivel' ? 'Nv ' + n.req : L + '/' + n.mx}</em>${e === 'ok' ? '<b>+</b>' : ''}</span><span class="hb-nn">${esc(n.s.n)}</span></button>` };
+    const fl = Object.keys(CAM).filter(k => cc[k].length), tree = fl.map(k => `<div class="hb-f"><h4>${CAM[k][0]}<small>${CAMD[k]}</small></h4><div class="hb-l">${cc[k].map(nodoH).join('')}</div></div>`).join('');
+    const cls = t => { const c = (ADV[t.j.replace(/_d$/, '')] || CL[t.j] || {}).c || '#9fb4ff', n = JOBS[t.j].sk[0].n; return `<button data-j="${t.j}" class="${t.j === st.job ? 'on' : ''}${t.prev ? ' pv' : ''}">${svgI('golpe', 2, c, n)}<span>${esc(JOBS[t.j].n)}${t.prev ? '<small>rama</small>' : ''}</span></button>` };
+    body().innerHTML = `<div class="hb"><nav class="hb-cl">${tabs.map(cls).join('')}</nav>
+      <section class="hb-ar"><p class="hb-jd">${esc(J.d)}${pv ? ' <em>Vista previa: eliges rama con el Maestro Oren a nivel 10.</em>' : J.tier === 3 && S.L < 35 ? ' <em>Despiertas a nivel 35.</em>' : ''}</p>${tree}</section>
+      <aside class="hb-d">${detalle(nodo(st.sel))}</aside>
+      <footer class="hb-b"><span class="hb-pt"><b>${ptsHab()}</b> ${ptsHab() === 1 ? 'punto' : 'puntos'}</span><div class="hb-s${st.asig ? ' asig' : ''}">${[0, 1, 2, 3, 4, 5].map(i => { const id = S.barra[i], n = id && nodo(id) && lvH(id) ? nodo(id) : null;
+        return `<div class="hb-c${st.qs === i && n ? ' sel' : ''}${n ? '' : ' vac'}" data-s="${i}">${n ? icono(n) : ''}<b>${i + 1}</b>${st.qs === i && n ? `<button data-q="${i}" aria-label="Quitar de la barra">✕</button>` : ''}</div>` }).join('')}</div>
+        <button class="hb-re" data-a="hreset">Reiniciar</button></footer></div>`;
+    const B = body(); B.querySelector('.hb-ar').scrollTop = y0; B.onpointerdown = null;
     B.onclick = e => { const t = e.target.closest('button,[data-s]'); if (!t) return;
       if (t.dataset.j) { st.job = t.dataset.j; st.sel = null; return vHab() }
       if (t.dataset.q != null) { S.barra[+t.dataset.q] = null; st.qs = null; refrescar(); return vHab() }
@@ -229,69 +230,94 @@ const PROG = (() => {
       const o = S.barra.indexOf(id); if (o >= 0) S.barra[o] = null; S.barra[+s.dataset.s] = id; refrescar(); vHab() };
   }
   function detalle(n) {
-    const L = lvH(n.id), e = estado(n), r = n.r, cur = Object.assign({}, r, { pct: nivelPct(r, Math.max(1, L)) }), nx = Object.assign({}, r, { pct: nivelPct(r, Math.min(n.mx, L + 1)) });
-    const pips = Array.from({ length: n.mx }, (_, i) => `<i class="${i < L ? 'on' : ''}"></i>`).join('');
-    const motivo = { clase: 'Esta habilidad es de otra clase o de un despertar que aún no tienes.', nivel: 'Se aprende a nivel ' + n.req + '.', req: 'Primero sube ' + (n.prev && nodo(n.prev).s.n) + ' a nivel ' + (n.prev && reqPrev(n)) + '.', pts: 'No te quedan puntos de habilidad: sube de nivel.', max: 'Nivel máximo.' }[e];
-    return `<div class="pg-dh">${icono(n, 64)}<div><b>${esc(n.s.n)}</b><small>${esc(TIPO_N[n.s.t] || n.s.t)}${r.e && r.e !== 'neutro' ? ' · ' + esc(ELEM_N[r.e]) : ''} · ${CAM[n.c][0]} · Nivel ${n.req}</small></div></div>
-      <div class="pg-pips">${pips}<span>${L}/${n.mx}</span></div>
-      ${n.s.d ? `<p class="pg-dd">${esc(n.s.d)}</p>` : ''}
-      <div class="pg-ef"><span>${L ? 'Ahora' : 'Nivel 1'}</span><p>${esc(textoHab(L ? cur : nx) || n.s.fx || '—')}</p></div>
-      ${L && L < n.mx ? `<div class="pg-ef nx"><span>Nivel ${L + 1}</span><p>${esc(textoHab(nx) || n.s.fx || '—')}</p></div>` : ''}
-      <div class="pg-ms">${n.s.t === 'pasiva' ? '<span>Pasiva: siempre activa</span>' : `<span>${spDe(r, Math.max(1, L))} SP</span><span>Recarga ${r.cd || 1} s</span>${r.cast ? `<span>Lanzamiento ${r.cast} s</span>` : ''}`}</div>
-      ${motivo && e !== 'ok' ? `<p class="pg-mot">${esc(motivo)}</p>` : ''}
-      <div class="pg-db"><button data-a="learn" class="${e === 'ok' ? '' : 'dis'}">${L ? 'Subir nivel' : 'Aprender'} <small>1 punto</small></button>
-      ${L && activa(n) ? `<button data-a="asig" class="sec${st.asig === n.id ? ' on' : ''}">${st.asig === n.id ? 'Elige una casilla…' : 'Poner en la barra'}</button>` : ''}</div>`;
+    const L = lvH(n.id), e = estado(n), r = n.r, cur = Object.assign({}, r, { pct: nivelPct(r, Math.max(1, L)) }), nx = Object.assign({}, r, { pct: nivelPct(r, Math.min(n.mx, L + 1)) }), sp = Math.round(spDe(r, Math.max(1, L)) * (1 + S.L * .02));
+    const motivo = { clase: 'Es de otra clase o de un despertar que aún no tienes.', nivel: 'Se aprende a nivel ' + n.req + '.', req: 'Primero sube ' + (n.prev && nodo(n.prev).s.n) + ' a nivel ' + (n.prev && reqPrev(n)) + '.', pts: 'No te quedan puntos: sube de nivel.', max: '' }[e], tx = textoHab(L ? cur : nx) || n.s.fx || '';
+    return `<div class="hb-dh">${icono(n)}<div><b>${esc(n.s.n)}</b><small>${esc(TIPO_N[n.s.t] || n.s.t)}${r.e && r.e !== 'neutro' ? ` · <i style="color:${hexMix(ELC(r.e), '#1a2250', .45)}">${esc(ELEM_N[r.e])}</i>` : ''}</small></div></div>
+      <div class="hb-pp">${Array.from({ length: n.mx }, (_, i) => `<i class="${i < L ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="hb-dt">${n.s.d ? `<p>${esc(n.s.d)}</p>` : ''}<h5>${L ? 'Nivel ' + L + (L >= n.mx ? ' (máximo)' : '') : 'Al aprenderla'}</h5><p class="v">${esc(tx || '—')}</p>
+      ${L && L < n.mx ? `<h5>Nivel ${L + 1}</h5><p class="v nx">${esc(textoHab(nx) || n.s.fx || '—')}</p>` : ''}
+      ${n.s.t === 'pasiva' ? '<p class="k">Pasiva: siempre activa</p>' : `<p class="k"><span>${sp} de maná</span><span>Recarga ${r.cd || 1} s</span>${r.cast ? `<span>Lanzar ${r.cast} s</span>` : ''}</p>`}
+      ${motivo && e !== 'ok' ? `<p class="m">${esc(motivo)}</p>` : ''}</div>
+      <div class="hb-db">${e === 'max' ? '' : `<button data-a="learn" class="${e === 'ok' ? '' : 'dis'}">${L ? 'Subir a ' + (L + 1) : 'Aprender'}</button>`}${L && activa(n) ? `<button data-a="asig" class="sec${st.asig === n.id ? ' on' : ''}">${st.asig === n.id ? 'Elige casilla ↓' : 'A la barra'}</button>` : ''}</div>`;
   }
 
-  // ----- Mapa de la zona -----
+  // ----- Mapa de la zona -----  (2026-12-17) una foto real del mundo desde arriba, con rótulos HTML nítidos; se arrastra, se acerca y se toca para caminar
+  function foto() {
+    const W = G.W; if (W.foto) return W.foto; const N = GFX.movil ? 1024 : 1536, lin = GFX.alta && T.EffectComposer, enc = lin ? T.LinearEncoding : R.outputEncoding, MAX = Math.max(W.W, W.Hh);
+    const rt = new T.WebGLRenderTarget(N, N, { type: lin ? T.HalfFloatType : T.UnsignedByteType, stencilBuffer: false }); rt.texture.encoding = enc;
+    const c = new T.OrthographicCamera(-W.W / 2, W.W / 2, W.Hh / 2, -W.Hh / 2, 1, 500); c.position.set(0, 260, 0); c.up.set(0, 0, -1); c.lookAt(0, 0, 0); c.updateMatrixWorld();
+    const vis = [], pon = (o, v) => { vis.push([o, o.visible]); o.visible = v }; for (const e of G.ents) if (e.o) pon(e.o, false); if (cieloM) pon(cieloM, false); W.g.traverse(n => { if (n.userData.cc) pon(n, true) });
+    const fg = scene.fog, f0 = fg && [fg.near, fg.far, fg.density], uR = PASTO_U.uR.value, hw = KIT.HUECO.value.w, sc = sun.shadow.camera, s0 = [sc.left, sc.right, sc.top, sc.bottom, sc.near, sc.far], sp = sun.position.clone(), tp = sun.target.position.clone(), uP = PASTO_U.uP.value.clone();
+    if (fg) { if (fg.near != null) { fg.near = 1e5; fg.far = 2e5 } else fg.density = 0 } PASTO_U.uR.value = 999; PASTO_U.uP.value.set(0, -50, 0); KIT.HUECO.value.w = 0;
+    const r = MAX * .72; Object.assign(sc, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 700 }); sc.updateProjectionMatrix(); sun.target.position.set(0, 0, 0); sun.position.set(150, 190, 90); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
+    const px = new Uint8Array(N * N * 4);
+    try { R.setRenderTarget(rt); R.clear(); R.render(scene, c);
+      let src = rt; if (lin) { const q = new T.WebGLRenderTarget(N, N), s2 = new T.Scene(), mt = new T.ShaderMaterial({ uniforms: { t: { value: rt.texture } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 v; void main(){ vec3 c = clamp(texture2D(t, v).rgb, 0., 1.); gl_FragColor = vec4(pow(c, vec3(1. / 2.2)), 1.); }', depthTest: false, depthWrite: false });
+        const mh = new T.Mesh(new T.PlaneGeometry(2, 2), mt); mh.frustumCulled = false; s2.add(mh); R.setRenderTarget(q); R.render(s2, c); src = q; mt.dispose(); mh.geometry.dispose() }
+      R.readRenderTargetPixels(src, 0, 0, N, N, px); if (src !== rt) src.dispose() }
+    finally { R.setRenderTarget(null); rt.dispose(); for (const [o, v] of vis) o.visible = v; if (fg) { if (f0[0] != null) { fg.near = f0[0]; fg.far = f0[1] } else fg.density = f0[2] } PASTO_U.uR.value = uR; PASTO_U.uP.value.copy(uP); KIT.HUECO.value.w = hw;
+      [sc.left, sc.right, sc.top, sc.bottom, sc.near, sc.far] = s0; sc.updateProjectionMatrix(); sun.position.copy(sp); sun.target.position.copy(tp); sun.target.updateMatrixWorld(); sun.updateMatrixWorld() }
+    const a = document.createElement('canvas'); a.width = a.height = N; const g = a.getContext('2d'), id = g.createImageData(N, N); for (let y = 0; y < N; y++) id.data.set(px.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4); g.putImageData(id, 0, 0);
+    const b = document.createElement('canvas'); b.width = b.height = N; const h = b.getContext('2d'); h.filter = W.mp.tipo === 'mazmorra' ? 'brightness(.74) saturate(1.1) contrast(1.08)' : 'brightness(1.06) saturate(1.12) contrast(1.04)'; h.drawImage(a, 0, 0); h.filter = 'none';
+    return W.foto = b;
+  }
+  const FN = { Misiones: ['pergamino', 1], Refinado: ['martillo', 1], Boticario: ['pocion', 1], 'Servicio de Viajes': ['mapa', 1], 'Cambio de clase': ['medalla', 1], Apariencia: ['tunica', 1], 'Tienda de equipo': ['moneda', 1], 'Forja de equipo': ['yunque', 1], Encantamientos: ['libro', 1] };
+  const icoDe = s => 'ui/ico/' + ((FN[s] || ['estrella'])[0]) + '.png';
   function vZona() {
-    const W = G.W, mp = W.mp;
-    body().innerHTML = `<div class="pg-zona"><div class="pg-zh"><b>${esc(mp.n)}</b><small>${mp.lv ? 'Nivel ' + esc(mp.lv) : mp.tipo === 'ciudad' ? 'Ciudad' : ''} · toca el mapa para caminar hasta allí</small>
-      <button data-t="mundo" class="pg-lk">Ver el mundo ›</button></div><div class="pg-zc"><canvas width="760" height="760"></canvas></div></div>`;
-    const cv = body().querySelector('canvas');
-    const pinta = () => { if (P.hidden || st.tab !== 'zona') return clearInterval(mapT); dibZona(cv) }; pinta(); mapT = setInterval(pinta, 250);
-    cv.onclick = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W.W - W.W / 2, z = (e.clientY - r.top) / r.height * W.Hh - W.Hh / 2;
-      goTo({ map: G.map, x, z }); log('Caminando…', 'sys'); cerrar() };
-    body().querySelector('.pg-lk').onclick = () => abrir('mundo');
-  }
-  function dibZona(cv) {
-    const W = G.W, mp = W.mp, g = cv.getContext('2d'), N = cv.width, k = N / W.W, kz = N / W.Hh, me = G.me;
-    const P2 = (x, z) => [(x + W.W / 2) * k, (z + W.Hh / 2) * kz];
-    g.imageSmoothingEnabled = true; g.filter = 'brightness(1.45) saturate(1.2)'; g.drawImage(W.mm, 0, 0, N, N); g.filter = 'none';
-    const vg = g.createRadialGradient(N / 2, N / 2, N * .35, N / 2, N / 2, N * .72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.4)'); g.fillStyle = vg; g.fillRect(0, 0, N, N);
-    // la letra crece si el mapa se ve chico (celular) y un nombre que pisaría a otro no se escribe
-    const z = Math.max(1, 12 * N / (cv.clientWidth || N) / 14), puestos = [];
-    const txt = (t, x, y, c, f) => { f = (f || '700 15px Asap,sans-serif').replace(/(\d+)px/, (_, n) => Math.round(n * z) + 'px'); g.font = f; const m = g.measureText(t).width / 2 + 4, al = parseInt(f.slice(4)) + 2; x = Math.max(m + 4, Math.min(N - m - 4, x)); y = Math.max(al, Math.min(N - 6, y)); if (puestos.some(q => Math.abs(q[0] - x) < q[2] + m && Math.abs(q[1] - y) < (q[3] + al) / 2)) return; puestos.push([x, y, m, al]);
-      g.font = f || '700 15px Asap,sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(8,10,16,.85)'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y) };
-    for (const p of mp.portales) { const [x, y] = P2(p.x, p.z); g.save(); g.shadowColor = '#7fd8ff'; g.shadowBlur = 16; g.fillStyle = '#7fd8ff'; g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); g.restore();
-      g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke(); const lx = Math.max(70, Math.min(N - 70, x)), ly = y < 40 ? y + 28 : y - 16; txt('→ ' + p.n, lx, ly, '#bff0ff', '800 15px Asap,sans-serif') }
-    { const [x, y] = P2(me.x, me.z); txt('Tú', x, y + 13 + 15 * z, '#c8ffd8', '800 13px Asap,sans-serif') }
-    // monstruos (puntos) y jefes (con nombre)
-    for (const e of G.mobs) { if (e.dead) continue; const [x, y] = P2(e.x, e.z), boss = e.d.boss; g.fillStyle = boss ? '#ff9a1f' : '#ff5050'; g.beginPath(); g.arc(x, y, boss ? 7 : 3.2, 0, TAU); g.fill();
-      if (boss) { g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); txt(e.d.n, x, y - 12, '#ffcf7a') } }
-    for (const e of G.ents) { if (e.kind !== 'npc') continue; const [x, y] = P2(e.x, e.z); g.fillStyle = '#ffd34a'; g.beginPath(); g.arc(x, y, 5.5, 0, TAU); g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#3a2a08'; g.stroke();
-      txt(e.npc.n, x, y - 10, '#fff3c8', '700 13px Asap,sans-serif'); if (e.npc.sub && z < 1.3) txt(e.npc.sub, x, y + 18, '#ffd77a', '600 11px Asap,sans-serif') }
-    const d = me.dest || (G.goal && G.goal.map === G.map ? G.goal : null); if (d) { const [x0, y0] = P2(me.x, me.z), [x, y] = P2(d.x, d.z); g.strokeStyle = 'rgba(126,224,160,.95)'; g.setLineDash([8, 6]); g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke(); g.setLineDash([]) }
-    const [px, py] = P2(me.x, me.z); g.save(); g.translate(px, py); g.rotate(-me.face + Math.PI); g.fillStyle = '#7ee0a0'; g.strokeStyle = '#06210f'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -15); g.lineTo(11, 11); g.lineTo(0, 5); g.lineTo(-11, 11); g.closePath(); g.fill(); g.stroke(); g.restore();
+    const W = G.W, mp = W.mp, np = G.ents.filter(e => e.kind === 'npc'), serv = np.filter(e => e.npc.sub), mb = {}; for (const e of G.mobs) mb[e.k] = (mb[e.k] || 0) + 1;
+    body().innerHTML = `<div class="mz"><div class="mz-v"><div class="mz-w"><canvas class="mz-m"></canvas>${mp.portales.map((p, i) => `<button class="mz-p por" data-x="${p.x}" data-z="${p.z}"><i></i><span>${esc(p.n)}</span></button>`).join('')}${serv.map(e => `<button class="mz-p npc" data-x="${e.x}" data-z="${e.z}"><i><img src="${icoDe(e.npc.sub)}" alt=""></i><span>${esc(e.npc.sub)}</span></button>`).join('')}<canvas class="mz-d"></canvas><div class="mz-yo"></div></div></div>
+      <aside class="mz-l"><h3>${esc(mp.n)}<small>${mp.lv ? 'Nivel ' + esc(mp.lv) : 'Ciudad'}</small></h3><div>
+        ${serv.map(e => `<button data-x="${e.x}" data-z="${e.z}" data-n="${esc(e.npc.id)}"><img src="${icoDe(e.npc.sub)}" alt=""><span><b>${esc(e.npc.sub)}</b><small>${esc(e.npc.n)}</small></span></button>`).join('')}
+        ${mp.portales.map(p => `<button data-x="${p.x}" data-z="${p.z}" data-a="${p.a}"><i class="por"></i><span><b>${esc(p.n)}</b><small>Salida${MAPAS[p.a] && MAPAS[p.a].lv ? ' · Nivel ' + esc(MAPAS[p.a].lv) : ''}</small></span></button>`).join('')}
+        ${Object.keys(mb).sort((a, b) => MOBS[a].lv - MOBS[b].lv).map(k => `<button data-mob="${k}" class="${MOBS[k].boss ? 'jefe' : ''}">${PORT[k] ? `<img class="r" src="${PORT[k]}" alt="">` : '<i class="mob"></i>'}<span><b>${esc(MOBS[k].n)}</b><small>Nivel ${MOBS[k].lv}${MOBS[k].boss ? ' · Jefe' : ''}</small></span></button>`).join('')}</div></aside>
+      <div class="mz-z"><button data-zm="1" aria-label="Acercar">+</button><button data-zm="-1" aria-label="Alejar">−</button><button data-zm="0" aria-label="Centrar en ti"><i></i></button></div></div>`;
+    const B = body(), v = B.querySelector('.mz-v'), w = B.querySelector('.mz-w'), m = B.querySelector('.mz-m'), d = B.querySelector('.mz-d'), yo = B.querySelector('.mz-yo'); B.onpointerdown = null;
+    try { const f = foto(); m.width = m.height = f.width; m.getContext('2d').drawImage(f, 0, 0) } catch (e) { console.warn('foto del mapa', e); m.width = m.height = 356; const g = m.getContext('2d'); g.filter = 'brightness(1.5)'; g.drawImage(W.mm, 0, 0) }
+    d.width = d.height = 1024;
+    // el lado libre (sin la lista) manda el encuadre; nunca se ve el borde vacío
+    const rv = v.getBoundingClientRect(), lw = B.querySelector('.mz-l').getBoundingClientRect(), cxv = (lw.left - rv.left) / 2, zMin = Math.max(rv.width, rv.height); let z = zMin * (W.W > 180 ? 1.15 : 1.02), ox = 0, oy = 0;
+    const pos = (x, y) => [(x + W.W / 2) / W.W * 100, (y + W.Hh / 2) / W.Hh * 100];
+    const pone = () => { ox = Math.min(0, Math.max(rv.width - z, ox)); oy = Math.min(0, Math.max(rv.height - z, oy)); w.style.width = w.style.height = z + 'px'; w.style.transform = `translate(${ox}px,${oy}px)` };
+    const centra = (x, y) => { const [a, b] = pos(x, y); ox = cxv - a / 100 * z; oy = rv.height / 2 - b / 100 * z; pone() };
+    for (const q of B.querySelectorAll('.mz-p')) { const [a, b] = pos(+q.dataset.x, +q.dataset.z); q.style.left = a + '%'; q.style.top = b + '%' } centra(G.me.x, G.me.z);
+    const vivo = () => { if (P.hidden || st.tab !== 'zona') return clearInterval(mapT); const g = d.getContext('2d'), me = G.me, k = 10.24; g.clearRect(0, 0, 1024, 1024); const u = 1024 / z;
+      for (const e of G.mobs) { if (e.dead) continue; const [x, y] = pos(e.x, e.z), j = e.d.boss; g.fillStyle = j ? '#ffb02e' : '#ff4f5e'; g.beginPath(); g.arc(x * k, y * k, (j ? 7 : 3.6) * u, 0, TAU); g.fill(); g.lineWidth = 1.4 * u; g.strokeStyle = '#fff'; g.stroke() }
+      const q = me.dest || (G.goal && G.goal.map === G.map ? G.goal : null); if (q) { const [x0, y0] = pos(me.x, me.z), [x, y] = pos(q.x, q.z); g.strokeStyle = '#fff'; g.setLineDash([7 * u, 6 * u]); g.lineWidth = 3 * u; g.beginPath(); g.moveTo(x0 * k, y0 * k); g.lineTo(x * k, y * k); g.stroke(); g.setLineDash([]) }
+      const [a, b] = pos(me.x, me.z); yo.style.left = a + '%'; yo.style.top = b + '%'; yo.style.setProperty('--r', (Math.PI - me.face) + 'rad') };
+    vivo(); mapT = setInterval(vivo, 250);
+    const ir = (x, y) => { goTo({ map: G.map, x, z: y }); log('Caminando…', 'sys'); cerrar() };
+    const zoom = (s, x, y) => { const n = Math.max(zMin, Math.min(zMin * 3, z * s)), f = n / z; ox = x - (x - ox) * f; oy = y - (y - oy) * f; z = n; pone(); vivo() };
+    let g0 = null, dos = 0; const dd = new Map();
+    v.onpointerdown = e => { v.setPointerCapture(e.pointerId); dd.set(e.pointerId, [e.clientX, e.clientY]); g0 = { x: e.clientX, y: e.clientY, ox, oy, mv: 0, t: e.target.closest('.mz-p') }; if (dd.size === 2) { const [a, b] = [...dd.values()]; dos = Math.hypot(a[0] - b[0], a[1] - b[1]) } };
+    v.onpointermove = e => { if (!dd.has(e.pointerId)) return; dd.set(e.pointerId, [e.clientX, e.clientY]); if (dd.size === 2) { const [a, b] = [...dd.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); zoom(n / dos, (a[0] + b[0]) / 2 - rv.left, (a[1] + b[1]) / 2 - rv.top); dos = n; g0 = null; return }
+      if (!g0) return; const dx = e.clientX - g0.x, dy = e.clientY - g0.y; g0.mv = Math.max(g0.mv, Math.hypot(dx, dy)); if (g0.mv > 6) { ox = g0.ox + dx; oy = g0.oy + dy; pone() } };
+    v.onpointercancel = e => { dd.delete(e.pointerId); g0 = null };
+    v.onpointerup = e => { dd.delete(e.pointerId); if (!g0 || g0.mv > 6) return void (g0 = null); const t = g0.t; g0 = null; if (t) return ir(+t.dataset.x, +t.dataset.z); const r = w.getBoundingClientRect(); ir((e.clientX - r.left) / r.width * W.W - W.W / 2, (e.clientY - r.top) / r.height * W.Hh - W.Hh / 2) };
+    v.onwheel = e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : .87, e.clientX - rv.left, e.clientY - rv.top) };
+    B.onclick = e => { const t = e.target.closest('.mz-l button,[data-zm]'); if (!t) return; const q = t.dataset;
+      if (q.zm === '0') return centra(G.me.x, G.me.z); if (q.zm) return zoom(q.zm > 0 ? 1.35 : .74, cxv, rv.height / 2);
+      if (q.mob) { const c = G.mobs.filter(x => x.k === q.mob && !x.dead).sort((a, b) => dist(a, G.me) - dist(b, G.me))[0]; return c ? ir(c.x, c.z) : toast('No queda ninguno ahora: vuelve a aparecer pronto') }
+      if (q.n) { cerrar(); return goTo(npcPos(q.n)) } ir(+q.x, +q.z) };
   }
 
-  // ----- Mapa del mundo: un reino pintado, sólo con nombres -----
-  const MW = 960, MH2 = 1080;
-  const SITIO = { fortaleza: [372, 112], forja: [606, 118], norte: [150, 290], picos: [378, 282], ceniza: [612, 292], pantano: [152, 462], bosque: [380, 452], cripta: [584, 430],
-    lumen: [138, 640], pradera: [372, 628], dunas: [604, 618], gruta: [818, 600], ambar: [596, 792], templo: [688, 948] };
-  const BIO = { lumen: '#86b455', pradera: '#7fae4e', bosque: '#3f7a3e', cripta: '#4b4a5c', dunas: '#dcb67a', ambar: '#d8b07a', gruta: '#8d8aa6', templo: '#2f7f86',
-    pantano: '#5e6c3a', norte: '#dfe7ef', picos: '#e9eef4', fortaleza: '#c9d2dc', ceniza: '#6e4d40', forja: '#5e3a30' };
+  // ----- Mapa del mundo: un reino pintado a lo ancho; los nombres son HTML nítido -----
+  const MW = 1600, MH2 = 860;
+  const SITIO = { fortaleza: [852, 112], forja: [1330, 176], norte: [420, 168], picos: [640, 206], ceniza: [1086, 230], pantano: [372, 408], bosque: [628, 440], cripta: [846, 376],
+    lumen: [236, 640], pradera: [512, 640], dunas: [852, 618], gruta: [1112, 504], ambar: [1010, 712], templo: [1392, 500] };
+  const BIO = { lumen: '#8fbf5a', pradera: '#86b850', bosque: '#3f7f42', cripta: '#54506a', dunas: '#e2bd80', ambar: '#dcb47a', gruta: '#9490b4', templo: '#2f7f86',
+    pantano: '#66763e', norte: '#e2eaf2', picos: '#ecf1f7', fortaleza: '#cbd6e2', ceniza: '#77503f', forja: '#633c30' };
   function vMundo() {
-    body().innerHTML = `<div class="pg-mundo"><div class="pg-mc"><div class="pg-mw"><div class="pg-pin"><i></i><b>Estás aquí</b></div></div></div><div class="pg-mi"><b>Reino de Elarion</b><small>Toca un lugar y tu personaje camina solo hasta allí, cruzando los portales.</small><div class="pg-ms2"></div></div></div>`;
-    const wrap = body().querySelector('.pg-mw'); wrap.prepend(lienzoMundo(wrap.clientWidth / MW || 1));
-    const here = SITIO[G.map] || SITIO.lumen, pin = body().querySelector('.pg-pin'); pin.style.left = here[0] / MW * 100 + '%'; pin.style.top = here[1] / MH2 * 100 + '%'; const mc = body().querySelector('.pg-mc'); mc.scrollTop = wrap.offsetHeight * here[1] / MH2 - mc.clientHeight / 2;
-    const info = body().querySelector('.pg-ms2');
-    wrap.onclick = e => { const r = wrap.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * MW, y = (e.clientY - r.top) / r.height * MH2;
-      let best = null, bd = 95; for (const id in SITIO) { const d = Math.hypot(SITIO[id][0] - x, SITIO[id][1] - y); if (d < bd) { bd = d; best = id } }
-      if (!best) return; const m = MAPAS[best];
-      info.innerHTML = `<div class="pg-sel"><b>${esc(m.n)}</b><small>${m.tipo === 'ciudad' ? 'Ciudad' : m.tipo === 'mazmorra' ? 'Mazmorra · Nivel ' + esc(m.lv) : 'Campo · Nivel ' + esc(m.lv)}${G.map === best ? ' · estás aquí' : S.seen[best] ? '' : ' · sin explorar'}</small>
-        ${G.map === best ? '' : `<button data-go="${best}">Caminar hasta allí</button>`}</div>`;
-      const b = info.querySelector('[data-go]'); if (b) b.onclick = () => { goTo({ map: best, x: m.spawn[0], z: m.spawn[1] }); log('Caminando a ' + m.n + '…', 'sys'); cerrar() } };
+    const ids = Object.keys(SITIO).filter(id => MAPAS[id]); st.mu = null;
+    body().innerHTML = `<div class="mu"><div class="mu-v"><div class="mu-w"><div class="mu-nub a"></div><div class="mu-nub b"></div>${ids.map(id => { const m = MAPAS[id], [x, y] = SITIO[id];
+      return `<button class="mu-p ${m.tipo}${S.seen[id] || G.map === id ? '' : ' no'}" data-id="${id}" style="left:${x / MW * 100}%;top:${y / MH2 * 100}%"><b>${esc(m.n)}</b><small>${m.lv ? 'Nv ' + esc(m.lv) : 'Ciudad'}</small></button>` }).join('')}<div class="mu-yo"></div></div></div><aside class="mu-i"></aside></div>`;
+    const B = body(), v = B.querySelector('.mu-v'), w = B.querySelector('.mu-w'), yo = B.querySelector('.mu-yo'), rv = v.getBoundingClientRect(); B.onpointerdown = null;
+    const an = Math.max(rv.width, rv.height * MW / MH2, 760); w.style.width = an + 'px'; w.style.height = an * MH2 / MW + 'px'; w.prepend(lienzoMundo()); w.classList.toggle('ch', an < 1100);
+    const h = SITIO[G.map] || SITIO.lumen; yo.style.left = h[0] / MW * 100 + '%'; yo.style.top = h[1] / MH2 * 100 + '%'; v.scrollLeft = h[0] / MW * an - rv.width * .4; v.scrollTop = h[1] / MW * an - rv.height / 2;
+    const inf = () => { const id = st.mu, m = MAPAS[id]; B.querySelector('.mu-i').classList.toggle('izq', !!id && SITIO[id][0] / MW * an - v.scrollLeft > rv.width * .55); if (!id) { B.querySelector('.mu-i').innerHTML = ''; return B.querySelectorAll('.mu-p.on').forEach(q => q.classList.remove('on')) } const L = [...new Set((m.mobs || []).map(q => q[0]))].filter(k => MOBS[k]), aqui = G.map === id; B.querySelectorAll('.mu-p').forEach(q => q.classList.toggle('on', q.dataset.id === id));
+      B.querySelector('.mu-i').innerHTML = `<h3>${esc(m.n)}<small>${m.tipo === 'ciudad' ? 'Ciudad' : (m.tipo === 'mazmorra' ? 'Mazmorra' : 'Campo') + ' · Nivel ' + esc(m.lv)}</small></h3>${L.length ? `<div class="mu-mm">${L.map(k => `<i class="${MOBS[k].boss ? 'jefe' : ''}${S.kills && S.kills[k] ? '' : ' no'}" title="${esc(MOBS[k].n)} · Nv ${MOBS[k].lv}">${PORT[k] ? `<img src="${PORT[k]}" alt="">` : '?'}</i>`).join('')}</div>` : ''}
+        ${aqui ? '<p>Estás aquí</p>' : `<button data-go="${id}">Caminar hasta allí</button>`}` }; inf();
+    let g0 = null; v.onpointerdown = e => { if (e.pointerType === 'mouse') g0 = { x: e.clientX, y: e.clientY, l: v.scrollLeft, t: v.scrollTop } }; v.onpointermove = e => { if (g0 && e.buttons) { v.scrollLeft = g0.l - e.clientX + g0.x; v.scrollTop = g0.t - e.clientY + g0.y } }; v.onpointerup = () => { g0 = null };
+    B.onclick = e => { const t = e.target.closest('.mu-p,[data-go]'); if (!t) { if (!e.target.closest('.mu-i')) { st.mu = null; inf() } return } if (t.dataset.go) { const m = MAPAS[t.dataset.go]; goTo({ map: t.dataset.go, x: m.spawn[0], z: m.spawn[1] }); log('Caminando a ' + m.n + '…', 'sys'); return cerrar() } st.mu = t.dataset.id; inf() };
   }
   // ruido suave con semilla fija (el mapa sale siempre igual)
   const hsh = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s) };
@@ -299,11 +325,11 @@ const PROG = (() => {
     const a = hsh(xi, yi), b = hsh(xi + 1, yi), c = hsh(xi, yi + 1), d = hsh(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v }
   const fbm = (x, y) => vn(x, y) * .5 + vn(x * 2.03, y * 2.03) * .25 + vn(x * 4.1, y * 4.1) * .125 + vn(x * 8.3, y * 8.3) * .0625;
   const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
-  function lienzoMundo(esc1 = 1) {
-    const llave = Object.keys(S.seen || {}).join() + G.map + esc1.toFixed(2); if (mundoCv && mundoCv._k === llave) return mundoCv;
+  function lienzoMundo() {
+    const llave = 'v2'; if (mundoCv && mundoCv._k === llave) return mundoCv;
     const cv = document.createElement('canvas'); cv.width = MW; cv.height = MH2; const g = cv.getContext('2d');
     const S2 = 2, w = MW / S2, h = MH2 / S2, ids = Object.keys(SITIO).filter(id => MAPAS[id]), tierra = ids.filter(id => id !== 'templo');
-    const R = id => MAPAS[id].tipo === 'campo' ? 150 : MAPAS[id].tipo === 'ciudad' ? 100 : 92;
+    const R = id => MAPAS[id].tipo === 'campo' ? 158 : MAPAS[id].tipo === 'ciudad' ? 118 : 104;
     // 1) campo de tierra: unión suave de manchas alrededor de cada lugar, deformada con ruido
     const F = new Float32Array(w * h), CI = new Uint8Array(w * h);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
@@ -401,21 +427,12 @@ const PROG = (() => {
     { const [x, y] = SITIO.templo; g.strokeStyle = 'rgba(200,240,255,.55)'; g.lineWidth = 2; for (const r of [30, 42]) { g.beginPath(); g.ellipse(x, y + 10, r, r * .32, 0, 0, TAU); g.stroke() }
       for (const dx of [-18, -6, 6, 18]) { const hh = 22 - Math.abs(dx) * .4; g.fillStyle = '#d8e6e0'; g.fillRect(x + dx - 3.5, y + 10 - hh, 7, hh); g.fillStyle = 'rgba(0,60,70,.35)'; g.fillRect(x + dx, y + 10 - hh, 3.5, hh) }
       g.fillStyle = '#d8e6e0'; g.fillRect(x - 24, y - 16, 48, 5) }
-    // nombres: sin recuadros, con trazo oscuro como en los mapas pintados
-    for (const id of ids) { const m = MAPAS[id], [x, y] = SITIO[id], vis = S.seen[id] || G.map === id, dy = m.tipo === 'ciudad' ? 56 : m.tipo === 'mazmorra' ? 44 : 0;
-      g.textAlign = 'center'; g.lineJoin = 'round'; g.globalAlpha = vis ? 1 : .72;
-      // en el celular el mapa mide un tercio: nombre en dos renglones y letra más grande para que se lea
-      const ch = esc1 < .62, pal = m.n.split(' '), c = ch && pal.length > 1 ? [pal.slice(0, -1).join(' '), pal[pal.length - 1]] : [m.n], tam = ch ? Math.round(12 / esc1) : m.tipo === 'ciudad' ? 27 : 24; let yy = y + dy + (ch ? 4 : 0);
-      for (const t of c) { g.font = `800 ${tam}px Asap,sans-serif`; g.lineWidth = ch ? 8 : 6; g.strokeStyle = 'rgba(16,10,4,.85)'; g.strokeText(t, x, yy); g.fillStyle = m.tipo === 'mazmorra' ? '#ffd2c8' : '#fff6de'; g.fillText(t, x, yy); yy += tam * .94 }
-      const sub = m.tipo === 'ciudad' ? 'Ciudad' : (ch ? 'Nv ' : 'Nivel ') + m.lv; if (!ch) yy = y + dy + 19; if (!ch || m.tipo !== 'ciudad') { g.font = `700 ${ch ? Math.round(11 / esc1) : 15}px Asap,sans-serif`; g.lineWidth = ch ? 7 : 4; g.strokeText(sub, x, yy); g.fillStyle = '#ffd77a'; g.fillText(sub, x, yy) } g.globalAlpha = 1 }
     // rosa de los vientos y marco
-    { const x = 860, y = 120; g.save(); g.translate(x, y); g.fillStyle = 'rgba(250,236,200,.9)'; for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -42); g.lineTo(7, 0); g.lineTo(-7, 0); g.closePath(); g.fill() }
+    { const x = 110, y = 110; g.save(); g.translate(x, y); g.fillStyle = 'rgba(250,236,200,.9)'; for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -42); g.lineTo(7, 0); g.lineTo(-7, 0); g.closePath(); g.fill() }
       g.rotate(Math.PI / 4); g.fillStyle = 'rgba(250,236,200,.55)'; for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -26); g.lineTo(5, 0); g.lineTo(-5, 0); g.closePath(); g.fill() } g.restore();
       g.font = '800 18px Asap,sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(16,10,4,.8)'; g.strokeText('N', x, y - 50); g.fillStyle = '#fff6de'; g.fillText('N', x, y - 50) }
-    const vg = g.createRadialGradient(MW / 2, MH2 / 2, MW * .45, MW / 2, MH2 / 2, MW * .85); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(20,10,0,.45)'); g.fillStyle = vg; g.fillRect(0, 0, MW, MH2);
-    g.strokeStyle = 'rgba(230,194,122,.85)'; g.lineWidth = 3; g.strokeRect(8, 8, MW - 16, MH2 - 16); g.strokeStyle = 'rgba(230,194,122,.35)'; g.lineWidth = 1; g.strokeRect(16, 16, MW - 32, MH2 - 32);
     cv._k = llave; mundoCv = cv; return cv;
   }
 
-  return { ini, bono, barra, subioNivel, avisos, pend, abrir, cerrar, toggle, mapa: () => abrir('zona'), mundo: () => abrir('mundo'), habilidades: () => abrir('hab'), atributos: () => abrir('attr'), _t: { ptsTotal, costo, libres, ptsHab, estado, nodo, cadena, aprender } };
+  return { foto, ini, bono, barra, subioNivel, avisos, pend, abrir, cerrar, toggle, mapa: () => abrir('zona'), mundo: () => abrir('mundo'), habilidades: () => abrir('hab'), atributos: () => abrir('attr'), _t: { recomendado, MAXS, todas: () => Object.values(idx()), ptsTotal, costo, libres, ptsHab, estado, nodo, cadena, aprender } };
 })();

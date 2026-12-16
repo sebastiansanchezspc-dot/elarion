@@ -113,13 +113,13 @@ const FORJA = (() => {
     const E = ETAPAS[it.t], p = E.p * RAR_M[it.q], t = it.t, o = {};
     switch (it.s) {
       case 'arma': o.atk = Math.round(4 + 9 * p); break;
-      case 'cabeza': o.def = Math.round(1 + 1.6 * p); o.hp = Math.round(14 * p); break;
-      case 'cuerpo': o.def = Math.round(2 + 4.2 * p); o.hp = Math.round(30 * p); break;
+      case 'cabeza': o.def = Math.round(1 + 1.6 * p); o.hp = Math.round(24 * p); break;
+      case 'cuerpo': o.def = Math.round(2 + 4.2 * p); o.hp = Math.round(48 * p); break;
       case 'manos': o.def = Math.round(1 + 1.2 * p); o.crit = Math.round((.01 + .006 * t) * 1000) / 1000; break;
       case 'pies': o.def = Math.round(1 + 1.2 * p); o.vel = 2 + t; break;
       case 'espalda': o.def = Math.round(1 + 1.5 * p); o.sp = Math.round(12 * p); break;
       case 'anillo': o.atk = Math.round(1 + 3 * p); o.crit = Math.round((.01 + .004 * t) * 1000) / 1000; break;
-      case 'colgante': o.hp = Math.round(18 * p); o.sp = Math.round(8 * p); break;
+      case 'colgante': o.hp = Math.round(30 * p); o.sp = Math.round(8 * p); break;
     }
     if (it.b === 'tela') { if (o.def) o.def = Math.max(1, Math.round(o.def * .7)); o.sp = Math.round((o.sp || 0) + 10 * p) }
     if (it.b === 'placas' && o.def) o.def = Math.round(o.def * 1.15);
@@ -156,7 +156,7 @@ const FORJA = (() => {
     if (cache && cacheV === ver) return cache;
     const b = { atk: 0, def: 0, hp: 0, sp: 0, crit: 0, vel: 0, aspd: 0, atkP: 0, defP: 0, hpP: 0, FUE: 0, AGI: 0, INT: 0, VIT: 0, DES: 0 }, cnt = {};
     for (const s of SLOT_K) { const it = S.eq[s]; if (!it) continue; cnt[it.t] = (cnt[it.t] || 0) + 1; for (const [k, v] of Object.entries(total(it))) b[k] = (b[k] || 0) + v }
-    b.atk += b.FUE * 2 + b.DES + b.INT; b.hp += b.VIT * 14; b.def += Math.round(b.VIT * .5); b.sp += b.INT * 6; b.crit += b.DES * .003 + b.AGI * .002; b.aspd += Math.min(.25, b.AGI * .004);
+    b.atk += b.FUE * 2 + b.DES + b.INT; b.hp += b.VIT * 20; b.def += Math.round(b.VIT * .5); b.sp += b.INT * 6; b.crit += b.DES * .003 + b.AGI * .002; b.aspd += Math.min(.25, b.AGI * .004);
     // bonos de conjunto: cuentan las piezas de una etapa o superior
     b.sets = setInfo(cnt);
     for (const st of b.sets) { if (st.n >= 3) b.hpP += .04 + st.t * .01; if (st.n >= 5) { b.atkP += .05 + st.t * .01; b.defP += .05 + st.t * .01 } if (st.n >= 8) { b.atkP += .08; b.defP += .08; b.hpP += .08 } }
@@ -308,9 +308,9 @@ const FORJA = (() => {
     else { const L = S.inv.filter(i => !i.x); const com = L.filter(i => i.q === 0 && !i.r && !i.e.some(Boolean));
       body = L.length ? `<div class="fj-row" style="justify-content:space-between"><p class="fj-desc">Vende lo que no uses. El equipo puesto y las armas ocultas no se venden.</p><button class="fj-btn sec${com.length ? '' : ' dis'}" data-a="sellcom">Vender lo común (${com.length})</button></div>
         <div class="fj-shop">${L.map(it => `<div class="fj-it">${card(it)}<span><b>${esc(nombre(it))}${it.r ? ' +' + it.r : ''}</b><small style="color:${RAR[it.q].c}">${RAR[it.q].n}</small></span><button class="fj-btn sec" data-a="sell" data-v="${it.u}">+${precio(it)}z</button></div>`).join('')}</div>` : '<p class="fj-vacio">Tu bolsa no tiene equipo para vender.</p>' }
-    abrir('Bazar de Pim', `<div class="fj"><div class="fj-tabs">${[['eq', 'Equipo'], ['mat', 'Materiales'], ['sell', 'Vender']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${n}</button>`).join('')}<span class="fj-z">${ico('moneda', '#ffd34a')} ${S.z.toLocaleString('es')}z</span></div>${body}</div>`,
+    abrir('Bazar de Pim', `<div class="fj"><div class="fj-tabs">${[['eq', 'Equipo'], ['mat', 'Materiales'], ['sell', 'Vender'], ['look', 'Apariencia']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${n}</button>`).join('')}<span class="fj-z">${ico('moneda', '#ffd34a')} ${S.z.toLocaleString('es')}z</span></div>${body}</div>`,
       ev => { const b = ev.target.closest('[data-a]'); if (!b || ev.type !== 'click') return; const a = b.dataset.a, v = b.dataset.v;
-        if (a === 'tab') { ui.shop = v; $i('wb').scrollTop = 0 }
+        if (a === 'tab') { if (v === 'look') { $i('win').hidden = true; HEROE.st.cat = 'full'; return HEROE.abrir('ap') } ui.shop = v; $i('wb').scrollTop = 0 }
         else if (a === 'buyeq') { const z = ETAPAS[0].z * 3; if (S.z < z) return; if (S.inv.length >= BAG) return toast('Tu bolsa está llena: vende algo primero.'); const it = nuevo(v, 0, 0, { shop: 1 }); if (guardar(it)) { S.z -= z; log('Compraste ' + nombre(it) + '.', 'loot') } }
         else if (a === 'buy') { const c = CONS.find(c => c[0] === v); if (!c || S.z < c[3]) return; S.z -= c[3]; c[5](); log('Compraste ' + c[1] + '.', 'loot') }
         else if (a === 'sell') { const i = S.inv.findIndex(x => x.u === v); if (i < 0) return; const it = S.inv[i]; S.z += precio(it); S.inv.splice(i, 1); log('Vendiste ' + nombre(it) + ' por ' + precio(it) + 'z.', 'loot') }
@@ -435,6 +435,6 @@ const FORJA = (() => {
     return r;
   };
 
-  return { ETAPAS, SLOT_K, SLOT_N, ROM, RAR_M, GRADO, MAXR, BAG, RESON, nuevo, tipoArm, nombre, total, base, bonos, init, sync, forja, refina, encanta, tienda, bolsa, equipar, quitar, receta, ui,
+  return { toca: () => { ver++ }, ETAPAS, SLOT_K, SLOT_N, ROM, RAR_M, GRADO, MAXR, BAG, RESON, nuevo, tipoArm, nombre, total, base, bonos, init, sync, forja, refina, encanta, tienda, bolsa, equipar, quitar, receta, ui,
     card, ficha, filas, icono, ico, find, todos, refCosto, refinarPieza, encCosto, encantarPieza, revertirEnc, ranuras, precio, brilla, resonancia, puede, previo, maest, oddsForja, forjarPieza, aspecto, poderPieza, poderHeroe, NOMK, fmtK, orb, matN, has, toca() { ver++; sync(false) }, get ver() { return ver } };
 })();

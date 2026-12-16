@@ -13,7 +13,7 @@ R = new T.WebGLRenderer({ canvas: $i('cv'), antialias: true, powerPreference: 'h
 R.setPixelRatio(GFX.pr);
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
 scene = new T.Scene(); root = new T.Group(); scene.add(root);
-cam = new T.PerspectiveCamera(46, 1, .3, 900);
+cam = new T.PerspectiveCamera(46, 1, .7, 900);
 setPBR(true);
 const hemi = new T.HemisphereLight(0xffffff, 0x445533, .95); scene.add(hemi);
 const sun = new T.DirectionalLight(0xfff1dc, 1.9); sun.castShadow = true; sun.shadow.mapSize.set(GFX.sombra, GFX.sombra);
@@ -163,7 +163,7 @@ function stats() {
   const L = S.L, j = jobOf(S.cls), ad = ADV[S.cls] || {}, tank = j.rol === 'tanque', mag = j.m === 'matk', st0 = styleOf(S.cls);
   const b = G.me && G.me.buf || {}, now = G.t, P = typeof PROG !== 'undefined' ? PROG.bono() : { atkP: 0, hpP: 0, spP: 0, def: 0, defP: 0, crit: 0, aspd: 1, flee: 0, atk: 0, range: 0, cura: 0, regen: 0, spReg: 0 };
   // atributos (FUE/AGI/VIT/INT/DES/SUE) y pasivas aprendidas: ui/progreso.js
-  return { hp: Math.round((120 + L * 28) * (tank ? 1.3 : 1) * (ad.hpm || 1) * (1 + P.hpP)), sp: Math.round((40 + L * 6) * (mag ? 1.4 : 1) * (1 + P.spP)),
+  return { hp: Math.round((260 + L * 48 + L * L * .5) * (tank ? 1.3 : 1) * (ad.hpm || 1) * (1 + P.hpP)), sp: Math.round((62 + L * 8) * (mag ? 1.4 : 1) * (1 + P.spP)),
     atk: Math.round((12 + L * 3.2 + P.atk) * (1 + S.o.ref * .06) * (ad.atkm || 1) * (b.atk > now ? 1.15 : 1) * (1 + P.atkP)),
     def: Math.round((6 + L * 2.2 + P.def) * (tank ? 1.4 : 1) * (b.def > now ? 1.6 : 1) * (1 + P.defP)), crit: .08 + (st0 === 'dagas' ? .07 : 0) + P.crit + (b.crit > now ? .15 : 0),
     range: (st0 === 'arco' || st0 === 'baculo' ? 9 : 2.5) + (st0 === 'arco' || st0 === 'baculo' ? P.range : 0), aspd: Math.max(.3, (st0 === 'dagas' || st0 === 'punos' ? .62 : st0 === 'pesada' ? 1.05 : .82) * P.aspd * (b.asp > now ? .75 : 1)),
@@ -212,7 +212,7 @@ function hurtMe(dmg, from) {
 }
 function drink() {
   const me = G.me; if (!S.pots) return log('No te quedan pociones. Tobías, el boticario de Lumen, las vende.', 'bad'); if (me.dead || (me.potCd || 0) > G.t) return;
-  const m = stats(), h = Math.round(m.hp * .35); if (me.hp >= m.hp) return log('Tu vida está completa.', 'sys'); me.hp = Math.min(m.hp, me.hp + h); S.pots--; me.potCd = G.t + 1; floatTxt(me.x, 2.1, me.z, '+' + h, 'heal'); fxRise(me.P.g, '#ff7a8a', { n: 14, r: .5, h: 1.6, d: .7 }); updHud(true);
+  const m = stats(), h = Math.round(m.hp * .3); if (me.hp >= m.hp) return log('Tu vida está completa.', 'sys'); me.hp = Math.min(m.hp, me.hp + h); S.pots--; me.potCd = G.t + 2.5; floatTxt(me.x, 2.1, me.z, '+' + h, 'heal'); fxRise(me.P.g, '#ff7a8a', { n: 14, r: .5, h: 1.6, d: .7 }); updHud(true);
 }
 function dmgMob(m, pct, crit) {
   if (!m || m.dead) return; const s = stats(); const c = Math.random() < s.crit + (crit || 0); let d = Math.round(s.atk * pct / 100 * rnd(.9, 1.1) * (c ? 1.6 : 1));
@@ -224,7 +224,7 @@ function dmgMob(m, pct, crit) {
 function basicAttack() {
   const me = G.me, t = G.tgt; if (!t || me.act) return; const s = stats(); me.acd = s.aspd; me.face = lerpA(me.face, Math.atan2(t.x - me.x, t.z - me.z), .6);
   me.elem = 'neutro'; const c = COMBO[me.P.style] || COMBO.espada; const hit = c[(me.combo = (me.combo || 0) + 1) % c.length];
-  play(me, hit, me.P.wcol, () => dmgMob(t, 100), s.aspd * .92);
+  play(me, hit, me.P.wcol, () => { dmgMob(t, 100); me.sp = Math.min(s.sp, me.sp + s.sp * .012) }, s.aspd * .92);
 }
 // las mejoras hacen lo que dice su texto: ataque, defensa, velocidad, esquiva, crítico o regeneración, por el tiempo que diga
 function mejora(k) { const b = G.me.buf, x = (k.s.fx || '').toLowerCase(), s = (/(\d+) s\b/.exec(x.replace(/recarga.*/, '')) || [])[1], T = G.t + Math.max(5, Math.min(60, +s || 12)), L = [];
@@ -809,11 +809,11 @@ function updTags() {
 }
 // Minimapa redondo centrado en el jugador (norte arriba). Los portales fuera de la vista quedan pegados al borde.
 function drawMini() {
-  const c = $i('mm'), g = c.getContext('2d'), W = G.W, me = G.me, N = 292, Rv = 46, s = N / 2 / Rv, kx = 356 / W.W, kz = 356 / W.Hh;
+  const c = $i('mm'), g = c.getContext('2d'), W = G.W, me = G.me, N = 292, Rv = 46, s = N / 2 / Rv, F = W.foto, kx = (F ? F.width : 356) / W.W, kz = (F ? F.height : 356) / W.Hh;
   const P = (x, z) => [N / 2 + (x - me.x) * s, N / 2 + (z - me.z) * s];
   g.fillStyle = '#26364a'; g.fillRect(0, 0, N, N);
   const sx = (me.x - Rv + W.W / 2) * kx, sz = (me.z - Rv + W.Hh / 2) * kz; g.imageSmoothingEnabled = true;
-  g.filter = 'brightness(1.55) saturate(1.25)'; g.drawImage(W.mm, sx, sz, 2 * Rv * kx, 2 * Rv * kz, 0, 0, N, N); g.filter = 'none';
+  if (!F) g.filter = 'brightness(1.55) saturate(1.25)'; g.drawImage(F || W.mm, sx, sz, 2 * Rv * kx, 2 * Rv * kz, 0, 0, N, N); g.filter = 'none';
   const vg = g.createRadialGradient(N / 2, N / 2, N * .3, N / 2, N / 2, N / 2); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.22)'); g.fillStyle = vg; g.fillRect(0, 0, N, N);
   // cono de la cámara
   g.save(); g.translate(N / 2, N / 2); g.rotate(-G.yaw + Math.PI); const cg = g.createRadialGradient(0, 0, 0, 0, 0, 70); cg.addColorStop(0, 'rgba(255,255,220,.28)'); cg.addColorStop(1, 'rgba(255,255,220,0)');
@@ -850,6 +850,8 @@ function autoCalidad(rdt) {
   if (GFX.nivel === 3) { sun.castShadow = false; PASTO_U.uR.value = 24 }   // último recurso: sin sombras (la mitad de los dibujos)
   console.info('calidad automática → nivel', GFX.nivel, Math.round(fps) + ' fps');
 }
+function huecoTick() { const h = KIT.HUECO.value, me = G.me; cam.updateMatrixWorld(); _hv.set(me.x, me.o.position.y + 1.1, me.z).applyMatrix4(cam.matrixWorldInverse); h.set(_hv.x, _hv.y, _hv.z, G.cine ? 0 : 2.5) }
+const _hv = new T.Vector3();
 function occlude() {
   const me = G.me, ax = me.x, az = me.z, bx = cam.position.x, bz = cam.position.z, dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
   for (const im of G.W.g.children) { const it = im.userData.items; if (!it) continue; let ch = false;
@@ -905,7 +907,7 @@ addEventListener('keyup', e => G.keys[e.key.toLowerCase()] = false);
 function updMe(dt) {
   const me = G.me, m = stats(); me.mvNow = false;
   me.acd = (me.acd || 0) - dt; me.inCombat = (me.inCombat || 0) - dt;
-  if (!me.dead) { me.sp = Math.min(m.sp, me.sp + m.sp * (.012 + (me.inCombat > 0 ? 0 : .02)) * (1 + (m.spReg || 0)) * dt); if (me.inCombat <= 0) me.hp = Math.min(m.hp, me.hp + m.hp * .015 * (1 + (m.regen || 0)) * dt) }
+  if (!me.dead) { me.sp = Math.min(m.sp, me.sp + m.sp * (.012 + (me.inCombat > 0 ? 0 : .02)) * (1 + (m.spReg || 0)) * dt); if (me.inCombat <= 0) me.hp = Math.min(m.hp, me.hp + m.hp * .035 * (1 + (m.regen || 0)) * dt) }
   if (me.dead) return;
   // portales
   for (const p of G.W.mp.portales) if (Math.hypot(me.x - p.x, me.z - p.z) < 2.2) { travel(p.a, p.tx, p.tz); return }
@@ -972,7 +974,7 @@ function loop(now) {
   ringTick(dt); eventTick(dt);
   if (typeof SALON !== 'undefined' && SALON.abierto) SALON.render(rdt, t); else if (typeof HEROE !== 'undefined' && HEROE.abierto) HEROE.render(rdt, t); else { POST.render(); updTags() } updHud();
   if (G.vestirLuego && !enMenu()) dressMe(); if (G.portWait != null && !enMenu() && --G.portWait <= 0) { G.portWait = null; const p = retratoMio(); if (p) $i('pimg').src = p; else G.portWait = 40 }
-  G.mmT -= dt; if (G.mmT <= 0) { G.mmT = .15; drawMini(); occlude(); cullDeco() } autoCalidad(rdt);
+  huecoTick(); G.mmT -= dt; if (G.mmT <= 0) { G.mmT = .15; drawMini(); occlude(); cullDeco() } autoCalidad(rdt);
   G.saveT -= dt; if (G.saveT <= 0) { G.saveT = 10; save() }
 }
 requestAnimationFrame(loop);
