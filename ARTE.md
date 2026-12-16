@@ -180,11 +180,11 @@ Jugabilidad moderna tomada de las referencias:
 - Las capas de las etapas 6 y 7 son alas: de murciélago roja y de plumas blanca.
 - Al rehacer íconos, sube `EQV` en forja.js.
 
-## Interfaz moderna (2026-12-16) — manda sobre lo anterior
-- La regla de los personajes llevada a la interfaz: **color plano + sombra de corte duro**, piezas grandes, sin marcos, cuero, latón, cintas ni letras medievales (eso se probó y se veía antiguo).
-- Letra única: **Zen Kaku Gothic New** (500, 700, 900). Frases normales, sin mayúsculas forzadas ni espaciado.
-- Fondo grafito (`--p0` a `--p3`), texto blanco y un solo acento: el color de la clase (`--ac` luz, `--ac2` sombra, `--ac3` fondo), que pone `ui/tinta.js`. Lo elegido va en blanco.
-- `ui/tinta.css` va al final y manda. Las rarezas son placas de dos tonos con la pieza pintada encima.
-- La losa inclinada del color de la clase va detrás del héroe (inicio, equipo, forja, refinado, grimorio y tienda). En la forja toma el color de la etapa.
-- Forja, refinado, grimorio y tienda son pantallas completas (`#win.tl`) y tu héroe se prueba la pieza: `HEROE.vitrina(pieza)`.
-- `ui/inicio.js`: los héroes de pie para elegir clase. Los fondos `arte/cargaN.jpg` son fotos del juego (`ia3d/fondos.js`).
+## Interfaz de papel y tela (2026-12-16, segunda vuelta) — manda sobre lo anterior
+- Los materiales salen de mirar a los héroes: son luminosos, con telas crema, colores suaves y contorno fino de tinta. La interfaz también.
+- **La distribución no se toca**: ventanas al centro, etapas arriba, piezas a la izquierda, receta a la derecha, héroe con ranuras a los lados. Se probó cambiarla (pantallas completas con una franja de color detrás del héroe) y se rechazó.
+- Papel crema (`--pap`), texto café tinta (`--tx1`, `--tx2`), tela del color de la clase en títulos y en lo elegido (`--tl`, `--tn-tela`), dorado sólo en el botón principal.
+- Letras: **Philosopher** (títulos, nombres, botones, daño) y **Rosario** (lectura y números; la Q viene de Overlock). Números siempre parejos.
+- La pantalla del héroe conserva el atardecer épico; sus paneles son de papel.
+- `ui/tinta.js` pinta papel y tela; `ui/tinta.css` va al final y manda. `ia3d/legible.js` revisa el contraste: `legible('#win')`.
+- Rechazado: cuero y letra medieval (antiguo), grafito con franja de clase (frío y rompe la distribución).

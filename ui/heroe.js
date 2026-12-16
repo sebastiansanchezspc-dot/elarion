@@ -329,15 +329,6 @@ const HEROE = (() => {
   // Atardecer dramático pintado: cielo de noche que arde en oro sobre el horizonte, rayos de luz que nacen detrás del héroe,
   // bancos de nubes con el borde encendido, una ciudadela lejana en silueta, estrado de piedra con runas y brasas que suben.
   const EPICO = true, CIELO = !EPICO && true;
-  // escenario moderno: foto del mundo desenfocada y oscurecida + losa del color de la clase (o de la etapa, en la forja), como en el inicio
-  function fondoMundo(sc) {
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 576; const g = c.getContext('2d'), tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding; g.fillStyle = '#2a3040'; g.fillRect(0, 0, 1024, 576); sc.background = tx;
-    const im = new Image(); im.onload = () => {   // se achica y agranda por pasos: así se desenfoca también en el iPhone, que no tiene filter en canvas
-      let a = document.createElement('canvas'); a.width = 64; a.height = 36; a.getContext('2d').drawImage(im, 0, 0, 64, 36);
-      for (const w of [128, 256, 512]) { const b = document.createElement('canvas'); b.width = w; b.height = w * 9 / 16; const q = b.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(a, 0, 0, w, b.height); a = b }
-      g.imageSmoothingQuality = 'high'; g.drawImage(a, 0, 0, 1024, 576); g.fillStyle = 'rgba(19,21,27,.46)'; g.fillRect(0, 0, 1024, 576); tx.needsUpdate = true };
-    im.src = 'arte/carga6.jpg?v=3';
-  }
   function epico() {
     return tex(2048, 1152, (g, w, h) => {
       let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -398,7 +389,7 @@ const HEROE = (() => {
     if (E3) return E3;
     const sc = new T.Scene(), add = (m, ...p) => { m.position.set(...p); sc.add(m); return m };
     // fondo oscuro del salón (el usuario lo prefiere al cielo claro); cielo() queda por si se quiere probar de nuevo
-    if (EPICO) fondoMundo(sc); else sc.background = CIELO ? cielo() : tex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b0a14'); gr.addColorStop(.38, '#1c1a2a'); gr.addColorStop(.62, '#2b2430'); gr.addColorStop(.78, '#17131a'); gr.addColorStop(1, '#060508'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
+    sc.background = EPICO ? epico() : CIELO ? cielo() : tex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b0a14'); gr.addColorStop(.38, '#1c1a2a'); gr.addColorStop(.62, '#2b2430'); gr.addColorStop(.78, '#17131a'); gr.addColorStop(1, '#060508'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
     try { sc.environment = envMap() } catch (e) {}
     sc.add(EPICO ? new T.HemisphereLight(0x8c90c8, 0x2a1820, .6) : CIELO ? new T.HemisphereLight(0xeaf4ff, 0xb9c9dc, .95) : new T.HemisphereLight(0xfff1dc, 0x2a2026, .55));
     const key = new T.DirectionalLight(0xfff0dc, 1.5); key.position.set(2.6, 4.2, 3.6); sc.add(key);
@@ -464,36 +455,22 @@ const HEROE = (() => {
       // estrado de piedra oscura (no blanca): poco reflejo del entorno, sólo los filetes de oro brillan
       const tonos = ['#2a2630', '#34303c', '#3c3746']; ped.forEach((m, i) => { const mt = m.material; if (mt.metalness < .5) m.material = new T.MeshLambertMaterial({ color: new T.Color(tonos[Math.min(2, i)]).convertSRGBToLinear() }); else mt.envMapIntensity = .9 });   // piedra mate: el contraluz no la vuelve blanca
       const rad = m => { const tp = m.geometry.type; if (/Torus|Plane/.test(tp)) { m.scale.x *= .82; m.scale.y *= .82 } else { m.scale.x *= .82; m.scale.z *= .82 } }; for (const m of [...ped, canal, borde, runa]) rad(m) }
-    // losa de dos tonos con corte duro y tarima plana: nada de aros dorados, piedra ni runas
-    const losa = [[-.34, 1.36], [.68, .68]].map(([x, w]) => { const m = new T.Mesh(new T.PlaneGeometry(w, 16), new T.MeshBasicMaterial({ toneMapped: false, fog: false })); m.matrixAutoUpdate = false; m.matrix.set(1, .16, 0, x, 0, 1, 0, 1, 0, 0, 1, -2.4, 0, 0, 0, 1); sc.add(m); return m });
-    for (const o of [piso, hudB, runa, canal, borde, ...ped.slice(3), ped[0]]) o.visible = false;
-    const plana = c => new T.MeshBasicMaterial({ color: new T.Color(c).convertSRGBToLinear(), toneMapped: false }); ped[1].material = [plana('#13151b'), plana('#1b1e26'), plana('#1b1e26')]; ped[2].material = [plana('#e9ebf0'), plana('#2b303b'), plana('#2b303b')];
-    E3 = { losa, sc, cam: cam3, piso, hold, canal, borde, ocho, runa, luzP, haz, halo, motas, arcos, orb, orbP, hudS, hudB, rejilla, cols, scan, scanD, sombra,
-      col: new T.Color(colorEtapa()), flash: 0, fcol: new T.Color('#ffffff'), box: { h: 1.9 }, intro: 1, sc0: -1, scol: new T.Color(CY), carga: 0, ccol: new T.Color('#ffd34a') };
+    E3 = { sc, cam: cam3, piso, hold, canal, borde, ocho, runa, luzP, haz, halo, motas, arcos, orb, orbP, hudS, hudB, rejilla, cols, scan, scanD, sombra,
+      col: new T.Color('#7fb6ff'), flash: 0, fcol: new T.Color('#ffffff'), box: { h: 1.9 }, intro: 1, sc0: -1, scol: new T.Color(CY), carga: 0, ccol: new T.Color('#ffd34a') };
     return E3;
   }
   // color del pedestal: la etapa más alta que llevas (y oro si hay resonancia)
-  function colorEtapa() { if (!st.on && V) return F.ETAPAS[V.t].c; const ac = document.documentElement.style.getPropertyValue('--ac').trim(); if (ac) return ac; let t = -1; for (const s of F.SLOT_K) if (S.eq[s]) t = Math.max(t, S.eq[s].t); const rs = F.resonancia(); return rs.t >= 2 ? '#ffd77a' : t >= 0 ? F.ETAPAS[t].c : '#7fb6ff' }
+  function colorEtapa() { let t = -1; for (const s of F.SLOT_K) if (S.eq[s]) t = Math.max(t, S.eq[s].t); const rs = F.resonancia(); return rs.t >= 2 ? '#ffd77a' : t >= 0 ? F.ETAPAS[t].c : '#7fb6ff' }
   function destello(c) { if (!E3) return; E3.flash = 1; E3.fcol.set(c || colorEtapa()) }
   function escanear(c) { if (!E3) return; E3.sc0 = 0; E3.scol.set(c || CY) }
   function carga(c) { if (!E3) return; E3.carga = 1; E3.ccol.set(c || '#ffd34a') }
   function fallo() { if (!E3) return; E3.flash = .6; E3.fcol.set('#5a6070') }
   function golpe() { if (!M || !M.ent.P) return; try { play(M.ent, [[.25, { uaR: [-2.2, 0, -.3], laR: [-.6, 0, 0] }, 'o'], [.18, { uaR: [.4, 0, -.2], laR: [-.2, 0, 0], s: [.2, 0, 0] }, 'i']], '#ffd34a') } catch (e) {} }
-  function pose(s) { if (!M || !M.ent.P) return; try { if (s === 'arma') play(M.ent, (COMBO[M.ent.P.style] || COMBO.espada)[0].map(([d, p, z, f]) => [d, p, z, /slash/.test(f) ? f : null]), M.ent.P.wcol); else play(M.ent, [[.3, { s: [-.12, 0, 0], hd: [-.15, 0, 0], uaL: [0, 0, .5], uaR: [0, 0, -.5] }, 'o'], [.35, {}, 'io']], '#fff') } catch (e) {} }
+  function pose(s) { if (!M || !M.ent.P) return; try { if (s === 'arma') play(M.ent, (COMBO[M.ent.P.style] || COMBO.espada)[0], M.ent.P.wcol); else play(M.ent, [[.3, { s: [-.12, 0, 0], hd: [-.15, 0, 0], uaL: [0, 0, .5], uaR: [0, 0, -.5] }, 'o'], [.35, {}, 'io']], '#fff') } catch (e) {} }
   // las luces del escenario son más fuertes que las del mundo: el equipo pintado usa una copia un poco más oscura
   const TN = new Map(); function tenue(m) { let c = TN.get(m); if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.color.multiplyScalar(.6); TN.set(m, c) } return c }
-  // vitrina: la forja, el refinado, el grimorio y la tienda muestran a tu héroe con la pieza puesta
-  let V = null, fy = .5, fz = 1; const FOCO = { cabeza: [.83, 1.75], cuerpo: [.6, 1.3], manos: [.47, 1.35], pies: [.2, 1.6], arma: [.5, 1], espalda: [.55, 1.05], anillo: [.5, 1.05], colgante: [.66, 1.5] };
-  const win0 = document.getElementById('win'), enVitrina = () => !st.on && !win0.hidden && win0.classList.contains('tl');
-  function vitrina(it) { const n = !V || V.s !== it.s; V = { s: it.s, t: it.t, x: it.x || null }; if (n) { yaw = it.s === 'espalda' ? 2.75 : .3; vYaw = 0; idle = -4 } if (!E3) { estudio(); E3.intro = 0 } else if (!document.body.classList.contains('taller-on')) E3.intro = .4; modelo(); if (n && it.s === 'arma') setTimeout(() => pose('arma'), 250) }
-  new MutationObserver(() => { const a = enVitrina(); document.body.classList.toggle('taller-on', a); if (!a && !st.on) drag = null }).observe(win0, { attributes: true, attributeFilter: ['hidden', 'class'] });
-  win0.addEventListener('pointerdown', e => { if (e.target.closest('.fj-vit')) { drag = { x: e.clientX, id: e.pointerId, lt: performance.now() }; idle = 0; vYaw = 0 } });
-  addEventListener('pointermove', e => { if (st.on || !drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x; drag.x = e.clientX; yaw += dx * .011; idle = 0 });
-  for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (!st.on && drag && e.pointerId === drag.id) drag = null });
   async function modelo() {
-    const o = Object.assign({}, S.o), pz = !st.on && V; if (st.prev) ponAp(o, st.prev.c, st.prev.k);
-    if (pz) { o.ap = Object.assign({}, o.ap); delete o.ap[pz.s]; if (VISIBLE.includes(pz.s)) { o.traje = 'none'; if ('t_' + pz.s in o) o['t_' + pz.s] = 'none' } }
-    conAlas(o); if (pz && VISIBLE.includes(pz.s)) { if (pz.x) o.oc = pz.x; else { o.eq[pz.s] = pz.t; if (pz.s === 'arma') o.oc = '' } }
+    const o = Object.assign({}, S.o); if (st.prev) ponAp(o, st.prev.c, st.prev.k); conAlas(o);
     const key = S.cls + JSON.stringify(o); if (key === mKey && M) return; mKey = key; const tk = ++mTok;
     let r; try { r = await buildChar(S.cls, o) } catch (e) { console.warn('heroe', e); return }
     if (tk !== mTok || !E3) return;
@@ -503,26 +480,24 @@ const HEROE = (() => {
     r.g.updateMatrixWorld(true); const au = r.g.children.filter(n => n.userData.aura); au.forEach(n => r.g.remove(n)); const bb = new T.Box3().setFromObject(r.g); au.forEach(n => r.g.add(n)); if (isFinite(bb.max.y)) { E3.box.h = Math.min(3.2, Math.max(1.4, bb.max.y - Math.max(0, bb.min.y))) }
     M.pop = 0;
   }
-  const _c = new T.Color(), _c2 = new T.Color(), _c3 = new T.Color(), _cw = new T.Color(1, 1, 1), _cg = new T.Color('#2b303b').convertSRGBToLinear();
+  const _c = new T.Color(), _c2 = new T.Color();
   const ez = k => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
   function render(dt, t) {
-    const E = estudio(), vt = !st.on, st0 = vt ? document.querySelector('#win .fj-vit') : H && H.querySelector('#hxStage'); if (!st0) return R.render(scene, cam);
-    const rc = st0.getBoundingClientRect(), W = innerWidth, Hh = innerHeight, cx = rc.left + rc.width / 2, cy = rc.top + rc.height * (vt ? .46 : .5);
+    const E = estudio(), st0 = H && H.querySelector('#hxStage'); if (!st0) return R.render(scene, cam);
+    const rc = st0.getBoundingClientRect(), W = innerWidth, Hh = innerHeight, cx = rc.left + rc.width / 2, cy = rc.top + rc.height * .5;
     t3 += dt; E.intro = Math.min(1, E.intro + dt * .9); const IN = ez(E.intro);
     if (!drag) { yaw += vYaw * dt; vYaw *= Math.pow(.04, dt); idle += dt; if (idle > 3) yaw += dt * .22 * Math.min(1, (idle - 3) / 2) }
     E.hold.rotation.y = yaw + (1 - IN) * -1.6;
     // encuadre: el personaje ocupa ~78% del alto del escenario; al abrir, la cámara se acerca
     const tn = Math.tan(T.MathUtils.degToRad(E.cam.fov / 2)), hgt = E.box.h + .55;
-    let d = Math.max(hgt * Hh / (Math.max(120, rc.height) * (vt ? .8 : rc.height < 320 ? .94 : .88) * 2 * tn), 1.45 * Hh / (Math.max(120, rc.width) * .96 * 2 * tn)) / zf;
-    const fo = vt && V ? FOCO[V.s] || [.5, 1] : [.5, 1]; fy += (fo[0] - fy) * Math.min(1, dt * 5); fz += (fo[1] - fz) * Math.min(1, dt * 5); if (vt) d /= fz;
+    let d = Math.max(hgt * Hh / (Math.max(120, rc.height) * (rc.height < 320 ? .94 : .8) * 2 * tn), 1.45 * Hh / (Math.max(120, rc.width) * .96 * 2 * tn)) / zf;
     d *= 1 + (1 - IN) * .45;
-    const ty = .27 + E.box.h * (vt ? fy : .5); E.cam.position.set(Math.sin((1 - IN) * .5) * d * .3, ty + d * .12 + (1 - IN) * .8, d); E.cam.lookAt(0, ty, 0);
+    const ty = .27 + E.box.h * .5; E.cam.position.set(Math.sin((1 - IN) * .5) * d * .3, ty + d * .12 + (1 - IN) * .8, d); E.cam.lookAt(0, ty, 0);
     E.cam.aspect = W / Hh; E.cam.setViewOffset(W, Hh, W / 2 - cx, Hh / 2 - cy, W, Hh); E.cam.updateProjectionMatrix();
     // colores
-    _c.set(colorEtapa()); E.col.lerp(_c, Math.min(1, dt * 7)); E.flash = Math.max(0, E.flash - dt * 1.3); E.carga = Math.max(0, E.carga - dt * 1.05);
+    _c.set(colorEtapa()); E.col.lerp(_c, Math.min(1, dt * 3)); E.flash = Math.max(0, E.flash - dt * 1.3); E.carga = Math.max(0, E.carga - dt * 1.05);
     const fl = E.flash, cg = E.carga > 0 ? Math.sin((1 - E.carga) * Math.PI) : 0, cc = _c.copy(E.col).lerp(E.fcol, fl * .8).lerp(E.ccol, cg * .7);
     _c2.set(CY).lerp(E.fcol, fl * .6).lerp(E.ccol, cg * .6);
-    _c3.copy(E.col).convertSRGBToLinear(); if (vt) _c3.lerp(_cg, .28); E.losa[0].material.color.copy(_c3).lerp(_cw, fl * .5 + cg * .25); E.losa[1].material.color.copy(_c3).multiplyScalar(.62).lerp(_cw, fl * .35);
     for (const m of [E.canal, E.borde, E.runa, E.luzP, E.haz, E.halo, E.ocho]) m.material.color.copy(cc);
     for (const m of [E.hudS, E.hudB, E.orb, E.orbP, ...E.arcos]) m.material.color.copy(_c2);
     // anillos y hud
@@ -576,5 +551,5 @@ const HEROE = (() => {
   vestir = () => abrir('ap');
   vestidor = () => { try { closeDlg() } catch (e) {} abrir('ap') };
 
-  return { abrir, cerrar, render, get abierto() { return st.on || enVitrina() }, vitrina, golpe, carga, destello, escanear, fallo, st, get E3() { return E3 }, fijar(y, z) { yaw = y; vYaw = 0; idle = -1e9; if (z) zf = z } };
+  return { abrir, cerrar, render, get abierto() { return st.on }, st, get E3() { return E3 }, fijar(y, z) { yaw = y; vYaw = 0; idle = -1e9; if (z) zf = z } };
 })();
