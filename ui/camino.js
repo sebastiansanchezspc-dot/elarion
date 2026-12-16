@@ -51,7 +51,7 @@ const CAMINO = (() => {
     ['cola', 'dragon', 'Despierta una clase oculta.', () => [['Clase oculta', ADV[S.cls] && ADV[S.cls].hidden ? 1 : 0, 1]]],
   ].forEach(a => pon(...a));
   const avance = k => META[k] ? META[k]().map(([n, a, b]) => [n, Math.min(a, b), b]) : null, listo = k => avance(k).every(([, a, b]) => a >= b), tengo = k => S.own[k.includes(':') ? k : 'aura:' + k];
-  const libre = () => !window.REVISOR && S && S.eq && G.started && !G.cine && !F.ui.busy && !G.me.dead && $i('win').hidden && $i('dlg').hidden && !on && !document.body.classList.contains('heroe-on') && !document.body.classList.contains('llega') && !G.mobs.some(m => !m.dead && m.aggro && dist(m, G.me) < 12);
+  const libre = () => !window.REVISOR && !document.querySelector('#regreso,#asc') && !document.body.dataset.prog && S && S.eq && G.started && !G.cine && !F.ui.busy && !G.me.dead && $i('win').hidden && $i('dlg').hidden && !on && !document.body.classList.contains('heroe-on') && !document.body.classList.contains('llega') && !G.mobs.some(m => !m.dead && m.aggro && dist(m, G.me) < 12);
   function revisar() {
     if (!libre()) return; S.own = S.own || {};
     for (let t = 0; t < CAP.length; t++) {
