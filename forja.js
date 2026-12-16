@@ -169,7 +169,7 @@ const FORJA = (() => {
     m.atk = Math.round((m.atk + b.atk) * (1 + b.atkP)); m.def = Math.round((m.def + b.def) * (1 + b.defP)); m.hp = Math.round((m.hp + b.hp) * (1 + b.hpP)); m.sp = Math.round(m.sp + b.sp);
     m.crit += b.crit; m.spd *= 1 + Math.min(.3, b.vel / 100); m.aspd *= 1 - Math.min(.3, b.aspd); return m;
   };
-  const _win = win; win = function () { $i('win').classList.remove('fw'); return _win.apply(this, arguments) };
+  const _win = win; win = function () { $i('win').classList.remove('fw', 'tl'); return _win.apply(this, arguments) };
   const _kill = killMob; killMob = function (m) {
     const r = _kill.apply(this, arguments); try { botin(m) } catch (e) { console.warn(e) } return r;
   };
@@ -224,7 +224,15 @@ const FORJA = (() => {
     if (!L.length) return '<p class="fj-vacio">No tienes equipo todavía.</p>';
     return `<div class="fj-lista">${L.map(x => `<button class="fj-li${sel === x.it.u ? ' on' : ''}" data-a="sel" data-v="${x.it.u}">${card(x.it)}<span><b>${esc(nombre(x.it))}${x.it.r ? ' +' + x.it.r : ''}</b><small style="color:${RAR[x.it.q].c}">${RAR[x.it.q].n}${x.eq ? ' · <i class="fj-eqd">Equipado</i>' : ''}</small></span></button>`).join('')}</div>`;
   }
-  function abrir(title, html, fn) { win(title, html, fn); $i('win').classList.add('fw') }
+  // pantalla completa: a la izquierda eliges, al centro tu héroe lo lleva puesto, a la derecha lo haces
+  let scr = ''; function abrir(title, html, fn, it) {
+    const w = $i('win'), ab = !w.hidden && scr === title, pos = ab ? [...w.querySelectorAll('[data-sc]')].map(e => [e.dataset.sc, e.scrollTop]) : []; win(title, html, fn); w.classList.add('fw', 'tl'); scr = title;
+    for (const [k, y] of pos) { const e = w.querySelector(`[data-sc="${k}"]`); if (e) e.scrollTop = y }
+    if (it && typeof HEROE !== 'undefined') HEROE.vitrina(it);
+  }
+  const saldo = () => `<div class="tl-cur"><span>${ico('moneda', '#ffd34a')}<b>${S.z.toLocaleString('es')}</b></span><span>${orb('temple')}<b>${has('temple')}</b></span><span>${orb('polvo')}<b>${has('polvo')}</b></span></div>`;
+  const vit = (it, t) => `<div class="fj-vit"><div class="tl-pie"><b>${t || esc(nombre(it)) + (it.r ? ' +' + it.r : '')}</b><small>${VISIBLE.includes(it.s) ? 'Así se ve puesto · arrastra para girar' : 'Da poder, pero no se ve puesto'}</small></div></div>`;
+  const escena = f => { if (typeof HEROE !== 'undefined') try { f(HEROE) } catch (e) {} };
   function req(ok, html) { return `<div class="fj-req${ok ? ' ok' : ''}"><i>${ok ? '✔' : '✖'}</i>${html}</div>` }
 
   // ---------------- forja (Gran Maestro Torvald) ----------------
@@ -259,22 +267,22 @@ const FORJA = (() => {
       <div class="fj-odds" title="Probabilidad de rareza. Sube con tu maestría de forja.">${odds.map((o, i) => `<i style="flex:${Math.max(.04, o)};--rc:${RAR[i].c}"><span>${RAR[i].n} ${(o * 100).toFixed(o < .1 ? 1 : 0)}%</span></i>`).join('')}</div>
       ${ui.s === 'arma' ? `<div class="fj-oculta"><b>¿¿¿ ???</b><span>Algo duerme en el metal <em>${(HAZ.suerte() * 100).toFixed(2).replace('.', ',')}%</em></span><small>Cada pieza que forjas aumenta la suerte, más si es de etapa alta</small></div>` : ''}
       <button class="fj-btn big${puede(R) ? '' : ' dis'}" data-a="forjar">${ico('yunque', '#ffb35a')} Forjar</button>`;
-    abrir('Forja del Gran Maestro', `<div class="fj fj-forja">
-      <div class="fj-etapas">${ETAPAS.map((e, i) => `<button class="fj-et${i === t ? ' on' : ''}${S.L < e.lv ? ' lk' : ''}" data-a="et" data-v="${i}" style="--tc:${e.c}"><i>${ROM[i]}</i><b>${e.n}</b><small>Nv ${e.lv}</small></button>`).join('')}</div>
-      <div class="fj-cols"><div><div class="fj-grid">${cards}</div>
-        <div class="fj-foot"><span>Maestría de forja <b>Nv ${ml}</b> <small>(${S.fxp || 0} piezas forjadas)</small></span><span>Conjunto <b style="color:${E.c}">${esc(E.set)}</b>: 3 piezas vida +${4 + t}% · 5 piezas ATQ/DEF +${5 + t}% · 8 piezas +8% extra</span></div></div>
-        <div class="fj-side${ui.busy ? ' busy' : ''}">${ui.busy ? martillo() : side}</div></div></div>`,
-      ev => { const b = ev.target.closest('[data-a]'); if (!b || ui.busy) return; const a = b.dataset.a;
+    abrir('Forja', `<div class="fj tl-g tl-4">${saldo()}
+      <div class="fj-etapas" data-sc="et">${ETAPAS.map((e, i) => `<button class="fj-et${i === t ? ' on' : ''}${S.L < e.lv ? ' lk' : ''}" data-a="et" data-v="${i}" style="--tc:${e.c}"><i>${ROM[i]}</i><b>${e.n}</b><small>Nv ${e.lv}</small></button>`).join('')}</div>
+      <div class="tl-iz" data-sc="iz"><div class="fj-grid">${cards}</div>
+        <div class="fj-foot"><span>Maestría de forja <b>Nv ${ml}</b> <small>(${S.fxp || 0} piezas)</small></span><span>Conjunto <b style="color:${E.c}">${esc(E.set)}</b></span><span class="tl-set"><i>3</i>vida +${4 + t}%<i>5</i>ataque y defensa +${5 + t}%<i>8</i>+8% extra</span></div></div>${vit(ui.res || pv)}
+        <div class="fj-side${ui.busy ? ' busy' : ''}" data-sc="de">${ui.busy ? martillo() : side}</div></div>`,
+      ev => { const b = ev.target.closest('[data-a]'); if (!b || ui.busy || ev.type !== 'click') return; const a = b.dataset.a;
         if (a === 'et') { ui.t = +b.dataset.v; ui.res = null; forja() } else if (a === 'slot') { ui.s = b.dataset.v; ui.res = null; forja() }
-        else if (a === 'forjar') forjar(receta(ui.s, ui.t)); else if (a === 'equip' && ui.res) { equipar(ui.res.u); ui.res = null; forja() } else if (a === 'otra') { ui.res = null; forja() } });
+        else if (a === 'forjar') forjar(receta(ui.s, ui.t)); else if (a === 'equip' && ui.res) { equipar(ui.res.u); ui.res = null; forja() } else if (a === 'otra') { ui.res = null; forja() } }, ui.res || pv);
   }
   function martillo() { return `<div class="fj-anim"><div class="fj-yun">${ico('yunque', '#ffb35a')}<i class="mz"></i><i class="ch c1"></i><i class="ch c2"></i><i class="ch c3"></i></div><b>Forjando…</b><small>El metal canta bajo el martillo</small></div>` }
-  function resultado() { const it = ui.res; return `<div class="fj-new q${it.q}" style="--rc:${RAR[it.q].c}"><div class="fj-burst"></div><div class="fj-h">${it.q >= 3 ? '¡OBRA MAESTRA!' : it.q >= 2 ? '¡Pieza épica!' : '¡Forjado!'}</div>${ficha(it, S.eq[it.s] && S.eq[it.s].u !== it.u ? S.eq[it.s] : null)}
+  function resultado() { const it = ui.res; return `<div class="fj-new q${it.q}" style="--rc:${RAR[it.q].c}"><div class="fj-burst"></div><div class="fj-h">${it.q >= 3 ? '¡Obra maestra!' : it.q >= 2 ? '¡Pieza épica!' : '¡Forjado!'}</div>${ficha(it, S.eq[it.s] && S.eq[it.s].u !== it.u ? S.eq[it.s] : null)}
     <div class="fj-row">${S.eq[it.s] && S.eq[it.s].u === it.u ? '<span class="fj-ok">Ya lo llevas puesto</span>' : `<button class="fj-btn" data-a="equip">Equipar</button>`}<button class="fj-btn sec" data-a="otra">Seguir forjando</button></div></div>` }
   function forjar(R) {
     if (!puede(R)) return; const E = ETAPAS[R.t];
     if (R.prev == null && S.inv.length >= BAG) return toast('Tu bolsa está llena.');
-    ui.busy = true; forja();
+    ui.busy = true; forja(); escena(h => { h.carga(E.c); h.golpe(); setTimeout(h.golpe, 480) });
     setTimeout(() => {
       ui.busy = false; if (!puede(R)) return forja();
       S.z -= R.z; for (const [k, n] of Object.entries(R.m)) S.mats[k] -= n;
@@ -289,7 +297,7 @@ const FORJA = (() => {
       if (G.me && G.me.P) heroFxEvent(q >= 2 ? 'roar' : 'heal', G.me.P, RAR[q].c);
       if (q >= 3) { toast('¡Obra maestra! ' + nombre(it)); log('[Mundo] ' + S.name + ' forjó una obra maestra: ' + nombre(it) + '!', 'wd') }
       if (R.t >= 5) log('[Mundo] ' + S.name + ' forjó equipo ' + E.n + '.', 'wd');
-      chispas(); sync(); forja();
+      chispas(); sync(); forja(); escena(h => { h.destello(RAR[q].c); h.escanear(RAR[q].c) });
     }, 950);
   }
 
@@ -318,17 +326,17 @@ const FORJA = (() => {
         ${req(has('temple') >= pz, `${orb('temple')} Piedra de Temple <small>${has('temple')}/${pz}</small>`)}
         ${max ? '' : `<div class="fj-fervor"><span>Fervor</span><i><b style="width:${Math.round((it.pf || 0) / .6 * 100)}%"></b></i><em>+${Math.round((it.pf || 0) * 100)}%</em></div><p class="fj-desc">Nunca se rompe ni baja. Cada fallo suma Fervor al próximo intento.</p>`}
       </div><button class="fj-btn big${ok ? '' : ' dis'}" data-a="ref">${ico('martillo', '#ffd34a')} Refinar</button>` }
-    abrir('Refinado · Mara la herrera', `<div class="fj fj-dos"><div><div class="fj-h">Tu equipo</div>${lista(ui.sel)}</div><div class="fj-side${ui.busy ? ' busy' : ''}">${ui.busy ? martillo() : side}</div></div>`,
+    abrir('Refinado', `<div class="fj tl-g tl-3">${saldo()}<div class="tl-iz" data-sc="iz">${lista(ui.sel)}</div>${x ? vit(x.it) : '<div></div>'}<div class="fj-side${ui.busy ? ' busy' : ''}" data-sc="de">${ui.busy ? martillo() : side}</div></div>`,
       ev => { const b = ev.target.closest('[data-a]'); if (!b || ui.busy) return; const a = b.dataset.a;
-        if (a === 'sel') { ui.sel = b.dataset.v; ui.res = null; refina() } else if (a === 'prot' && ev.type === 'change') { ui.prot = b.checked; refina() } else if (a === 'ref' && ev.type === 'click') refinar() });
+        if (a === 'sel') { ui.sel = b.dataset.v; ui.res = null; refina() } else if (a === 'prot' && ev.type === 'change') { ui.prot = b.checked; refina() } else if (a === 'ref' && ev.type === 'click') refinar() }, x && x.it);
   }
   function refinar() {
     const x = find(ui.sel); if (!x) return; const it = x.it, c = refCosto(it);
     if (it.r >= MAXR || S.z < c.z || has('temple') < c.p) return;
-    ui.busy = true; ui.res = null; refina();
+    ui.busy = true; ui.res = null; refina(); escena(h => { h.carga('#ffd34a'); h.golpe(); setTimeout(h.golpe, 450) });
     setTimeout(() => { ui.busy = false; const r = refinarPieza(it); if (!r) return refina();
       if (G.me.P) heroFxEvent(r.ok ? 'roar' : 'curse', G.me.P, r.ok ? '#ffd34a' : '#555'); if (r.ok) chispas();
-      ui.res = { ok: r.ok }; refina() }, 900);
+      ui.res = { ok: r.ok }; refina(); escena(h => r.ok ? h.destello('#ffd34a') : h.fallo()) }, 900);
   }
 
   // ---------------- encantamientos (Selene de los Grimorios) ----------------
@@ -345,10 +353,10 @@ const FORJA = (() => {
         ${req(has('polvo') >= c.p, `${orb('polvo')} Polvo Arcano <small>${has('polvo')}/${c.p}</small>`)}
         ${req(S.z >= c.z, `<span class="fj-orb ic">${ico('moneda', '#ffd34a')}</span> ${c.z.toLocaleString('es')} zeny`)}
         <div class="fj-odds">${[.6, .28, .1, .02].map((o, i) => `<i style="flex:${o};--rc:${GRADO[i].c}"><span>${GRADO[i].n} ${Math.round(o * 100)}%</span></i>`).join('')}</div></div>` }
-    abrir('Grimorios · Selene la encantadora', `<div class="fj fj-dos"><div><div class="fj-h">Tu equipo</div>${lista(ui.sel)}</div><div class="fj-side${ui.busy ? ' busy' : ''}">${ui.busy ? `<div class="fj-anim mag"><div class="fj-yun">${ico('pergamino', '#d59bff')}<i class="mz"></i><i class="ch c1"></i><i class="ch c2"></i><i class="ch c3"></i></div><b>Escribiendo el grimorio…</b><small>Las letras se encienden una a una</small></div>` : side}</div></div>`,
+    abrir('Grimorio', `<div class="fj tl-g tl-3">${saldo()}<div class="tl-iz" data-sc="iz">${lista(ui.sel)}</div>${x ? vit(x.it) : '<div></div>'}<div class="fj-side${ui.busy ? ' busy' : ''}" data-sc="de">${ui.busy ? `<div class="fj-anim mag"><div class="fj-yun">${ico('pergamino', '#d59bff')}<i class="mz"></i><i class="ch c1"></i><i class="ch c2"></i><i class="ch c3"></i></div><b>Escribiendo el grimorio…</b><small>Las letras se encienden una a una</small></div>` : side}</div></div>`,
       ev => { const b = ev.target.closest('[data-a]'); if (!b || ui.busy || ev.type !== 'click') return; const a = b.dataset.a;
         if (a === 'sel') { if (ui.res && ui.res.old) return; ui.sel = b.dataset.v; ui.res = null; encanta() } else if (a === 'enc') encantar(+b.dataset.v)
-        else if (a === 'encnew') { ui.res = { i: ui.res.i }; encanta() } else if (a === 'encold') { const y = find(ui.res.u); if (y) revertirEnc(y.it, ui.res.i, ui.res.old); ui.res = null; encanta() } });
+        else if (a === 'encnew') { ui.res = { i: ui.res.i }; encanta() } else if (a === 'encold') { const y = find(ui.res.u); if (y) revertirEnc(y.it, ui.res.i, ui.res.old); ui.res = null; encanta() } }, x && x.it);
   }
   // encantar una ranura sin interfaz: devuelve el anterior para poder conservarlo (como en los MMO modernos)
   function encantarPieza(it, i) {
@@ -371,20 +379,21 @@ const FORJA = (() => {
     ['polvo', 'Polvo Arcano', 'para los grimorios de Selene', 480, 'estrella', () => S.mats.polvo = has('polvo') + 1]];
   function tienda() {
     closeDlg(); const tab = ui.shop; let body = '';
+    if (!ui.ve) ui.ve = 'arma'; const pr = nuevo(ui.ve, 0, 0, { shop: 1 }), sv = S.inv.find(i => i.u === ui.sv && !i.x) || S.inv.find(i => !i.x), mira = tab === 'sell' && sv || pr;
     if (tab === 'eq') body = `<p class="fj-desc">Equipo de Bronce básico, sin rareza ni brillo. Lo que brilla se forja jugando.</p><div class="fj-shop">${SLOT_K.map(s => { const it = nuevo(s, 0, 0, { shop: 1 }), z = ETAPAS[0].z * 3;
-      return `<div class="fj-it">${card(it)}<span><b>${esc(nombre(it))}</b><small>${Object.entries(base(it)).map(([k, v]) => NOMK(k) + ' ' + fmtK(k, v)).join(' · ')}</small></span><button class="fj-btn${S.z >= z ? '' : ' dis'}" data-a="buyeq" data-v="${s}">${z}z</button></div>` }).join('')}</div>`;
+      return `<div class="fj-it${ui.ve === s ? ' on' : ''}" data-a="ver" data-v="${s}">${card(it)}<span><b>${esc(nombre(it))}</b><small>${Object.entries(base(it)).map(([k, v]) => NOMK(k) + ' ' + fmtK(k, v)).join(' · ')}</small></span><button class="fj-btn${S.z >= z ? '' : ' dis'}" data-a="buyeq" data-v="${s}">${z}z</button></div>` }).join('')}</div>`;
     else if (tab === 'mat') body = `<div class="fj-shop">${CONS.map(c => `<div class="fj-it"><div class="fj-card q0" style="--tc:#9fb6d8;--rc:#d9d9d9"><i class="fj-plate"></i>${ico(c[4], '#ffd34a')}</div><span><b>${c[1]}</b><small>${c[2]}</small></span><button class="fj-btn${S.z >= c[3] ? '' : ' dis'}" data-a="buy" data-v="${c[0]}">${c[3].toLocaleString('es')}z</button></div>`).join('')}</div>`;
     else { const L = S.inv.filter(i => !i.x); const com = L.filter(i => i.q === 0 && !i.r && !i.e.some(Boolean));
       body = L.length ? `<div class="fj-row" style="justify-content:space-between"><p class="fj-desc">Vende lo que no uses. El equipo puesto y las armas ocultas no se venden.</p><button class="fj-btn sec${com.length ? '' : ' dis'}" data-a="sellcom">Vender lo común (${com.length})</button></div>
-        <div class="fj-shop">${L.map(it => `<div class="fj-it">${card(it)}<span><b>${esc(nombre(it))}${it.r ? ' +' + it.r : ''}</b><small style="color:${RAR[it.q].c}">${RAR[it.q].n}</small></span><button class="fj-btn sec" data-a="sell" data-v="${it.u}">+${precio(it)}z</button></div>`).join('')}</div>` : '<p class="fj-vacio">Tu bolsa no tiene equipo para vender.</p>' }
-    abrir('Bazar del Mercader Pim', `<div class="fj"><div class="fj-tabs">${[['eq', 'Equipo'], ['mat', 'Forja y consumibles'], ['sell', 'Vender']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${n}</button>`).join('')}<span class="fj-z">${ico('moneda', '#ffd34a')} ${S.z.toLocaleString('es')}z</span></div>${body}</div>`,
+        <div class="fj-shop">${L.map(it => `<div class="fj-it${mira.u === it.u ? ' on' : ''}" data-a="verv" data-v="${it.u}">${card(it)}<span><b>${esc(nombre(it))}${it.r ? ' +' + it.r : ''}</b><small style="color:${RAR[it.q].c}">${RAR[it.q].n}</small></span><button class="fj-btn sec" data-a="sell" data-v="${it.u}">+${precio(it)}z</button></div>`).join('')}</div>` : '<p class="fj-vacio">Tu bolsa no tiene equipo para vender.</p>' }
+    abrir('Tienda', `<div class="fj tl-g tl-2">${saldo()}<div class="tl-iz" data-sc="iz"><div class="fj-tabs">${[['eq', 'Equipo'], ['mat', 'Materiales y pociones'], ['sell', 'Vender']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${n}</button>`).join('')}</div>${body}</div>${vit(mira)}</div>`,
       ev => { const b = ev.target.closest('[data-a]'); if (!b || ev.type !== 'click') return; const a = b.dataset.a, v = b.dataset.v;
-        if (a === 'tab') ui.shop = v;
+        if (a === 'tab') ui.shop = v; else if (a === 'ver') { ui.ve = v; return tienda() } else if (a === 'verv') { ui.sv = v; return tienda() }
         else if (a === 'buyeq') { const z = ETAPAS[0].z * 3; if (S.z < z) return; const it = nuevo(v, 0, 0, { shop: 1 }); if (guardar(it)) { S.z -= z; log('Compraste ' + nombre(it) + '.', 'loot') } }
         else if (a === 'buy') { const c = CONS.find(c => c[0] === v); if (!c || S.z < c[3]) return; S.z -= c[3]; c[5](); log('Compraste ' + c[1] + '.', 'loot') }
         else if (a === 'sell') { const i = S.inv.findIndex(x => x.u === v); if (i < 0) return; const it = S.inv[i]; S.z += precio(it); S.inv.splice(i, 1); log('Vendiste ' + nombre(it) + ' por ' + precio(it) + 'z.', 'loot') }
         else if (a === 'sellcom') { let z = 0; S.inv = S.inv.filter(it => { if (it.q === 0 && !it.r && !it.e.some(Boolean)) { z += precio(it); return false } return true }); S.z += z; log('Vendiste el equipo común por ' + z + 'z.', 'loot') }
-        ver++; updHud(true); save(); tienda() });
+        ver++; updHud(true); save(); tienda() }, mira);
   }
 
   // ---------------- bolsa nueva (equipo · objetos · materiales) ----------------

@@ -247,17 +247,17 @@ const PROG = (() => {
     const P2 = (x, z) => [(x + W.W / 2) * k, (z + W.Hh / 2) * kz];
     g.imageSmoothingEnabled = true; g.filter = 'brightness(1.45) saturate(1.2)'; g.drawImage(W.mm, 0, 0, N, N); g.filter = 'none';
     const vg = g.createRadialGradient(N / 2, N / 2, N * .35, N / 2, N / 2, N * .72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.4)'); g.fillStyle = vg; g.fillRect(0, 0, N, N);
-    const txt = (t, x, y, c, f) => { g.font = f || '700 15px Grenze,serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(8,10,16,.85)'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y) };
+    const txt = (t, x, y, c, f) => { g.font = f || '700 15px Zen Kaku Gothic New,sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(8,10,16,.85)'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y) };
     // monstruos (puntos) y jefes (con nombre)
     for (const e of G.mobs) { if (e.dead) continue; const [x, y] = P2(e.x, e.z), boss = e.d.boss; g.fillStyle = boss ? '#ff9a1f' : '#ff5050'; g.beginPath(); g.arc(x, y, boss ? 7 : 3.2, 0, TAU); g.fill();
       if (boss) { g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); txt(e.d.n, x, y - 12, '#ffcf7a') } }
     for (const e of G.ents) { if (e.kind !== 'npc') continue; const [x, y] = P2(e.x, e.z); g.fillStyle = '#ffd34a'; g.beginPath(); g.arc(x, y, 5.5, 0, TAU); g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#3a2a08'; g.stroke();
-      txt(e.npc.n, x, y - 10, '#fff3c8', '700 13px Grenze,serif'); if (e.npc.sub) txt(e.npc.sub, x, y + 18, '#ffd77a', '600 11px Grenze,serif') }
+      txt(e.npc.n, x, y - 10, '#fff3c8', '700 13px Zen Kaku Gothic New,sans-serif'); if (e.npc.sub) txt(e.npc.sub, x, y + 18, '#ffd77a', '600 11px Zen Kaku Gothic New,sans-serif') }
     for (const p of mp.portales) { const [x, y] = P2(p.x, p.z); g.save(); g.shadowColor = '#7fd8ff'; g.shadowBlur = 16; g.fillStyle = '#7fd8ff'; g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); g.restore();
-      g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke(); const lx = Math.max(70, Math.min(N - 70, x)), ly = y < 40 ? y + 28 : y - 16; txt('→ ' + p.n, lx, ly, '#bff0ff', '800 15px Grenze,serif') }
+      g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke(); const lx = Math.max(70, Math.min(N - 70, x)), ly = y < 40 ? y + 28 : y - 16; txt('→ ' + p.n, lx, ly, '#bff0ff', '800 15px Zen Kaku Gothic New,sans-serif') }
     const d = me.dest || (G.goal && G.goal.map === G.map ? G.goal : null); if (d) { const [x0, y0] = P2(me.x, me.z), [x, y] = P2(d.x, d.z); g.strokeStyle = 'rgba(126,224,160,.95)'; g.setLineDash([8, 6]); g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke(); g.setLineDash([]) }
     const [px, py] = P2(me.x, me.z); g.save(); g.translate(px, py); g.rotate(-me.face + Math.PI); g.fillStyle = '#7ee0a0'; g.strokeStyle = '#06210f'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -15); g.lineTo(11, 11); g.lineTo(0, 5); g.lineTo(-11, 11); g.closePath(); g.fill(); g.stroke(); g.restore();
-    txt('Tú', px, py + 28, '#c8ffd8', '800 13px Grenze,serif');
+    txt('Tú', px, py + 28, '#c8ffd8', '800 13px Zen Kaku Gothic New,sans-serif');
   }
 
   // ----- Mapa del mundo: un reino pintado, sólo con nombres -----
@@ -389,12 +389,12 @@ const PROG = (() => {
     // nombres: sin recuadros, con trazo oscuro como en los mapas pintados
     for (const id of ids) { const m = MAPAS[id], [x, y] = SITIO[id], vis = S.seen[id] || G.map === id, dy = m.tipo === 'ciudad' ? 56 : m.tipo === 'mazmorra' ? 44 : 0;
       g.textAlign = 'center'; g.lineJoin = 'round'; g.globalAlpha = vis ? 1 : .72;
-      g.font = (m.tipo === 'ciudad' ? '800 27px' : '800 24px') + ' Grenze,serif'; g.lineWidth = 6; g.strokeStyle = 'rgba(16,10,4,.85)'; g.strokeText(m.n, x, y + dy); g.fillStyle = m.tipo === 'mazmorra' ? '#ffd2c8' : '#fff6de'; g.fillText(m.n, x, y + dy);
-      const sub = m.tipo === 'ciudad' ? 'Ciudad' : 'Nivel ' + m.lv; g.font = '700 15px Grenze,serif'; g.lineWidth = 4; g.strokeText(sub, x, y + dy + 19); g.fillStyle = '#ffd77a'; g.fillText(sub, x, y + dy + 19); g.globalAlpha = 1 }
+      g.font = (m.tipo === 'ciudad' ? '800 27px' : '800 24px') + ' Zen Kaku Gothic New,sans-serif'; g.lineWidth = 6; g.strokeStyle = 'rgba(16,10,4,.85)'; g.strokeText(m.n, x, y + dy); g.fillStyle = m.tipo === 'mazmorra' ? '#ffd2c8' : '#fff6de'; g.fillText(m.n, x, y + dy);
+      const sub = m.tipo === 'ciudad' ? 'Ciudad' : 'Nivel ' + m.lv; g.font = '700 15px Zen Kaku Gothic New,sans-serif'; g.lineWidth = 4; g.strokeText(sub, x, y + dy + 19); g.fillStyle = '#ffd77a'; g.fillText(sub, x, y + dy + 19); g.globalAlpha = 1 }
     // rosa de los vientos y marco
     { const x = 860, y = 120; g.save(); g.translate(x, y); g.fillStyle = 'rgba(250,236,200,.9)'; for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -42); g.lineTo(7, 0); g.lineTo(-7, 0); g.closePath(); g.fill() }
       g.rotate(Math.PI / 4); g.fillStyle = 'rgba(250,236,200,.55)'; for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -26); g.lineTo(5, 0); g.lineTo(-5, 0); g.closePath(); g.fill() } g.restore();
-      g.font = '800 18px Grenze,serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(16,10,4,.8)'; g.strokeText('N', x, y - 50); g.fillStyle = '#fff6de'; g.fillText('N', x, y - 50) }
+      g.font = '800 18px Zen Kaku Gothic New,sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(16,10,4,.8)'; g.strokeText('N', x, y - 50); g.fillStyle = '#fff6de'; g.fillText('N', x, y - 50) }
     const vg = g.createRadialGradient(MW / 2, MH2 / 2, MW * .45, MW / 2, MH2 / 2, MW * .85); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(20,10,0,.45)'); g.fillStyle = vg; g.fillRect(0, 0, MW, MH2);
     g.strokeStyle = 'rgba(230,194,122,.85)'; g.lineWidth = 3; g.strokeRect(8, 8, MW - 16, MH2 - 16); g.strokeStyle = 'rgba(230,194,122,.35)'; g.lineWidth = 1; g.strokeRect(16, 16, MW - 32, MH2 - 32);
     cv._k = llave; mundoCv = cv; return cv;

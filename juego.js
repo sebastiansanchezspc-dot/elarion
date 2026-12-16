@@ -753,11 +753,11 @@ const _v = new T.Vector3();
 // Nombres bajo los pies (como en los MMORPG de Ragnarok): nivel + nombre; barra de vida si es tu objetivo o lo golpeaste.
 // Arriba de la cabeza solo van los avisos: misión (! ?), globos de chat y carteles de venta.
 function updTags() {
-  const w = innerWidth, h = innerHeight, q = QUESTS[S.q], vis = [];
+  const w = innerWidth, h = innerHeight, q = QUESTS[S.q], vis = [], mn = $i('menu').getBoundingClientRect(), bajoMenu = (x, y) => mn.width && x > mn.left - 40 && x < mn.right + 40 && y < mn.bottom + 4;   // los nombres no se montan sobre el menú
   for (const e of G.ents) {
     const tg = e.tag; if (!e.o.visible || !e.o.parent || dist(e, G.me) > 48 || e.dead) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue }
     const gy = e.o.position.y; _v.set(e.x, gy - .05, e.z).project(cam); if (_v.z > 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue }
-    tg.style.display = ''; tg.style.left = ((_v.x + 1) / 2 * w) + 'px'; tg.style.top = ((1 - _v.y) / 2 * h) + 'px';
+    if (bajoMenu((_v.x + 1) / 2 * w, (1 - _v.y) / 2 * h)) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue } tg.style.display = ''; tg.style.left = ((_v.x + 1) / 2 * w) + 'px'; tg.style.top = ((1 - _v.y) / 2 * h) + 'px';
     let html, head = '', cls;
     if (e.kind === 'mob') { const sel = G.tgt === e, show = sel || e.hitT && G.t - e.hitT < 6 || e.d.boss, dl = e.d.lv - S.L;
       cls = 'tag ' + (e.d.boss ? 'boss' : 'mob' + (dl >= 8 ? ' vh' : dl >= 4 ? ' hi' : dl <= -10 ? ' gr' : '')) + (sel ? ' sel' : '');
@@ -774,7 +774,7 @@ function updTags() {
     if (pri >= 5 && e.kind === 'mob' && dE > 30) { tg.style.visibility = 'hidden'; continue }
     vis.push({ tg, x: (_v.x + 1) / 2 * w, y: (1 - _v.y) / 2 * h, pri });
     if (head) { if (!e.hd) { e.hd = document.createElement('div'); e.hd.className = 'hd'; OV.appendChild(e.hd) }
-      _v.set(e.x, gy + e.h + .1, e.z).project(cam); e.hd.style.display = ''; e.hd.style.left = ((_v.x + 1) / 2 * w) + 'px'; e.hd.style.top = ((1 - _v.y) / 2 * h) + 'px';
+      _v.set(e.x, gy + e.h + .1, e.z).project(cam); e.hd.style.display = bajoMenu((_v.x + 1) / 2 * w, (1 - _v.y) / 2 * h - 26) ? 'none' : ''; e.hd.style.left = ((_v.x + 1) / 2 * w) + 'px'; e.hd.style.top = ((1 - _v.y) / 2 * h) + 'px';
       if (e.hd._h !== head) { e.hd.innerHTML = head; e.hd._h = head } }
     else if (e.hd) e.hd.style.display = 'none';
   }
