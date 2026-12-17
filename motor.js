@@ -1628,7 +1628,7 @@ let HEROE_OUT=null;
 function heroeContorno(b){if(!HEROE_OUT){HEROE_OUT=new T.MeshBasicMaterial({color:0x1d1418,side:T.BackSide,skinning:true});HEROE_OUT.userData.done=1;HEROE_OUT.onBeforeCompile=s=>{s.uniforms.uHL=heroeHL;
     s.vertexShader='uniform float uHL;\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normalize(normal)*uHL;')}}
   const m=new T.SkinnedMesh(b.geometry,HEROE_OUT);m.name='Contorno_heroe';m.frustumCulled=false;m.castShadow=false;m.userData.contorno=1;m.bind(b.skeleton,b.bindMatrix);m.position.copy(b.position);m.quaternion.copy(b.quaternion);m.scale.copy(b.scale);b.parent.add(m);return m}
-function loadGLB(url){return EFILE[url]||(EFILE[url]=new Promise((res,rej)=>new T.GLTFLoader().load(/^modelos\/heroes\//.test(url)?url+'?v='+HEROE_VER:/^modelos\/(cuerpo|sets\/)/.test(url)?url+'?v='+HERO_VER:url,res,undefined,rej)).catch(e=>{delete EFILE[url];throw e}))}
+function loadGLB(url){return EFILE[url]||(EFILE[url]=new Promise((res,rej)=>new T.GLTFLoader().load(/^modelos\/heroes\//.test(url)?url+'?v='+HEROE_VER:/^modelos\/(cuerpo|sets\/)/.test(url)?url+'?v='+HERO_VER:url,res,undefined,rej)).then(g=>typeof achicaGLB==='function'?achicaGLB(g):g).catch(e=>{delete EFILE[url];throw e}))}
 let ENV=null;
 function envMap(){if(ENV)return ENV;const es=new T.Scene();
   // cielo degradado y tres paneles de luz: dan el brillo y los reflejos al acero y al oro

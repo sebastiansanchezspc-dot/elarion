@@ -26,7 +26,7 @@ const FONDOS = (() => {
 
   // ---------- el ocaso, pintado en lienzo ----------
   function ocaso() {
-    const t = tex(2048, 1152, (g, w, h) => {
+    const t = tex(...(GFX.movil ? [1024, 576] : [2048, 1152]), (g, w, h) => {
       let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
       const fx = w * .4, fy = h * .66;   // el foco de luz queda detrás del personaje
       const gr = g.createLinearGradient(0, 0, 0, h);

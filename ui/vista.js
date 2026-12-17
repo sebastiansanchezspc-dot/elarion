@@ -23,7 +23,7 @@
   window.ajustes = function () {
     const cal = GFX.cal, pr = R.getPixelRatio();
     win('Ajustes', `<div class="vj">
-      ${fila('Calidad gráfica', `Ultra dibuja con más detalle que tu pantalla (bordes limpios). Ahora: ${Math.round(innerWidth * pr)}×${Math.round(innerHeight * pr)}`, 'cal', [['media', 'Media'], ['alta', 'Alta'], ['ultra', 'Ultra']], cal)}
+      ${fila('Calidad gráfica', `${GFX.movil ? 'Ultra suma brillo y bordes más finos, pero gasta más memoria.' : 'Ultra dibuja con más detalle que tu pantalla (bordes limpios).'} Ahora: ${Math.round(innerWidth * pr)}×${Math.round(innerHeight * pr)}`, 'cal', [['media', 'Media'], ['alta', 'Alta'], ['ultra', 'Ultra']], cal)}
       <p class="vj-n" id="vjCal" hidden>Se aplica al volver a entrar. <button data-k="recargar">Aplicar ahora</button></p>
       ${fila('Habilidades', 'Barra abajo al centro con teclas 1–6, o rueda junto al botón de ataque', 'hab', [['barra', 'Barra abajo'], ['rueda', 'Rueda']], V.hab)}
       ${fila('Interfaz', 'Discreta: paneles más pequeños y transparentes para ver el mundo', 'ui', [['discreta', 'Discreta'], ['completa', 'Completa']], V.ui)}

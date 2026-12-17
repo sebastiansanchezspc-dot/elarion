@@ -9,7 +9,7 @@ const SPEED = 6;                                 // metros por segundo corriendo
 const TAU = Math.PI * 2;
 
 // ---------------- render ----------------
-R = new T.WebGLRenderer({ canvas: $i('cv'), antialias: true, powerPreference: 'high-performance' });
+R = new T.WebGLRenderer({ canvas: $i('cv'), antialias: GFX.lujo, powerPreference: 'high-performance' });
 R.setPixelRatio(GFX.pr);
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
 scene = new T.Scene(); root = new T.Group(); scene.add(root);
@@ -536,7 +536,7 @@ function ambiente(mp, id) {
 }
 // Cielo moderno: domo con degradado y nubes pintadas suaves (se ve porque la cámara ahora mira al horizonte).
 function cieloDomo(mp, abierto) {
-  const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const W = 2048, H = 1024, qt = GFX.movil ? .5 : 1, c = document.createElement('canvas'); c.width = W * qt; c.height = H * qt; const g = c.getContext('2d'); g.scale(qt, qt);
   const r = g.createLinearGradient(0, 0, 0, H * .5); r.addColorStop(0, mp.cielo[0]); r.addColorStop(.62, mp.cielo[0]); r.addColorStop(.94, mp.cielo[1]); r.addColorStop(1, mp.niebla[0]);
   g.fillStyle = r; g.fillRect(0, 0, W, H * .5); g.fillStyle = mp.niebla[0]; g.fillRect(0, H * .5, W, H * .5);
   if (abierto) { let sd = (mp.seed || 1) * 9301; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
