@@ -172,7 +172,7 @@ const PROG = (() => {
     let m2 = m; if (sel && val(sel.k) < MAXS) { S.st[sel.k]++; m2 = stats(); S.st[sel.k]-- }
     const pw = typeof FORJA !== 'undefined' && FORJA.poderHeroe ? nf(FORJA.poderHeroe()) : '', ini0 = st.at0 || S.st;
     const fila = a => { const x = val(a.k), c = costo(x), tope = x >= MAXS, ok = !tope && c <= L, men = (S.st[a.k] || 0) > (ini0[a.k] || 0), pc = Math.min(100, x / MAXS * 100);
-      return `<div class="av-f${st.at === a.k ? ' on' : ''}" data-at="${a.k}" style="--c:${a.c}"><i class="av-i"><img src="ui/ico/${EMB[a.k]}.png" alt=""></i>
+      return `<div class="av-f${st.at === a.k ? ' on' : ''}" data-at="${a.k}" style="--c:${a.c}"><i class="av-i"><img src="ui/ico/${EMB[a.k]}.png?v=${window.ICV}" alt=""></i>
         <div class="av-n"><b>${a.l}${mn.includes(a.n) ? ' <em>tu fuerte</em>' : ''}</b><small>${a.d}</small><u><s style="width:${pc}%"></s></u></div><strong>${x}</strong>
         <button class="av-b${men ? '' : ' dis'}" data-m="${a.k}" aria-label="Quitar ${a.l}">−</button><button class="av-b mas${ok ? '' : ' dis'}" data-k="${a.k}" aria-label="Subir ${a.l}: cuesta ${c}">+<small>${tope ? 'máx' : c}</small></button></div>` };
     body().innerHTML = `<div class="av"><div class="av-h"><div class="av-t"><small>Nv</small> ${S.L} <b>${esc(S.name || '')}</b></div><div class="av-p">${pw}<small>Poder de combate</small></div>
@@ -262,7 +262,7 @@ const PROG = (() => {
     return W.foto = b;
   }
   const FN = { Misiones: ['pergamino', 1], Refinado: ['martillo', 1], Boticario: ['pocion', 1], 'Servicio de Viajes': ['mapa', 1], 'Cambio de clase': ['medalla', 1], Apariencia: ['tunica', 1], 'Tienda de equipo': ['moneda', 1], 'Forja de equipo': ['yunque', 1], Encantamientos: ['libro', 1] };
-  const icoDe = s => 'ui/ico/' + ((FN[s] || ['estrella'])[0]) + '.png';
+  const icoDe = s => 'ui/ico/' + ((FN[s] || ['estrella'])[0]) + '.png?v=' + window.ICV;
   function vZona() {
     const W = G.W, mp = W.mp, np = G.ents.filter(e => e.kind === 'npc'), serv = np.filter(e => e.npc.sub), mb = {}; for (const e of G.mobs) mb[e.k] = (mb[e.k] || 0) + 1;
     body().innerHTML = `<div class="mz"><div class="mz-v"><div class="mz-w"><canvas class="mz-m"></canvas>${mp.portales.map((p, i) => `<button class="mz-p por" data-x="${p.x}" data-z="${p.z}"><i></i><span>${esc(p.n)}</span></button>`).join('')}${serv.map(e => `<button class="mz-p npc" data-x="${e.x}" data-z="${e.z}"><i><img src="${icoDe(e.npc.sub)}" alt=""></i><span>${esc(e.npc.sub)}</span></button>`).join('')}<canvas class="mz-d"></canvas><div class="mz-yo"></div></div></div>

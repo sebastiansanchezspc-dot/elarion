@@ -108,7 +108,7 @@ const CAMINO = (() => {
     if (H) return; H = document.createElement('div'); H.id = 'camino'; H.hidden = true; document.body.appendChild(H); H.addEventListener('click', clic);
     addEventListener('keydown', e => { if (!on) return; e.stopImmediatePropagation(); if (e.key === 'Escape') cerrar() }, true);
   }
-  const medalla = (ok, ic, t, d, p, n) => `<div class="cm-me${ok ? ' ok' : ''}"><span class="cm-mi">${ic.includes(':') ? `<img src="ui/ico/ap/${ic.replace(':', '_')}.webp?v=1" alt="">` : F.ico(ic, '#fff')}</span><span><b>${t}</b><small>${d}</small>${ok ? '' : `<i style="--p:${p / n * 100}%"></i>`}</span><em>${ok ? '✔' : p + '/' + n}</em></div>`;
+  const medalla = (ok, ic, t, d, p, n) => `<div class="cm-me${ok ? ' ok' : ''}"><span class="cm-mi">${ic.includes(':') ? `<img src="ui/ico/ap/${ic.replace(':', '_')}.webp?v=${window.ICV}" alt="">` : F.ico(ic, '#fff')}</span><span><b>${t}</b><small>${d}</small>${ok ? '' : `<i style="--p:${p / n * 100}%"></i>`}</span><em>${ok ? '✔' : p + '/' + n}</em></div>`;
   const req = (ic, nm, d, h, q, bt) => `<div class="cm-rq${h >= q ? ' ok' : ''}"><span class="cm-ri">${ic}</span><span class="cm-rn"><b>${nm}</b>${d ? `<small>${d}</small>` : ''}</span><em>${nf(h)}/${nf(q)}</em>${bt && h < q ? bt : '<i></i>'}</div>`;
   function pintar(entra) {
     const C = CAP[cap], E = F.ETAPAS[cap], n = juntas(cap), [a, b] = pasoJefe(cap), T7 = altas(cap), R = F.receta(sel, cap), it = F.nuevo(sel, cap, 0), pv = R.prev != null ? F.previo(sel, R.prev) : null, lk = S.L < E.lv, ya = tuve(cap, sel), pn = R.prev != null && (pv ? pv.it : F.nuevo(sel, R.prev, 0)), ok = F.puede(R);

@@ -48,9 +48,9 @@ const FORJA = (() => {
 
   // ---------------- utilidades ----------------
   // los íconos de equipo se rehacen a veces: la versión obliga al navegador a bajar los nuevos
-  const EQV = '20261225e';
+  const EQV = window.ICV || '1';
   const U = f => new URL('ui/ico/' + f, document.baseURI).href;
-  const V = f => /^(eq|oc|ep)\//.test(f) ? '?v=' + EQV : '';
+  const V = () => '?v=' + EQV;
   function ico(f, c, glow) { const L = window.ICO3 || {}; return `<span class="i3" style="--c:${c}"><i class="i3e"></i><img class="i3b" src="${U(f)}.png${V(f)}" alt="" draggable="false">${glow && L[f] ? `<i class="i3f" style="--m:url(${U(f)}_fx.png${V(f)})"></i>` : ''}</span>` }
   function baseCls() { return CL[S.cls] ? S.cls : (ADV[S.cls] && ADV[S.cls].base) || 'guardian' }
   function tipoArm() { const c = CL[baseCls()] || {}; return c.robe ? 'tela' : c.wpn === 'nudillos' ? 'gi' : c.dexMain ? 'cuero' : 'placas' }

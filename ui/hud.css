@@ -15,9 +15,10 @@
 .i3e::after{inset:-2%;animation-duration:8s;animation-direction:reverse;opacity:.6}
 @keyframes i3e{50%{opacity:1;transform:scale(1.06)}}
 .i3b{position:absolute;inset:-5%;width:110%;height:110%;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(0,0,0,.9)) drop-shadow(0 0 1px rgba(0,0,0,.9));user-select:none}
-.i3f{position:absolute;inset:-5%;background:radial-gradient(circle,#fff 0,color-mix(in srgb,var(--c) 35%,#fff) 22%,var(--c) 58%,color-mix(in srgb,var(--c) 80%,#000) 100%);
-  -webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;filter:drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 6px var(--c));animation:i3f 2.4s ease-in-out infinite}
-@keyframes i3f{50%{filter:brightness(1.45) drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 11px var(--c))}}
+/* chispas del ícono: titilan con opacidad y escala (sin filtros animados: no cuestan FPS) */
+.i3f{position:absolute;inset:-4%;background:radial-gradient(circle,#fff 0,color-mix(in srgb,var(--c) 25%,#fff) 60%,color-mix(in srgb,var(--c) 60%,#fff) 100%);
+  -webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;animation:i3f 2.8s ease-in-out infinite;pointer-events:none}
+@keyframes i3f{0%,100%{opacity:.25;transform:scale(.94)}50%{opacity:1;transform:scale(1.05)}}
 
 /* ---------- aros 3D sobre botones redondos ---------- */
 .sk,#auto,#potB{background:none!important;box-shadow:none!important;padding:0!important;overflow:visible}

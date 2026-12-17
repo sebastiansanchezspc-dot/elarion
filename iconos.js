@@ -171,7 +171,7 @@ const ICON = (() => {
     if (f === 'flecha' && (k === 'area' || k === 'zona')) f = 'flechas';
     if (!(f in L)) return null;
     const u = new URL('ui/ico/' + f, document.baseURI).href;
-    return `<span class="i3" style="--c:${c}"><i class="i3e"></i><img class="i3b" src="${u}.png" alt="" draggable="false">${L[f] ? `<i class="i3f" style="--m:url(${u}_fx.png)"></i>` : ''}</span>`;
+    return `<span class="i3" style="--c:${c}"><i class="i3e"></i><img class="i3b" src="${u}.png?v=${window.ICV}" alt="" draggable="false">${L[f] ? `<i class="i3f" style="--m:url(${u}_fx.png?v=${window.ICV})"></i>` : ''}</span>`;
   }
 
   return function ICON(k, c, n) {
