@@ -66,6 +66,19 @@ function emblemaEt(w, t, p, s) { const m = m1E(t), D = dEt(t), q = (x, y, z) => 
 
 // ---------- las ocho formas. y=0 es el centro del puño ----------
 const ALIAS_L = ['', '', 'nihil', 'aurora', 'eclipse', 'voragine', 'carmesi', 'aurora'];
+// guantelete de verdad: palma, placas que se montan en el dorso, dedos cerrados con dos falanges, pulgar y puño acampanado.
+// +y es hacia los nudillos y -z el dorso de la mano
+function guantelete(w, { m, ac, cu, puas = 0, alas = false, capas = 3 }) {
+  const P = FIG.petalo, R_ = FIG.REDON; w.p(FIG.esf(.058, 1), cu, [0, -.012, .004], undefined, [1.16, 1.02, .82]); w.p(FIG.tubo([[0, -.05, 0], [0, -.1, 0], [0, -.165, 0]], u => .052 + .02 * u * u, { n: 8, s: 16 }), cu);
+  for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .035, k = 1 - Math.abs(i - 1.4) * .06; w.p(FIG.tubo([[x, .03, -.028], [x * 1.02, .066 * k, -.006], [x * 1.02, .058 * k, .04], [x, .016, .054], [x * .96, -.008, .036]], u => .0185 * (1 - u * .22), { n: 12, s: 8 }), cu);
+    w.p(P(.052, .0195, { per: R_, copa: .6, curva: .5, th: .006 }), m, [x, .06 * k, -.02], [1.25, 0, 0]); w.p(P(.044, .018, { per: R_, copa: .6, curva: .4, th: .006 }), m, [x * 1.01, .062 * k, .03], [2.35, 0, 0]); w.p(FIG.esf(.0175, 1), ac, [x, .052 * k, -.03], undefined, [1, .9, .8]) }
+  w.p(FIG.tubo([[.05, -.04, .01], [.072, -.012, .03], [.05, .012, .06], [.018, .012, .07]], u => .019 * (1 - u * .2), { n: 10, s: 8 }), cu); w.p(P(.05, .02, { per: R_, copa: .6, curva: .4, th: .006 }), m, [.068, -.03, .02], [.35, .9, -.2]);
+  for (let i = 0; i < capas; i++) w.p(P(.07, .066 - i * .004, { per: R_, copa: .42, curva: -.25, th: .007, n: 8 }), i % 2 ? ac : m, [0, -.07 + i * .034, -.04 - i * .006], [-.12, 0, 0]);
+  for (let k = 0; k < 2; k++) for (let i = 0; i < 8; i++) { const a = (i + k * .5) / 8 * TAUC; w.p(P(.082 - k * .018, .034, { copa: .5, curva: -.55, th: .006 }), k ? ac : m, [Math.sin(a) * .056, -.088 - k * .004, Math.cos(a) * .056], [Math.PI - .28 - k * .1, a, 0, 'YXZ']) }
+  w.p(toro(.061, .011, 26), ac, [0, -.084, 0], [Math.PI / 2, 0, 0]); w.p(toro(.056, .006, 24), m, [0, -.066, 0], [Math.PI / 2, 0, 0]);
+  if (puas) for (const x of [-1, 1]) w.p(cuerno([[x * .062, -.1, -.01], [x * (.085 + puas), -.1, -.02], [x * (.095 + puas), -.04, -.03]], .015, { aros: 2 }), m);
+  if (alas) for (const x of [-1, 1]) for (let i = 0; i < 3; i++) w.p(P(.13 - i * .025, .022, { copa: .3, curva: .5, th: .005 }), i % 2 ? ac : m, [x * .062, -.09 - i * .016, -.015], [-.25, 0, -x * (1.9 + i * .28)])
+}
 const FORMA_ET = {
   espada(t) { const G = new T.Group(), w = taller(); mangoEt(w, t, -.115, .1, .0205); guardaEt(w, t, .118, 1); hojaEt(w, t, .132, [.64, .76, .78, .8, .82, .86, .9, .95][t], [.05, .05, .054, .05, .056, .06, .062, .062][t]); w.a(G); return G },
   daga(t) { const G = new T.Group(), w = taller(); mangoEt(w, t, -.075, .06, .0165); guardaEt(w, t, .072, .6); hojaEt(w, t, .08, .28 + t * .022, .032 + t * .0012); w.a(G); return G },
@@ -102,8 +115,10 @@ const FORMA_ET = {
     if (t === 3) for (let i = 0; i < 12; i++) { const a = i / 12 * TAUC; w.p(espina(.024, .08), m, [Math.cos(a) * .36, -.04 + Math.sin(a) * .36, 0], [0, 0, a - Math.PI / 2], [1, 1, .5]) }
     if (t === 2) for (const x of [-1, 1]) w.p(cuerno([[x * .22, .28, 0], [x * .32, .34, 0], [x * .33, .46, 0]], .026, { aros: 3 }), m); if (t === 6) for (const x of [-1, 1]) w.p(cuerno([[x * .2, .3, 0], [x * .36, .36, 0], [x * .38, .56, 0]], .034, { aros: 4 }), m); if (t === 7) for (const x of [-1, 1]) for (let i = 0; i < 4; i++) w.p(pluma(.3 - i * .04, .05, .012), i % 2 ? pintado('#efe6cf', 'acero') : m, [x * .2, .12 - i * .07, 0], [0, 0, -x * (.35 + i * .2)]);
     w.a(G); return G },
-  garra(t) { const G = new T.Group(), w = taller(), m = m1E(t), n = t < 3 ? 0 : 3; w.p(bola(.06), acE(t), [0, -.005, 0], undefined, [1.1, 1.05, 1]); w.p(cil(.068, .06, .1), cuE(t), [0, -.1, 0]); for (const y of [-.06, -.14]) w.p(toro(.064, .01, 18), m, [0, y, 0], [Math.PI / 2, 0, 0]);
-    if (!n) { for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .032; w.p(t === 2 ? espina(.018, .085) : new T.BoxGeometry(.026, .035, .05), m, [x, t === 2 ? .075 : .055, 0]) } } else for (const i of [-1, 0, 1]) hojaEt(w, t, .035, .17 + t * .02 - Math.abs(i) * .03, .02, { pos: [i * .04, 0, 0], rot: [0, 0, -i * .12] }); if (t > 2) emblemaEt(w, t, [0, -.01, -.055], .5); w.a(G); return G },
+  garra(t) { const G = new T.Group(), w = taller(), m = m1E(t); guantelete(w, { m, ac: acE(t), cu: cuE(t), puas: t === 2 ? .05 : t > 4 ? .035 : 0, alas: t > 3, capas: t < 1 ? 2 : 3 });
+    if (t < 3) for (let i = 0; i < 4; i++) w.p(t === 2 ? cuerno([[0, 0, 0], [0, .05, -.006], [0, .1, .012]], .017, { aros: 2 }) : FIG.faceta(.02, 1.25), t === 2 ? pintado('#efe2c4', 'acero') : m, [(i - 1.5) * .036, .066, -.012]);
+    else for (const i of [-1, 0, 1]) { hojaEt(w, t, .04, .2 + t * .024 - Math.abs(i) * .035, .022, { pos: [i * .045, .055, -.03], rot: [-.1, 0, -i * .14] }); w.p(toro(.026, .008, 12), acE(t), [i * .045, .062, -.03], [Math.PI / 2, 0, 0], [1, .7, 1]) }
+    if (t > 2) emblemaEt(w, t, [0, -.005, -.072], .5); else w.p(FIG.faceta(.02, 1.2), acE(t), [0, -.005, -.066]); w.a(G); return G },
 };
 // lo que cuelga de las manos según la etapa del arma equipada
 function armasEtapa(id, o) { const t = o && o.eq && o.eq.arma; if (t == null || !ARTE_E[t]) return null; return OC_PARTES[styleOf(id)].map(([f, mano]) => { const G = FORMA_ET[f](t); G.clone = () => G; G.userData.et = t; return [{ scene: G }, mano] }) }
