@@ -2,6 +2,49 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<script>
+/* Si un archivo no baja (mala señal, servidor ocupado) se pide de nuevo ahí mismo,
+   antes de que corra el siguiente. Si no hay caso, se recarga; a la tercera, se avisa. */
+(() => {
+  const CLAVE = 'elarion_recargas', lee = () => { try { return +sessionStorage.getItem(CLAVE) || 0 } catch (e) { return 9 } },
+    pon = n => { try { sessionStorage.setItem(CLAVE, n) } catch (e) {} };
+  let perdido = false;
+  const rinde = () => {
+    if (perdido) return; perdido = true;
+    const n = lee();
+    if (n < 2) { pon(n + 1); setTimeout(() => location.reload(), 1200); return }
+    const avisa = () => {
+      const d = document.createElement('div'); d.id = 'sinred';
+      d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;background:#141a38;color:#fff;font:600 17px/1.4 Asap,system-ui,sans-serif';
+      d.innerHTML = '<div>No se pudo descargar el juego completo.<br>Revisa tu conexión.</div><button style="min-height:48px;padding:0 24px;border:0;border-radius:12px;background:#5b6fe0;color:#fff;font:inherit">Reintentar</button>';
+      d.querySelector('button').onclick = () => { pon(0); location.reload() };
+      document.body.appendChild(d);
+    };
+    document.body ? avisa() : addEventListener('DOMContentLoaded', avisa);
+  };
+  addEventListener('error', e => {
+    const t = e.target;
+    if (!t || !t.tagName) return;
+    if (t.tagName === 'SCRIPT' && t.src && document.readyState === 'loading') {
+      for (let i = 0; i < 4; i++) {
+        if (i) for (const f = performance.now() + 250 * i; performance.now() < f;);
+        try {
+          const x = new XMLHttpRequest(); x.open('GET', t.src, false); x.send();
+          if (x.status === 200) {
+            const s = document.createElement('script'); s.textContent = x.responseText + '\n//# sourceURL=' + t.src;
+            document.head.appendChild(s); return;
+          }
+        } catch (_) {}
+      }
+      rinde();
+    } else if (t.tagName === 'LINK' && t.rel === 'stylesheet') {
+      const n = +(t.dataset.n || 0); if (n > 3) return;
+      setTimeout(() => { const l = t.cloneNode(); l.dataset.n = n + 1; t.replaceWith(l) }, 400 * (n + 1));
+    }
+  }, true);
+  addEventListener('load', () => { if (!perdido) pon(0) });
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crónicas de Elarion</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
