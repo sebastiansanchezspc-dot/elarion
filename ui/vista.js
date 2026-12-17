@@ -28,7 +28,7 @@
       ${fila('Habilidades', 'Barra abajo al centro con teclas 1–6, o rueda junto al botón de ataque', 'hab', [['barra', 'Barra abajo'], ['rueda', 'Rueda']], V.hab)}
       ${fila('Interfaz', 'Discreta: paneles más pequeños y transparentes para ver el mundo', 'ui', [['discreta', 'Discreta'], ['completa', 'Completa']], V.ui)}
       ${fila('Ocultar interfaz', 'Esconde todo para mirar el paisaje o sacar fotos. Tecla Z', 'z', [['si', 'Ocultar']], '')}
-      <button class="vj-ay" data-k="ayuda">Controles del juego</button></div>`, e => {
+      <button class="vj-ay" data-k="ayuda">Controles del juego</button>${REGISTRO.etiqueta()}</div>`, e => {
       const b = e.target.closest('button[data-k]'); if (!b || e.type !== 'click') return; const k = b.dataset.k, v = b.dataset.v;
       if (k === 'ayuda') return ayuda();
       if (k === 'recargar') { try { save() } catch (_) {} return location.reload() }
