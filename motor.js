@@ -1705,7 +1705,7 @@ function buildEpic(id,o,gl,setGl,wgl,helmGl){const E=epicBody(gl),g=new T.Group(
   if(d.pet){const w=buildWolf({c:d.pet,eye:'#ffffff',ghost:true,s:.5});w.position.set(.9,0,.35);w.rotation.y=-.5;fx.add(w);glow(w,d.pet,1.5,[0,.5,0],.35)}
   if(typeof vistArma==='function')vistArma(E,P,g,o,id);
   if(o.aura!=='none'&&!/^c_/.test(o.aura)&&!(typeof AURA_HAZ!=='undefined'&&AURA_HAZ[o.aura])){const a=grp(g);a.scale.setScalar(1/1.15*.85*SD_H);buildAura(a,o.aura)}
-  if(typeof vistePiezas==='function')vistePiezas(g,P,id,o);if(E.heroe&&typeof visteDisfraz==='function')visteDisfraz(P,g,id,o);if(typeof visteEquipo==='function'){try{visteEquipo(g,P,id,o)}catch(e){console.error('equipo',e)}}buildTrajes(g,o);linearize(g);window.EDBG={E,VB,VHK,g};
+  if(typeof vistePiezas==='function')vistePiezas(g,P,id,o);if(E.heroe&&typeof visteDisfraz==='function')visteDisfraz(P,g,id,o);if(typeof visteEquipo==='function'){try{visteEquipo(g,P,id,o)}catch(e){console.error('equipo',e)}}if(E.heroe&&typeof ADORNOS==='object')o=ADORNOS.viste(g,P,o);buildTrajes(g,o);linearize(g);window.EDBG={E,VB,VHK,g};
   return{g,P}}
 // Reposo vivo: respiración, peso de un pie al otro, cabeza que mira; el ataque usa el brazo del arma.
 // ================= Animación épica: poses en el marco del personaje (+x izquierda, +y arriba, +z frente) =================
