@@ -98,8 +98,9 @@ function mobPortrait(m) {
   const big = m.d.boss, quad = /lobo|alfa|lanudo|escorpion|cangrejo|aranya|tejedora|escaram|serpiente|grillon/.test(m.k);
   try { return snapPortrait(m, m.k, { H: m.H, ty: quad ? .55 : .6, fr: big ? .95 : 1.15, ang: .6, fwd: quad ? .15 : 0 }) } catch (err) { return null }
 }
-function savedPortraits() { try { Object.assign(PORT, JSON.parse(localStorage.getItem('elarion_ports') || '{}')) } catch (e) {} }
-function keepPortraits() { try { const o = {}; for (const k in PORT) if (k !== 'me' && MOBS[k]) o[k] = PORT[k]; const j = JSON.stringify(o); if (j.length < 15e5) localStorage.setItem('elarion_ports', j) /* tope: que nunca le quiten el espacio a la partida */ } catch (e) {} }
+const PORT_VER = 2; // súbelo si cambia el cuerpo de las criaturas: las miniaturas guardadas se vuelven a sacar
+function savedPortraits() { try { const o = JSON.parse(localStorage.getItem('elarion_ports') || '{}'); if (o._v !== PORT_VER) return; delete o._v; Object.assign(PORT, o) } catch (e) {} }
+function keepPortraits() { try { const o = { _v: PORT_VER }; for (const k in PORT) if (k !== 'me' && MOBS[k]) o[k] = PORT[k]; const j = JSON.stringify(o); if (j.length < 15e5) localStorage.setItem('elarion_ports', j) /* tope: que nunca le quiten el espacio a la partida */ } catch (e) {} }
 savedPortraits();
 
 // ---------------- marco del objetivo y ficha ----------------

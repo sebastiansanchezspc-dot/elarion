@@ -1,6 +1,6 @@
 // monstruos.js — carga los monstruos hechos en Blender (modelos/monstruos/<id>.glb, blender/build_monstruos.py)
 // y les da animación fluida: cada uno trae idle, walk, attack, skill, hit y die, y se mezclan con fundidos cortos.
-const MOB_VER = 24;  // súbelo al reconstruir monstruos en Blender para que el navegador no use la copia vieja
+const MOB_VER = 25;  // súbelo al reconstruir monstruos en Blender para que el navegador no use la copia vieja
 const MOBGLB = (() => {
   const T = THREE;
   const ids = ['brotin', 'dorado', 'grillon', 'lanudo', 'abejon', 'lunar',
@@ -93,7 +93,8 @@ const MOBGLB = (() => {
       const base = v ? v.b : k, bb = new T.Box3().setFromObject(g.scene), hL = .0085 * Math.max(.1, bb.max.y - bb.min.y) / ((typeof MH !== 'undefined' && MH[k]) || 1.2), sale = [];
       g.scene.traverse(n => { if (!n.isMesh) return; const dib = m => { if (!m || m.transparent || m.metalness > .6 || (m.emissive && m.emissive.getHex() && m.emissiveIntensity > 1.2)) return m; return m.userData.dib || (m.userData.dib = dibujado(m)) };
         n.material = Array.isArray(n.material) ? n.material.map(dib) : dib(n.material); const m0 = Array.isArray(n.material) ? n.material[0] : n.material; if (!PELO.includes(base) && !m0.transparent) sale.push(n) });
-      for (const n of sale) { const e = n.matrixWorld.getMaxScaleOnAxis() || 1; n.parent.add(contorno(n, hL / e)) }
+      if (typeof BESTIAS === 'undefined' || !BESTIAS.D[k]) for (const n of sale) { const e = n.matrixWorld.getMaxScaleOnAxis() || 1; n.parent.add(contorno(n, hL / e)) }
+      if (typeof BESTIAS !== 'undefined') BESTIAS.viste(g.scene, k);
       g.tris = Math.round(tris); res(g);
     }, null, rej));
     return cache[k];
@@ -112,7 +113,7 @@ const MOBGLB = (() => {
       if (cur && cur !== a) a.crossFadeFrom(cur, fade, false);
       a.play(); cur = a; curName = name; return a.getClip().duration / ts;
     }
-    return { g: s, mixer, play, update: dt => mixer.update(dt), clips: Object.keys(acts), tris: g.tris, has: n => !!acts[n], get cur() { return curName } };
+    return { g: s, mixer, play, update: dt => { mixer.update(dt); if (typeof BESTIAS !== 'undefined') BESTIAS.parpadea(performance.now() / 1000) }, clips: Object.keys(acts), tris: g.tris, has: n => !!acts[n], get cur() { return curName } };
   }
   const API = { ids, load, make, has: k => ids.includes(k), env: null, VAR };
   return API;

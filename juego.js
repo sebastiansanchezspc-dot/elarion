@@ -1012,7 +1012,7 @@ async function begin(data) {
   $i('pname').textContent = S.name; $i('pcls').textContent = (ADV[S.cls] || CL[S.cls]).n;
   ['me', 'mapbox', 'quest', 'act', 'menu', 'xpbar'].forEach(i => $i(i).hidden = false); buildMenu(); diaria();
   hotbar(); const mp = MAPAS[S.map] || MAPAS.lumen; const sx = S.map && S.x != null ? S.x : mp.spawn[0], sz = S.map && S.z2 != null ? S.z2 : mp.spawn[1];
-  changeMap(MAPAS[S.map] ? S.map : 'lumen', sx, sz); hideLoad(); G.started = true; G.portWait = 30; document.body.classList.add('enjuego'); if (!$i('gira')) { const gd = document.createElement('div'); gd.id = 'gira'; gd.innerHTML = '<div>↻<br>Gira el teléfono<br><small style="font-weight:500;opacity:.7">Elarion se juega en horizontal</small></div>'; document.body.appendChild(gd) }
+  changeMap(MAPAS[S.map] ? S.map : 'lumen', sx, sz); hideLoad(); G.started = true; G.portWait = 30; if (ADV[S.cls]) $i('pimg').src = 'ui/ico/ap/cabeza_c_' + S.cls + '.webp'; document.body.classList.add('enjuego'); if (!$i('gira')) { const gd = document.createElement('div'); gd.id = 'gira'; gd.innerHTML = '<div>↻<br>Gira el teléfono<br><small style="font-weight:500;opacity:.7">Elarion se juega en horizontal</small></div>'; document.body.appendChild(gd) }
   log('Bienvenido a Elarion, ' + S.name + '. Habla con la Capitana Ilsa (!) o toca la misión de la izquierda.', 'sys');
   regreso(vis0);
 }
