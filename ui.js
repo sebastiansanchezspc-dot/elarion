@@ -167,7 +167,7 @@ function eventTick(dt) {
   if ((evT -= dt) > 0) return; evT = 1;
   const f = EV.feliz(), g = EV.dorada();
   if (wasHappy !== null && f && !wasHappy) { log('[Evento] ¡Empieza la Hora Feliz! EXP ×1,5 durante 15 minutos.', 'ev'); toast('Hora feliz · EXP ×1,5') } wasHappy = f;
-  if (g && !wasGold) { log('[Evento] ¡Invasión dorada en las Praderas de Lumen!', 'ev'); toast('¡Invasión dorada en las Praderas!') }
+  if (g && !wasGold) { log('[Evento] ¡Invasión dorada en las Praderas de Lumen!', 'ev'); if (!document.body.classList.contains('heroe-on')) toast('¡Invasión dorada en las Praderas!') }
   if (g && G.map === 'pradera' && G.goldDone !== new Date().getHours()) { G.goldDone = new Date().getHours(); for (let i = 0; i < 3; i++) makeMob('dorado', freeSpot(20)) }
   wasGold = g;
   const dot = $i('evDot'); if (dot) dot.hidden = !eventosPend();
