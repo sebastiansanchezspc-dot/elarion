@@ -34,12 +34,28 @@ const SALON = (() => {
     if (!GFX.alta || GFX.movil || !T.EffectComposer || !T.UnrealBloomPass || E.comp === false) return simple();
     if (!E.comp) try {
       const w = innerWidth, h = innerHeight, rt = R.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget ? new T.WebGLMultisampleRenderTarget(w, h, { format: T.RGBAFormat, type: T.HalfFloatType }) : undefined; if (rt) rt.samples = 4;
-      const c = new T.EffectComposer(R, rt), aj = () => { c.setPixelRatio(R.getPixelRatio()); c.setSize(innerWidth, innerHeight) }; aj(); c.addPass(new T.RenderPass(E.sc, E.cam)); E.bloom = new T.UnrealBloomPass(new T.Vector2(w, h), .4, .5, .82); c.addPass(E.bloom); c.addPass(new T.ShaderPass(T.GammaCorrectionShader)); E.comp = c; addEventListener('resize', aj);
+      const c = new T.EffectComposer(R, rt), aj = () => { c.setPixelRatio(R.getPixelRatio()); c.setSize(innerWidth, innerHeight) }; aj(); c.addPass(new T.RenderPass(E.sc, E.cam)); E.bloom = new T.UnrealBloomPass(new T.Vector2(w, h), .4, .5, .82); c.addPass(E.bloom); c.addPass(new T.ShaderPass(T.GammaCorrectionShader)); E.comp = c; E.aj = aj; addEventListener('resize', aj);
     } catch (e) { console.warn('salón', e); E.comp = false; return simple() }
     E.bloom.strength = .3 + Math.min(1, E.flash) * .4; try { E.comp.render() } catch (e) { console.warn('salón', e); E.comp = false; simple() }
   }
+  // ---------- soltar memoria: al cerrar no queda nada del salón en la tarjeta gráfica ----------
+  function junta(o, s = new Set()) {
+    const t = v => { if (v && v.isTexture) s.add(v) };
+    if (o) o.traverse(n => { if (n.geometry) s.add(n.geometry); for (const m of [].concat(n.material || [])) if (m) { s.add(m); for (const k in m) t(m[k]); if (m.uniforms) for (const k in m.uniforms) t(m.uniforms[k].value) } });
+    return s;
+  }
+  // lo que también usa el mundo (o lo que sigue en pie del salón) no se toca
+  function suelta(o, sigue) {
+    const usa = junta(scene); if (sigue) junta(sigue, usa); for (const x of [GLOW, RUNE, envMap()]) usa.add(x);
+    o.traverse(n => { if (n.isInstancedMesh && n.dispose) n.dispose() }); for (const x of junta(o)) if (!usa.has(x)) x.dispose(); SALAS.olvida();
+  }
+  function desmonta() {
+    if (!E) return; const X = E; E = null; if (X.mod) sueltaChar(X.mod); suelta(X.sc); X.sc.clear(); for (const k in DIB) { DIB[k].dispose(); delete DIB[k] }
+    if (X.comp) { removeEventListener('resize', X.aj); X.comp.renderTarget1.dispose(); X.comp.renderTarget2.dispose(); X.bloom.dispose() }
+  }
   function entraA(k) {
-    escenario(); for (const q in E.S) E.S[q].g.visible = false;
+    escenario(); if (GFX.movil) for (const q in E.S) if (q !== k) { const g = E.S[q].g; E.sc.remove(g); suelta(g, E.sc); delete E.S[q] }   // en el celular, un salón a la vez
+    for (const q in E.S) E.S[q].g.visible = false;
     if (!E.S[k]) { const L = E.S[k] = { g: grp(E.sc), carga: 0 }, keep = ticks; ticks = []; try { SALAS[k](L.g, L) } catch (e) { console.error('salón', k, e) } L.tk = ticks; ticks = keep }
     const L = E.L = E.S[k]; L.g.visible = true; E.sc.background = lin(L.fondo); E.sc.fog = new T.Fog(L.fondo, 8.5, 21); E.sc.fog.color.copy(lin(L.fondo));
     E.hemi.color.copy(lin(L.hemi[0])); E.hemi.groundColor.copy(lin(L.hemi[1])); E.key.color.copy(lin(L.key[0])); E.rim.color.copy(lin(L.rim[0])); for (const p of ['p1', 'p2']) { E[p].color.copy(lin(L[p][0])); E[p].position.set(...L[p][2]); E[p].distance = L[p][3] } E.entra = 0;
@@ -75,7 +91,7 @@ const SALON = (() => {
     muestra(o.it); E.item.visible = true; if (E.mod) E.mod.userData.nace = 0; E.oscuro = 0; fogonazo([.35, .6, 1, 1.5][q], c); sacude([0, .04, .13, .24][q]); destello(q, c);
     onda(c, [2, 2.8, 4, 6][q], [.5, .6, .8, 1][q]); chispas(c, [10, 22, 34, 48][q], y, [3, 4, 5, 6.5][q]); E.spin = [2.5, 4, 6, 8][q];
     if (q) { pilar(c, -Math.PI / 2, .9, 7, 1.5); onda('#ffffff', 2.2, .5, y) }
-    if (q > 1) { E.rayM = q === 3 ? .95 : .62; E.rayC.copy(lin(c)); if (q === 2) erupcion('#8a3ff0', 11, 5.5); lluvia(c, GFX.movil ? 50 : 110, 6); E.lenta = quieto ? 1 : .35; setTimeout(() => E.lenta = 1, 650); E.zoomA = q === 3 ? 1.04 : .96 }
+    if (q > 1) { E.rayM = q === 3 ? .95 : .62; E.rayC.copy(lin(c)); if (q === 2) erupcion('#8a3ff0', 11, 5.5); lluvia(c, GFX.movil ? 50 : 110, 6); const X = E; X.lenta = quieto ? 1 : .35; setTimeout(() => X.lenta = 1, 650); E.zoomA = q === 3 ? 1.04 : .96 }
     letrero(q, c, o);
     if (q === 3) { E.alaV = 1; for (let i = 0; i < 10; i++) { pilar(i % 2 ? '#ffd970' : c, -Math.PI / 2 + (i % 2 ? 1 : -1) * (.28 + (i >> 1) * .33), 3.1, 9, 3.2); sacude(.07); onda('#ffe9a8', 3 + i * .3, .6); await espera(.11); if (!sigue()) return } chispas('#fff0b8', 40, y, 6); await espera(1.5) }
     else if (q === 2) { for (let i = 0; i < 6; i++) { pilar(c, -Math.PI / 2 + (i % 2 ? 1 : -1) * (.35 + (i >> 1) * .5), 2.9, 7, 2.2); await espera(.1); if (!sigue()) return } await espera(1.2) }
@@ -188,10 +204,11 @@ const SALON = (() => {
   function abrir(k, u) {
     if (!S || !G.started) return; if (!S.eq) F.init(); crear(); try { $i('win').hidden = true; closeDlg() } catch (e) { } if (!st.on) { st.vuelve = HEROE.abierto; HEROE.cerrar() }
     st.k = k; st.tok++; st.busy = F.ui.busy = false; st.res = st.enc = null; if (u && F.find(u)) st.u = u; if (!st.ab) { st.ab = 1; F.ETAPAS.forEach((e, i) => { if (S.L >= e.lv) st.t = i }) }
+    POST.suelta();   // la ciudad no se ve: sus lienzos de brillo se sueltan y se rehacen solos al volver
     st.on = true; H.hidden = false; document.body.classList.add('heroe-on'); esperas = []; pasos = []; V = 1; entraA(k); E.lenta = 1; H.classList.remove('oficio', 'cine', 'entra'); pintar(); void H.offsetWidth; H.classList.add('entra');
   }
   function cerrar() {
-    if (!st.on) return; const oc = st.oc; st.on = false; st.tok++; st.busy = F.ui.busy = false; st.enc = st.res = st.oc = null; esperas = []; pasos = []; H.hidden = true; H.classList.remove('oficio', 'cine'); document.body.classList.remove('heroe-on'); while (E.fxg.children.length) E.fxg.remove(E.fxg.children[0]);
+    if (!st.on) return; const oc = st.oc; st.on = false; st.tok++; st.busy = F.ui.busy = false; st.enc = st.res = st.oc = null; esperas = []; pasos = []; H.hidden = true; H.classList.remove('oficio', 'cine'); document.body.classList.remove('heroe-on'); try { desmonta() } catch (e) { E = null; console.error('salón, soltar', e) }
     try { updHud(true); save() } catch (e) { } if (oc) { st.vuelve = false; HAZ.revela(oc) } else if (st.vuelve) { st.vuelve = false; HEROE.abrir('eq') }
   }
   return { abrir, cerrar, render, get abierto() { return st.on }, st, get E() { return E }, celebra, empieza, acaba };

@@ -84,6 +84,7 @@ const POST = (() => {
       if (grade) grade.uniforms.uT.value = performance.now() / 1000;
       try { comp.render() } catch (e) { console.warn('post', e); ok = false; R.render(scene, cam) }
     },
+    suelta() { if (comp) { comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); bloom.dispose() } },
     set(strength, threshold) { if (bloom) { bloom.strength = strength; if (threshold != null) bloom.threshold = threshold } },
   };
 })();

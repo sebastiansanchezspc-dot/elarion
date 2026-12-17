@@ -64,6 +64,6 @@ const INICIO = (() => {
   }
   q('#clsList').onclick = e => { const b = e.target.closest('[data-id]'); if (b) toca(b.dataset.id) };
   addEventListener('resize', () => { if (vivo) q('#clsList').style.width = ancho() + 'px' });
-  function fuera() { vivo = false; tok++; if (rr) { const x = rr; rr = null; setTimeout(() => { x.dispose(); cv.remove() }, 300) } }
+  function fuera() { vivo = false; tok++; if (rr) { const x = rr; rr = null; setTimeout(() => { cv.remove(); x.forceContextLoss(); x.dispose(); E = []; sc = br = sombra = null }, 300) } }   // dispose() solo no devuelve el contexto WebGL: se suelta a mano
   return { heroes, crear, fuera, get E() { return E } };
 })();

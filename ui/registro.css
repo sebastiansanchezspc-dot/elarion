@@ -16,3 +16,4 @@ html:root:root #win .vj>.ver{justify-self:end;color:#5c6896!important}
 #reg h4{margin:12px 0 2px;font:700 14px/1.2 var(--f-ui)}
 #reg ul{list-style:none;margin:0;padding:0;user-select:text;-webkit-user-select:text}#reg li{padding:7px 0;border-top:1px solid #cfd8f2}#reg li p{margin:0;color:#5c6896;font-size:12px;overflow-wrap:anywhere}#reg li b{color:#b02a3c}#reg li .rg-m{color:#2b3566;font-size:13.5px;font-weight:600}#reg li.rg-0{color:#5c6896}
 #reg footer{display:flex;gap:8px;padding:8px 12px;border-top:1px solid #cfd8f2}#reg footer button{flex:1;border-radius:11px;background:#5468d8;color:#fff}#reg footer .sec{flex:0 0 96px;background:#d9e1f9;color:#34406e}
+@media (max-width:780px){html:root:root #salon .hx-brand b{display:none!important}}
