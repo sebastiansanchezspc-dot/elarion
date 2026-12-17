@@ -7,7 +7,7 @@ const REGISTRO = (() => {
   const lee = (k, d) => { try { return JSON.parse(sessionStorage.getItem(k)) || d } catch (_) { return d } }, pon = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)) } catch (_) {} };
   const es = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'), num = n => Math.round(n).toLocaleString('es'), hora = t => new Date(t).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([\w.-]+)/) || [])[1] || '?';
-  let E = lee(K.e, []), LEC = lee(K.m, []), toque = '', panel = null, cuadro = { c: 0, t: 0 }, suma = null, vistos = 0;
+  let E = lee(K.e, []), LEC = lee(K.m, []), toque = '', cierre = '', panel = null, cuadro = { c: 0, t: 0 }, suma = null, vistos = 0;
 
   // ---------- dónde está el jugador y cuánto hay cargado ----------
   function donde() {
@@ -39,7 +39,7 @@ const REGISTRO = (() => {
 
   // ---------- latido: permite saber, al volver, que la página murió sin avisar ----------
   const late = vivo => pon(K.v, { t: Date.now(), vivo, l: donde(), q: toque, mem: memoria() });
-  { const v = lee(K.v, null); if (v && v.vivo) { E.push({ t: v.t, k: 'Cierre', m: 'La página se cerró de golpe y volvió a cargar', d: '', s: '', l: v.l, q: v.q, mem: v.mem }); E = E.slice(-MAX); pon(K.e, E) } }
+  { const v = lee(K.v, null); if (v && v.vivo) { cierre = v.l || ''; E.push({ t: v.t, k: 'Cierre', m: 'La página se cerró de golpe y volvió a cargar', d: '', s: '', l: v.l, q: v.q, mem: v.mem }); E = E.slice(-MAX); pon(K.e, E) } }
   late(1);
   addEventListener('pagehide', () => late(0)); addEventListener('pageshow', () => late(1));
   document.addEventListener('visibilitychange', () => late(document.hidden ? 0 : 1));   // en segundo plano es normal que el celular la cierre
@@ -82,5 +82,5 @@ const REGISTRO = (() => {
   for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, suelta, true);
   document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.ver')) e.preventDefault() });
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('ver')) abrir() });
-  return { abrir, cerrar, anota, memoria, etiqueta, texto, get errores() { return E }, get lecturas() { return LEC }, VER };
+  return { abrir, cerrar, anota, memoria, etiqueta, texto, get errores() { return E }, get lecturas() { return LEC }, get cierre() { return cierre }, VER };
 })();

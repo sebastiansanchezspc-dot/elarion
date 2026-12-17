@@ -985,13 +985,17 @@ const GUARDADOS = {
   lista() { let L = []; try { L = JSON.parse(localStorage.getItem('elarion_heroes')) || [] } catch (e) {}
     const v = load(); if (v && v.cls) { v.id = v.id || 'h0'; const i = L.findIndex(h => h.id === v.id); if (i < 0) { L.unshift(v); try { this.guarda(L) } catch (e) {} } else if ((v.vis || 0) > (L[i].vis || 0)) L[i] = v }
     return L.sort((a, b) => (b.vis || 0) - (a.vis || 0)) },
+  escribe() { localStorage.setItem('elarion_mmo', JSON.stringify(S)); this.pone(S) },
   guarda(L) { localStorage.setItem('elarion_heroes', JSON.stringify(L)) },
   pone(h) { const L = this.lista().filter(x => x.id !== h.id); L.unshift(h); this.guarda(L) },
   borra(id) { const L = this.lista().filter(h => h.id !== id), v = load(); if (v && (v.id || 'h0') === id) localStorage.removeItem('elarion_mmo'); this.guarda(L) },
   ropa(h) { return conAlas(Object.assign(DEF_O(), h.o), h) },
   nuevo(name, cls) { return { id: Date.now().toString(36), name, cls, L: 1, xp: 0, z: 300, cris: 3000, pots: 10, plR: 2, plE: 5, mats: {}, q: 0, qn: 0, o: DEF_O(), own: {}, save: 'lumen', map: 'lumen', seen: { lumen: 1 } } },
 };
-function save() { if (S) try { S.x = G.me.x; S.z2 = G.me.z; S.vis = Date.now(); S.id = S.id || Date.now().toString(36); localStorage.setItem('elarion_mmo', JSON.stringify(S)); GUARDADOS.pone(S) } catch (e) {} }
+function save() { if (S) try { S.x = G.me.x; S.z2 = G.me.z; S.vis = Date.now(); S.id = S.id || Date.now().toString(36); GUARDADOS.escribe() } catch (e) {
+    // sin espacio: los retratos del bestiario se vuelven a dibujar solos, la partida no. Se sueltan ellos y se intenta de nuevo.
+    try { localStorage.removeItem('elarion_ports'); GUARDADOS.escribe() } catch (x) { if (!save.mal) { save.mal = 1; console.error('guardar', x); toast('No se pudo guardar: el navegador no tiene espacio para Elarion.') } return false } }
+  save.mal = 0; return !!S }
 function load() { try { return JSON.parse(localStorage.getItem('elarion_mmo')) } catch (e) { return null } }
 async function begin(data) {
   const vis0 = data.vis; S = data; S.own = S.own || {}; S.seen = S.seen || { lumen: 1 }; S.kills = S.kills || {}; if (ADV[S.cls] && S.regalo !== S.cls) otorgaClase(S.cls); $i('start').hidden = true; INICIO.fuera(); TINTA.clase(S.cls);

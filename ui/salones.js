@@ -202,7 +202,8 @@ const SALON = (() => {
     addEventListener('keydown', e => { if (!st.on) return; const k = e.key.toLowerCase(); if (k === 'tab') return; e.stopImmediatePropagation(); if (k === 'escape') { e.preventDefault(); cerrar() } else if ((k === ' ' || k === 'enter') && !e.repeat) { if (document.activeElement && document.activeElement.closest('#salon [data-a]') && !st.busy) return; e.preventDefault(); if (st.busy) V = 3.5; else { const b = $('.sl-pie .hx-btn:not(.dis)'); b && b.click() } } }, true);
   }
   function abrir(k, u) {
-    if (!S || !G.started) return; if (!S.eq) F.init(); crear(); try { $i('win').hidden = true; closeDlg() } catch (e) { } if (!st.on) { st.vuelve = HEROE.abierto; HEROE.cerrar() }
+    if (!S || !G.started) return; if (!S.eq) F.init(); if (!st.on) save(); crear();   // la partida queda guardada antes de cargar el salón
+    try { $i('win').hidden = true; closeDlg() } catch (e) { } if (!st.on) { st.vuelve = HEROE.abierto; HEROE.cerrar() }
     st.k = k; st.tok++; st.busy = F.ui.busy = false; st.res = st.enc = null; if (u && F.find(u)) st.u = u; if (!st.ab) { st.ab = 1; F.ETAPAS.forEach((e, i) => { if (S.L >= e.lv) st.t = i }) }
     POST.suelta();   // la ciudad no se ve: sus lienzos de brillo se sueltan y se rehacen solos al volver
     st.on = true; H.hidden = false; document.body.classList.add('heroe-on'); esperas = []; pasos = []; V = 1; entraA(k); E.lenta = 1; H.classList.remove('oficio', 'cine', 'entra'); pintar(); void H.offsetWidth; H.classList.add('entra');

@@ -311,6 +311,7 @@ const HEROE = (() => {
       else if (k === 'v') { e.stopImmediatePropagation(); st.modo = 'ap'; pintar(); modelo(); entrada() } }, true);
   }
   function abrir(modo) {
+    if (S && G.started) save();
     if (!S || !G.started) return; if (!S.eq) F.init(); crear(); try { $i('win').hidden = true; closeDlg() } catch (e) {}
     if (modo) st.modo = modo; st.prev = null; st.enc = null; st.busy = false; st.res = null; st.pw = null; idle = 9; yaw = .4; zf = 1;
     st.on = true; H.hidden = false; document.body.classList.add('heroe-on'); st.fpv = null; estudio(); FONDOS.monta(E3); E3.intro = 0; pintar(); entrada(); modelo(); setTimeout(() => escanear(), 450);

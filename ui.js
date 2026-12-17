@@ -99,7 +99,7 @@ function mobPortrait(m) {
   try { return snapPortrait(m, m.k, { H: m.H, ty: quad ? .55 : .6, fr: big ? .95 : 1.15, ang: .6, fwd: quad ? .15 : 0 }) } catch (err) { return null }
 }
 function savedPortraits() { try { Object.assign(PORT, JSON.parse(localStorage.getItem('elarion_ports') || '{}')) } catch (e) {} }
-function keepPortraits() { try { const o = {}; for (const k in PORT) if (k !== 'me' && MOBS[k]) o[k] = PORT[k]; localStorage.setItem('elarion_ports', JSON.stringify(o)) } catch (e) {} }
+function keepPortraits() { try { const o = {}; for (const k in PORT) if (k !== 'me' && MOBS[k]) o[k] = PORT[k]; const j = JSON.stringify(o); if (j.length < 15e5) localStorage.setItem('elarion_ports', j) /* tope: que nunca le quiten el espacio a la partida */ } catch (e) {} }
 savedPortraits();
 
 // ---------------- marco del objetivo y ficha ----------------

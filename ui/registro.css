@@ -17,3 +17,9 @@ html:root:root #win .vj>.ver{justify-self:end;color:#5c6896!important}
 #reg ul{list-style:none;margin:0;padding:0;user-select:text;-webkit-user-select:text}#reg li{padding:7px 0;border-top:1px solid #cfd8f2}#reg li p{margin:0;color:#5c6896;font-size:12px;overflow-wrap:anywhere}#reg li b{color:#b02a3c}#reg li .rg-m{color:#2b3566;font-size:13.5px;font-weight:600}#reg li.rg-0{color:#5c6896}
 #reg footer{display:flex;gap:8px;padding:8px 12px;border-top:1px solid #cfd8f2}#reg footer button{flex:1;border-radius:11px;background:#5468d8;color:#fff}#reg footer .sec{flex:0 0 96px;background:#d9e1f9;color:#34406e}
 @media (max-width:780px){html:root:root #salon .hx-brand b{display:none!important}}
+#rescate{position:fixed;inset:0;z-index:99980;display:grid;place-items:center;padding:16px;background:rgba(18,24,54,.6)}
+#rescate section{display:grid;justify-items:center;gap:8px;width:min(340px,100%);padding:22px 20px;border-radius:16px;background:linear-gradient(180deg,#f7f9ff,#e6ecfb);color:#2b3566;text-align:center;box-shadow:0 14px 40px rgba(12,18,48,.45);font:500 14.5px/1.4 var(--f-ui)}
+#rescate h3{margin:0;font:700 19px/1.15 var(--f-tit,var(--f-ui));color:#2b3566}#rescate p{margin:0;color:#4a5688}
+#rescate i{width:34px;height:34px;border-radius:50%;border:4px solid #c4cff2;border-top-color:#5468d8;animation:rescG .9s linear infinite}@keyframes rescG{to{transform:rotate(360deg)}}
+#rescate button{min-height:48px;padding:0 26px;margin-top:6px;border:0;border-radius:12px;background:#5468d8;color:#fff;font:700 16px/1 var(--f-ui);cursor:pointer}
+@media (prefers-reduced-motion:reduce){#rescate i{animation-duration:3s}}
