@@ -51,7 +51,7 @@ void main(){
     const g = new T.BufferGeometry(), P = new Float32Array(n * 3), C = new Float32Array(n * 3), D = [], v = [0, 0, 0], col = lin(c); for (let i = 0; i < n; i++) D.push({ u: Math.random(), s: Math.random() });
     g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3));
     const o = new T.Points(g, marca(new T.PointsMaterial({ map: GLOW, size: tam, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexColors: true, fog: false }))); o.frustumCulled = false; p.add(o);
-    return { o, k: 1, tick(dt) { for (let i = 0; i < n; i++) { const d = D[i]; d.u += dt * (.5 + d.s) / d0; if (d.u > 1) { d.u -= 1; d.s = Math.random(); d.x = null } f(d, v); const j = i * 3, b = Math.sin(d.u * Math.PI) * this.k * (.4 + d.s * .6); P[j] = v[0]; P[j + 1] = v[1]; P[j + 2] = v[2]; C[j] = col.r * b; C[j + 1] = col.g * b; C[j + 2] = col.b * b } g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true } };
+    return { o, k: 1, col, tick(dt) { for (let i = 0; i < n; i++) { const d = D[i]; d.u += dt * (.5 + d.s) / d0; if (d.u > 1) { d.u -= 1; d.s = Math.random(); d.x = null } f(d, v); const j = i * 3, b = Math.sin(d.u * Math.PI) * this.k * (.4 + d.s * .6); P[j] = v[0]; P[j + 1] = v[1]; P[j + 2] = v[2]; C[j] = col.r * b; C[j + 1] = col.g * b; C[j + 2] = col.b * b } g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true } };
   }
   const sitio = d => { if (d.x == null) { d.x = rnd(-6, 6); d.z = rnd(-6, 3) } };
 
