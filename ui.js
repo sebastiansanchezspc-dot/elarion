@@ -200,9 +200,11 @@ function cajon(on) {
       <div class="cj-m"><span><i style="background:radial-gradient(#ffe99a,#d59a1c)"></i>${S.z.toLocaleString('de-DE')} zeny</span><span><i style="background:radial-gradient(#d9f4ff,#4aa8ff)"></i>${S.cris.toLocaleString('de-DE')} cristales</span></div>` +
       CAJON.map(([t, l], x) => (t ? `<div class="cj-t">${t}</div>` : '') + `<div class="cj-g">` + l.map(([k, n, i], y) => `<button class="cj-b" data-c="${x}.${y}"><span class="ic2">${svgI(k, 1.8, null, i)}</span>${n}${d[k] ? '<b class="dot"></b>' : ''}</button>`).join('') + '</div>').join('') + '</div>'; void c.offsetWidth }
   c.classList.toggle('on', !!on) }
+// íconos pintados del menú de arriba: la misma familia que los retratos de clase y el equipo
+const MB_ICO = { shop: 'bolsa', eq: 'armadura', hab: 'libro', ev: 'medalla', menu: 'pergamino' };
 function buildMenu() {
   const it = [['shop', 'Tienda', () => FORJA.tienda()], ['eq', 'Equipo', () => bolsa()], ['hab', 'Habilidades', () => PROG.habilidades()], ['ev', 'Eventos', eventos], ['menu', 'Menú', () => cajon(true)]];
-  const m = $i('menu'); m.innerHTML = it.map(([k, n], i) => `<button class="mb" data-i="${i}" title="${n}" aria-label="${n}">${linea(k)}<span>${n}</span><b class="dot" data-d="${k}"${k === 'ev' ? ' id="evDot"' : ''} hidden></b></button>`).join('');
+  const m = $i('menu'); m.innerHTML = it.map(([k, n], i) => `<button class="mb" data-i="${i}" title="${n}" aria-label="${n}">${MB_ICO[k] ? `<img class="mbi" src="ui/ico/${MB_ICO[k]}.png?v=${window.ICV}" alt="" draggable="false">` : linea(k)}<span>${n}</span><b class="dot" data-d="${k}"${k === 'ev' ? ' id="evDot"' : ''} hidden></b></button>`).join('');
   m.onclick = e => { const b = e.target.closest('[data-i]'); if (b) it[+b.dataset.i][2]() };
   $i('mmring').onclick = () => typeof PROG !== 'undefined' ? PROG.mapa() : mapaMundo(); $i('pport').onclick = () => bolsa(); $i('tgt').onclick = () => G.tgt && fichaMob(G.tgt.k);
   $i('chat').addEventListener('click', e => { if (document.body.classList.contains('touch') && !e.target.closest('nav')) $i('chat').classList.toggle('ab') });
