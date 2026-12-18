@@ -1,6 +1,6 @@
 // bestias3.js — gólems, mar, ciénaga, yetis, lobos, salamandra y dragón (ver bestias.js)
 (() => {
-  const { esf, petalo, peluda, cristal, faceta, ojo, mejilla, REDON, CINTA } = FIG, { D, h } = BESTIAS, { toro, lados, roca, fiero, risa, colmi, tierno, malo } = h, PI2 = Math.PI / 2;
+  const { esf, petalo, peluda, cristal, faceta, ojo, mejilla, REDON, CINTA } = FIG, { D, h } = BESTIAS, { toro, lados, roca, fiero, risa, colmi, tierno, malo, membrana } = h, PI2 = Math.PI / 2;
   const ORO = ['#b8741c', '#ffd65a', '#fff4c0'], HIELO = ['#2a5ae0', '#7ad0ff', '#ffffff'], ROSA = ['#c81c5a', '#ffb0d0'], HUES = ['#e8d4b0', '#fffaf0'];
 
   // ================= gólems =================
@@ -158,10 +158,17 @@
     lados((s, l) => {
       z.L(['cabeza'], [[s * .18, 2.74, 1.3], [s * .42, 2.98, 1.02], [s * .52, 3.3, .78], [s * .36, 3.66, .72]], u => .13 * Math.pow(1 - u, .6) * (1 + .1 * Math.sin(u * 56)), 'oro', ORO, { n: 34, s: 10 }); z.L(['cabeza'], [[s * .26, 2.62, 1.3], [s * .52, 2.66, 1.1], [s * .72, 2.84, .94]], u => .08 * (1 - u * .92), 'oro', ORO, { n: 12 }); for (let i = 0; i < 4; i++) z.P('cabeza', petalo(.5 - i * .07, .1, { curva: .5, copa: .4, th: .02 }), 'joya', F, [s * .24, 2.56 - i * .08, 1.2], [-.8, 0, -s * (1 + i * .3)], 1, { u: 1 });
       for (let i = 0; i < 4; i++) { z.P('brazo' + l, new T.SphereGeometry(.34 - i * .045, 20, 9, 0, TAUC, 0, 1.4), 'acero', N, [s * (.46 + i * .03), 1.36 - i * .16, .46], [0, 0, -s * (.9 + i * .08)]); z.P('brazo' + l, toro(.336 - i * .045, .02, 26), 'oro', ORO, [s * (.46 + i * .03), 1.38 - i * .16, .46], [1.57, s * (.9 + i * .08), 0], 1, { sil: false }) } for (let i = 0; i < 3; i++) z.L(['brazo' + l], [[s * .6, 1.6, .3 + i * .15], [s * .8, 1.78, .26 + i * .15], [s * .9, 2.02, .18 + i * .15]], u => .06 * (1 - u * .9), 'oro', ORO, { n: 8 });
-      z.P('mano' + l, toro(.15, .035, 24), 'oro', ORO, [s * .44, .36, .58], [1.5, 0, 0]); z.P('pie' + l, toro(.16, .035, 24), 'oro', ORO, [s * .46, .38, -.78], [1.5, 0, 0]); const m = z.R('alaM' + l); z.P('alaM' + l, cristal(.55, .1, 6), 'oro', ORO, m, [0, 0, -s * .5]); z.P('alaM' + l, faceta(.09, 1.3), 'joya', F, [m[0], m[1] - .02, m[2] + .1])
+      z.P('mano' + l, toro(.15, .035, 24), 'oro', ORO, [s * .44, .36, .58], [1.5, 0, 0]); z.P('pie' + l, toro(.16, .035, 24), 'oro', ORO, [s * .46, .38, -.78], [1.5, 0, 0]); const m = z.R('alaM' + l); z.P('alaM' + l, cristal(.55, .1, 6), 'oro', ORO, m, [0, 0, -s * .5]); z.P('alaM' + l, faceta(.09, 1.3), 'joya', F, [m[0], m[1] - .02, m[2] + .1]);
+      // alas nuevas: brazo, tres dedos curvos con garra y membrana con caída entre cada dedo, colgada de los huesos del ala
+      const X = q => [s * q[0], q[1], q[2]], C = X([.3, 1.78, .35]), W = X([1.36, 2.68, .21]), DE = [X([3.38, 1.97, -.27]), X([3.16, 1.3, -.94]), X([2.71, .74, -1.33])], Bp = X([1.14, .72, -1.05]), Hb = X([.36, 1.26, -.3]);
+      const bH = z.B('alaH' + l), bC = z.B('alaC' + l), bM = z.B('alaM' + l), MEM = ['#2a040c', '#8a1018', '#ff6a1c'];
+      const mem = (c, a, b, cae, cad) => z.f(s > 0 ? membrana(c, b, a, cae) : membrana(c, a, b, cae), 'liso', MEM, cad);
+      z.L(['alaC' + l, 'alaM' + l], [C, X([.82, 2.34, .32]), W], u => .095 * (1 - u * .4), 'acero', N, { n: 16, s: 8 });
+      DE.forEach((q, i) => { const md = [(W[0] + q[0]) / 2, (W[1] + q[1]) / 2 + .2 - i * .06, (W[2] + q[2]) / 2]; z.L(['alaM' + l], [W, md, q], u => .065 * (1 - u * .8), 'acero', N, { n: 16, s: 8 }); z.P('alaM' + l, petalo(.34, .07, { curva: .5, th: .03 }), 'oro', ORO, q, [0, 0, -s * (1.2 + i * .45)], 1, { u: 1 }) });
+      mem(W, DE[0], DE[1], .3, [bM, bM]); mem(W, DE[1], DE[2], .3, [bM, bM]); mem(W, DE[2], Bp, .32, [bM, bC]); mem(C, W, Bp, .04, [bC, bM]); mem(C, Bp, Hb, .26, [bC, bH]);
     });
     [['cuello3', .52, .2], ['cuello2', .56, .25], ['cuello1', .6, .34], ['pecho', .66, .42], ['lomo', .62, .42], ['cola2', .52, .32], ['cola3', .44, .25], ['cola4', .36, .19], ['cola5', .3, .14], ['cola6', .24, .1]].forEach(([n, a, r]) => { const p = z.R(n); z.P(n, petalo(a, a * .26, { curva: .7, copa: .3, th: .035 }), 'joya', F, [0, p[1] + r, p[2] - .04], [-.55, 0, 0], 1, { u: 1 }); z.P(n, petalo(a * .6, a * .14, { curva: .7, th: .03 }), 'oro', ORO, [0, p[1] + r, p[2] + .04], [-.5, 0, 0], 1, { u: 1 }) });
     z.P('pecho', toro(.21, .045, 28), 'oro', ORO, [0, 1.24, .74], [-.35, 0, 0]); z.P('pecho', faceta(.18, 1.15), 'joya', ['#ff3a0a', '#ffc04a', '#ffffff'], [0, 1.24, .73]); for (let i = 0; i < 5; i++) z.P(i < 2 ? 'cuello1' : i < 4 ? 'cuello2' : 'cuello3', petalo(.3, .2 - i * .02, { per: REDON, copa: -.5, th: .025 }), 'oro', ORO, [0, 1.38 + i * .2, .78 + i * .12], [2.75, 0, 0], 1, { u: 1 });
     const t = z.R('cola6'); for (const a of [-.7, 0, .7]) z.P('cola6', petalo(.6, .12, { copa: .3, th: .04 }), 'joya', F, [0, t[1], t[2] - .5], [-1.57, 0, a], 1, { u: 1 }); z.polvo('pecho', '#ffb04a', [0, 1.6, .2], 1.6, 14, .04)
-  }, VIEJO];
+  }, /^(?!ojo|iris|pupila|luz_ojo|membrana|hueso_ala|garra_ala)/];
 })();
