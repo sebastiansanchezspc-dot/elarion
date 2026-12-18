@@ -1,0 +1,74 @@
+/* ui/familia.css — PROPUESTA de HUD «familia de los retratos» (ui/familia.js; sólo con html.fam).
+   Íconos pintados sobre discos oscuros con aura a contraluz; paneles de vidrio oscuro chicos; nada tapa el centro. */
+html.fam #me, html.fam #hud, html.fam #menu, html.fam #quest, html.fam #act, html.fam #mapbox, html.fam #xpbar, html.fam #chat { visibility: hidden !important; pointer-events: none !important }
+html.fam body:has(#salon:not([hidden])) #fam, html.fam body:has(#equipo:not([hidden])) #fam, html.fam body:has(#start:not([hidden])) #fam { display: none }
+#fam { --cc: #7fb6ff; --ins-l: max(10px, env(safe-area-inset-left)); --ins-r: max(10px, env(safe-area-inset-right)); position: fixed; inset: 0; pointer-events: none; z-index: 30; font-family: Asap, 'Segoe UI', sans-serif; color: #fff }
+#fam * { font-family: inherit !important }
+#fam button { pointer-events: auto; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent }
+#fam img { display: block; pointer-events: none; user-select: none }
+/* disco pintado: el lenguaje común de todo el HUD */
+#fam .f-orb, #fam .f-sk, #fam .f-cara, #fam .f-grid span { position: relative; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #2f3c74 0, #182048 55%, #0c1028 100%); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .55), 0 0 0 3px color-mix(in srgb, var(--c, var(--cc)) 55%, transparent), 0 0 14px color-mix(in srgb, var(--c, var(--cc)) 60%, transparent), 0 4px 10px rgba(6, 10, 30, .45) }
+/* --- arriba a la izquierda: retrato, vida, maná y efectos --- */
+#fam .f-port { position: absolute; left: var(--ins-l); top: max(8px, env(safe-area-inset-top)); display: flex; gap: 10px; align-items: center }
+#fam .f-cara { width: 66px; height: 66px; flex: none; overflow: visible }
+#fam .f-cara img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 22% }
+#fam .f-cara b { position: absolute; right: -4px; bottom: -4px; min-width: 26px; height: 22px; padding: 0 5px; border-radius: 11px; background: linear-gradient(#ffe49a, #e8a63a); color: #3a2208; font: 800 13px/22px var(--ff, 'Barlow'); text-align: center; box-shadow: 0 0 0 2px #10142c }
+#fam .f-info { display: grid; gap: 4px; width: 168px; text-shadow: 0 1px 3px rgba(6, 10, 30, .8) }
+#fam .f-nom { display: flex; gap: 7px; align-items: baseline; white-space: nowrap } #fam .f-nom b { font-weight: 700; font-size: 15px } #fam .f-nom small { font-size: 12px; color: color-mix(in srgb, var(--cc) 55%, #fff); font-weight: 600 }
+#fam .f-bar { position: relative; height: 12px; border-radius: 7px; background: rgba(10, 14, 36, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); overflow: hidden }
+#fam .f-bar i { position: absolute; inset: 0; transform-origin: 0 50%; border-radius: inherit; transition: transform .25s }
+#fam .f-bar.hp i { background: linear-gradient(#ff8a7a, #e0303a 60%, #b0182a) } #fam .f-bar.sp { height: 7px } #fam .f-bar.sp i { background: linear-gradient(#9fd8ff, #3a8cf0) }
+#fam .f-bar span { position: absolute; inset: 0; font: 700 10px/12px var(--ff, 'Barlow'); text-align: center; letter-spacing: .2px }
+#fam .f-buf { display: flex; gap: 4px; min-height: 0 } #fam .f-buf b { font-size: 11px; padding: 0 4px; border-radius: 6px; background: rgba(10, 14, 36, .6); border: 1px solid }
+/* misiones: vidrio oscuro, una línea de color a la izquierda, sin tapar el centro */
+#fam .f-quest { position: absolute; left: var(--ins-l); top: calc(max(8px, env(safe-area-inset-top)) + 80px); display: grid; gap: 5px; width: 214px }
+#fam .f-q { display: block; text-align: left; padding: 4px 10px 5px 12px; min-height: 44px; border-radius: 10px; background: linear-gradient(90deg, rgba(16, 24, 60, .84), rgba(16, 24, 60, .5)); box-shadow: inset 3px 0 0 #ffd86a; backdrop-filter: blur(3px) }
+#fam .f-q.ok { box-shadow: inset 3px 0 0 #6ae0ff } #fam .f-q b { display: block; font-size: 12.5px; font-weight: 700 } #fam .f-q small { font-size: 12px; color: #c8d4f0 } #fam .f-q em { font-style: normal; color: #ffe08a; font-weight: 700 } #fam .f-q.ok em { color: #7fe8ff }
+/* arriba a la derecha: accesos principales + Menú, al lado del minimapa */
+#fam .f-der { position: absolute; right: var(--ins-r); top: max(8px, env(safe-area-inset-top)); display: flex; gap: 12px; align-items: flex-start }
+#fam .f-orbs { display: flex; gap: 16px; padding-top: 4px }
+#fam .f-orb { width: 46px; height: 46px; display: grid; place-items: center; --c: #ffd27a }
+#fam .f-orb img { width: 40px; height: 40px; transform: scale(1.14) } #fam .f-orb span { position: absolute; top: 100%; margin-top: 5px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 700; letter-spacing: -.1px; white-space: nowrap; text-shadow: 0 1px 3px #0a0e24, 0 0 6px #0a0e24 }
+#fam .f-ham { display: grid; gap: 4px } #fam .f-ham b { display: block; width: 20px; height: 3px; border-radius: 2px; background: #fff; box-shadow: 0 0 6px var(--c) }
+#fam .f-mapa { position: relative; width: 112px; height: 112px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .8), 0 0 0 4px color-mix(in srgb, var(--cc) 50%, transparent), 0 0 18px color-mix(in srgb, var(--cc) 55%, transparent), 0 6px 14px rgba(6, 10, 30, .5); background: #1a2448 }
+#fam .f-mapa canvas { width: 100%; height: 100%; border-radius: 50% } #fam .f-mapa b { position: absolute; top: 100%; margin-top: 6px; right: 0; white-space: nowrap; font-size: 12.5px; font-weight: 700; text-shadow: 0 1px 3px #0a0e24, 0 0 6px #0a0e24 }
+/* Menú: tarjeta chica con todo, íconos pintados en discos */
+#fam .f-cajon { position: absolute; z-index: 2; right: calc(var(--ins-r) + 124px); top: calc(max(8px, env(safe-area-inset-top)) + 74px); pointer-events: auto; width: 316px; padding: 10px 12px 12px; border-radius: 16px; background: linear-gradient(160deg, rgba(30, 40, 86, .92), rgba(12, 16, 40, .94)); box-shadow: 0 0 0 1px rgba(255, 255, 255, .22), 0 12px 30px rgba(4, 6, 20, .55); backdrop-filter: blur(6px) }
+#fam .f-cajon header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px } #fam .f-cajon header b { font-size: 15px } #fam .f-cajon header button { width: 44px; height: 32px; font-size: 22px; line-height: 1 }
+#fam .f-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 6px }
+#fam .f-grid button { display: grid; justify-items: center; gap: 4px; min-height: 66px } #fam .f-grid span { width: 48px; height: 48px; display: grid; place-items: center; --c: #ffd27a } #fam .f-grid img { width: 42px; height: 42px; transform: scale(1.12) } #fam .f-grid small { font-size: 11.5px; font-weight: 600; color: #dfe6fa }
+#fam:has(.f-cajon:not([hidden])) .f-act, #fam:has(.f-cajon:not([hidden])) .f-chat { opacity: .25; pointer-events: none }
+/* abajo a la derecha: ataque grande + habilidades en arco (pulgar derecho) */
+#fam .f-act { position: absolute; right: calc(var(--ins-r) - 4px); bottom: max(6px, env(safe-area-inset-bottom)); width: 300px; height: 270px; pointer-events: none }
+#fam .f-sk { position: absolute; display: grid; place-items: center; overflow: visible }
+#fam .f-sk img { width: 92%; height: 92%; border-radius: 50%; transform: scale(1.18) } #fam .f-sk .f-viejo { transform: scale(.85) }
+#fam .f-sk small { position: absolute; left: -2px; top: -4px; font: 800 11px/16px var(--ff, 'Barlow'); min-width: 16px; border-radius: 8px; background: #10142c; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5) }
+#fam .f-sk .f-cd { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(6, 10, 30, .7) var(--cd, 0%), transparent 0) }
+#fam .f-sk .f-cdt { position: absolute; font: 800 18px var(--ff, 'Barlow'); font-style: normal; text-shadow: 0 0 4px #000 } #fam .f-sk.sin img { filter: saturate(.35) brightness(.7) }
+#fam .f-sk.vacio b { font-size: 24px; color: #c8d4f0 }
+#fam .f-atk { --c: var(--cc); box-shadow: 0 0 0 2px rgba(255, 255, 255, .7), 0 0 0 5px color-mix(in srgb, var(--cc) 60%, transparent), 0 0 26px color-mix(in srgb, var(--cc) 70%, transparent), 0 6px 14px rgba(6, 10, 30, .5) }
+#fam .f-atk::before { content: ""; position: absolute; inset: -12px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--cc) 70%, #fff); opacity: .55; animation: fGira 18s linear infinite }
+@keyframes fGira { to { transform: rotate(360deg) } }
+#fam .f-pot { --c: #ff6a7a } #fam .f-pot em { position: absolute; right: -4px; bottom: -3px; font: 800 11px/16px var(--ff, 'Barlow'); font-style: normal; padding: 0 4px; border-radius: 8px; background: #10142c }
+#fam .f-auto small { left: 50%; top: auto; bottom: -15px; transform: translateX(-50%); padding: 0 5px; background: none; box-shadow: none; text-shadow: 0 1px 3px #0a0e24 } #fam .f-auto.on { --c: #6aff9a } #fam .f-auto.on img { animation: fGira 3s linear infinite }
+/* chat: dos líneas sin caja, al centro abajo; experiencia: un hilo */
+#fam .f-chat { position: absolute; left: 50%; transform: translateX(-62%); bottom: calc(max(6px, env(safe-area-inset-bottom)) + 10px); width: min(36vw, 420px); font-size: 12.5px; line-height: 1.3; text-shadow: 0 1px 2px #0a0e24, 0 0 6px #0a0e24; opacity: .92 } #fam .f-chat p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#fam .f-xp { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(10, 14, 36, .5) } #fam .f-xp i { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(90deg, #ffd86a, #fff2b0) }
+/* celular: un poco más compacto */
+@media (max-height: 430px) {
+  #fam .f-cara { width: 56px; height: 56px } #fam .f-info { width: 150px } #fam .f-quest { top: calc(max(8px, env(safe-area-inset-top)) + 68px); width: 176px } #fam .f-orbs { gap: 16px } #fam .f-orb { width: 44px; height: 44px } #fam .f-orb span { font-size: 10px } #fam .f-orb img { width: 38px; height: 38px }
+  #fam .f-mapa { width: 92px; height: 92px } #fam .f-orbs { gap: 8px } #fam .f-act { transform: scale(.86); transform-origin: 100% 100% }
+  #fam .f-cajon { right: calc(var(--ins-r) + 100px); top: calc(max(8px, env(safe-area-inset-top)) + 66px); width: 392px; padding: 6px 10px 8px } #fam .f-cajon header { margin-bottom: 2px } #fam .f-cajon header b { font-size: 13.5px }
+  #fam .f-grid { grid-template-columns: repeat(6, 1fr); gap: 4px 4px } #fam .f-grid button { min-height: 60px; gap: 2px } #fam .f-grid span { width: 44px; height: 44px } #fam .f-grid img { width: 38px; height: 38px } #fam .f-grid small { font-size: 10.5px }
+}
+/* PC con mouse: barra de habilidades abajo al centro con teclas, como los MMO de escritorio; el chat va a la izquierda */
+@media (pointer: fine) and (min-width: 1000px) and (min-height: 600px) {
+  #fam .f-act { left: 50%; right: auto; transform: translateX(-50%); width: auto; height: auto; bottom: 14px; display: flex; align-items: flex-end; gap: 10px; padding: 8px 14px; border-radius: 40px; background: linear-gradient(rgba(16, 24, 60, .55), rgba(10, 14, 36, .72)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); pointer-events: auto }
+  #fam .f-act .f-sk { position: relative; left: auto !important; top: auto !important; width: 58px !important; height: 58px !important }
+  #fam .f-act .f-atk { order: 3; width: 74px !important; height: 74px !important; margin: 0 6px } #fam .f-act .f-atk::before { inset: -8px }
+  #fam .f-act [data-s="0"] { order: 1 } #fam .f-act [data-s="1"] { order: 1 } #fam .f-act [data-s="2"] { order: 2 } #fam .f-act [data-s="3"] { order: 4 } #fam .f-act [data-s="4"] { order: 4 }
+  #fam .f-act .f-pot, #fam .f-act .f-auto { order: 5; width: 48px !important; height: 48px !important }
+  #fam .f-chat { left: var(--ins-l); transform: none; bottom: 16px; width: min(320px, calc(50vw - 300px)) }
+  #fam .f-orb { width: 54px; height: 54px } #fam .f-orb img { width: 48px; height: 48px } #fam .f-orb span { font-size: 12.5px } #fam .f-orbs { gap: 16px } #fam .f-mapa { width: 128px; height: 128px }
+  #fam .f-cara { width: 78px; height: 78px } #fam .f-info { width: 210px; gap: 5px } #fam .f-nom b { font-size: 17px } #fam .f-bar { height: 14px } #fam .f-bar span { font-size: 11px; line-height: 14px } #fam .f-quest { top: 100px; width: 250px } #fam .f-cajon { top: 104px; right: calc(var(--ins-r) + 140px) }
+}
