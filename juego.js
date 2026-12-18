@@ -835,6 +835,13 @@ function cullDeco() {
   const me = G.me, rg = PASTO_U.uR.value + 12;
   for (const im of G.W.g.children) { const u = im.userData; if (!u.cc) continue; const f = u.far < 0 ? rg : u.far; im.visible = !f || Math.hypot(u.cc[0] - me.x, u.cc[1] - me.z) < f }
 }
+// Celular: los salones y el héroe son escenas livianas y a pantalla completa; se dibujan a la resolución real de la pantalla
+// (hasta 2,5) para que el ítem y los bordes se vean nítidos sin suavizado por hardware. Al cerrar vuelve la del mundo.
+function nitidezMenu(on) {
+  if (!GFX.movil || !!GFX.prMenu === on) return;
+  if (on) { GFX.prMenu = R.getPixelRatio(); R.setPixelRatio(Math.max(GFX.prMenu, Math.min(devicePixelRatio || 1, 2.5))) } else { R.setPixelRatio(GFX.prMenu); GFX.prMenu = 0 }
+  dispatchEvent(new Event('resize'));
+}
 // Calidad automática: si durante 3 s el juego va bajo 40 fps, baja un escalón (resolución → sombras chicas y menos pasto → sin sombras).
 const AUTO = { t: 0, n: 0, espera: 4 };
 function autoCalidad(rdt) {
@@ -972,6 +979,7 @@ function loop(now) {
   cam.position.set(me.x + Math.sin(G.yaw) * Math.cos(pitch) * D, tgY + Math.sin(pitch) * D, me.z + Math.cos(G.yaw) * Math.cos(pitch) * D); cam.lookAt(me.x, tgY + 1.6, me.z) }
   avisosTick(dt); AMB_U.uT.value += dt; AMB_U.uP.value.set(me.x, me.o.position.y, me.z); cieloM && (cieloM.position.copy(cam.position), cieloM.rotation.y += dt * .0025); sun.position.set(me.x + 38, me.o.position.y + 31, me.z + 22); /* sol más bajo (≈35°): sombras largas */ PASTO_U.uP.value.set(me.x, me.o.position.y, me.z); sun.target.position.set(me.x, me.o.position.y, me.z);
   ringTick(dt); eventTick(dt);
+  nitidezMenu(typeof SALON !== 'undefined' && SALON.abierto || typeof HEROE !== 'undefined' && HEROE.abierto);
   if (typeof SALON !== 'undefined' && SALON.abierto) SALON.render(rdt, t); else if (typeof HEROE !== 'undefined' && HEROE.abierto) HEROE.render(rdt, t); else { POST.render(); updTags() } updHud();
   if (G.vestirLuego && !enMenu()) dressMe(); if (G.portWait != null && !enMenu() && --G.portWait <= 0) { G.portWait = null; const p = retratoMio(); if (p) $i('pimg').src = p; else G.portWait = 40 }
   huecoTick(); G.mmT -= dt; if (G.mmT <= 0) { G.mmT = .15; drawMini(); occlude(); cullDeco() } autoCalidad(rdt);

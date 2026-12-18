@@ -236,7 +236,7 @@ const HEROE = (() => {
     const aro = new T.Sprite(new T.SpriteMaterial(add2({ map: tex(256, 256, g => { const q = g.createRadialGradient(128, 128, 0, 128, 128, 128); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(.36, 'rgba(255,255,255,.08)'); q.addColorStop(.6, 'rgba(255,255,255,.55)'); q.addColorStop(.8, 'rgba(255,255,255,.18)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 256, 256) }), opacity: .4 }))); add(aro, 0, 1.25, -1.1); aro.scale.set(2.7, 3.5, 1);
     const velo = new T.Sprite(new T.SpriteMaterial({ map: tex(256, 256, g => { const q = g.createRadialGradient(128, 128, 0, 128, 128, 128); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(.5, 'rgba(255,255,255,.6)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 256, 256) }), transparent: true, depthWrite: false, opacity: .5, fog: false })); add(velo, 0, 1.25, -1.2); velo.scale.set(2.6, 3.4, 1);
     const scanD = plano(1.6, new T.MeshBasicMaterial(add2({ map: GLOW, opacity: 0 })), 0);
-    const motas = []; for (let i = 0; i < 34; i++) { const s = new T.Sprite(new T.SpriteMaterial(add2({ map: GLOW, opacity: 0 }))); s.userData = { a: Math.random() * 6.283, r: .35 + Math.random() * .6, y: Math.random() * 2.8, v: .22 + Math.random() * .45, z: .03 + Math.random() * .06 }; sc.add(s); motas.push(s) }
+    const motas = []; for (let i = 0; i < (GFX.movil ? 14 : 22); i++) { const s = new T.Sprite(new T.SpriteMaterial(add2({ map: GLOW, opacity: 0 }))); s.userData = { a: Math.random() * 6.283, r: .35 + Math.random() * .6, y: Math.random() * 2.8, v: .22 + Math.random() * .45, z: .03 + Math.random() * .06 }; sc.add(s); motas.push(s) }
     const hold = new T.Group(); hold.position.y = .27; sc.add(hold);
     E3 = { sc, cam: new T.PerspectiveCamera(26, 1, .1, 80), hemi, key, rim, rim2, ped, hold, canal, runa, luzP, halo, aro, velo, motas, scanD, sombra, col: new T.Color('#7fb6ff'), flash: 0, fcol: new T.Color('#ffffff'), box: { h: 1.9 }, intro: 1, sc0: -1, scol: new T.Color(CY), carga: 0, ccol: new T.Color('#ffd34a') };
     FONDOS.monta(E3); return E3;
@@ -294,7 +294,7 @@ const HEROE = (() => {
     { const solo = /^(hab|zona|mundo)$/.test(document.body.dataset.prog || ''); for (const o of [E.hold, E.canal, E.runa, E.luzP, E.halo, E.aro, E.velo, E.sombra, ...E.ped, ...E.motas]) o.visible = !solo }   // habilidades y mapas: sólo el fondo, sin personaje
     FONDOS.anda(dt, t3, cx, cy);
     for (const s of E.motas) { const u = s.userData; u.y += u.v * dt * (1 + fl * 3 + cg * 4); if (u.y > 3) { u.y = 0; u.a = Math.random() * 6.283 } u.a += dt * (.15 + cg * 2);
-      s.position.set(Math.cos(u.a) * u.r, .27 + u.y, Math.sin(u.a) * u.r); s.scale.setScalar(u.z * 1.5 * (1 + fl)); s.material.color.copy(cc); s.material.opacity = Math.sin(u.y / 3 * Math.PI) * .85 * IN }
+      s.position.set(Math.cos(u.a) * (u.r + .25), .27 + u.y, -.35 - Math.abs(Math.sin(u.a)) * u.r * .6); s.scale.setScalar(u.z * 3.2 * (1 + fl)); s.material.color.copy(cc); s.material.opacity = Math.sin(u.y / 3 * Math.PI) * .6 * IN }   // detrás del personaje, grandes y suaves
     E.hold.position.y = .27 - (1 - IN) * .25;
     if (M) { if (M.pop < 1) { M.pop = Math.min(1, M.pop + dt * 4); const k = ez(M.pop); M.g.scale.setScalar((.9 + .1 * k) * M.s0) } charTick(M.ent, t, dt) }
     R.render(E.sc, E.cam);

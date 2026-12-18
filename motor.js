@@ -1627,7 +1627,8 @@ function prepMats(root,env){root.traverse(n=>{if(!n.isMesh)return;n.castShadow=t
 // Lo que se arma en código (accesorios, auras, efectos) usa colores pensados para salida lineal; en modo épico se pasan a sRGB para que no se vean lavados.
 const LINC=new WeakMap(),LINT=new WeakMap();
 function linearize(root){root.traverse(n=>{if(!n.material||n.isSkinnedMesh&&n.material.userData&&n.material.userData.done)return;const arr=Array.isArray(n.material)?n.material:[n.material];
-  const out=arr.map(m=>{if(!m||m.userData.done||m.userData.lin||m===OUT)return m;let c=LINC.get(m);if(!c){c=m.clone();c.userData.lin=1;if(c.color)c.color.convertSRGBToLinear();if(c.emissive)c.emissive.convertSRGBToLinear();
+  const out=arr.map(m=>{if(!m||m.userData.done||m.userData.lin||m===OUT)return m;if(m.map&&!m.map.image)return m;   // textura aún cargando (alas): una copia quedaría sin imagen e invisible para siempre
+    let c=LINC.get(m);if(!c){c=m.clone();c.userData.lin=1;if(c.color)c.color.convertSRGBToLinear();if(c.emissive)c.emissive.convertSRGBToLinear();
     if(c.map){let tx=LINT.get(c.map);if(!tx){tx=c.map.clone();tx.encoding=T.sRGBEncoding;tx.needsUpdate=true;LINT.set(c.map,tx);LINT.set(tx,tx)}c.map=tx}LINC.set(m,c)}return c});
   n.material=Array.isArray(n.material)?out:out[0]})}let EBODY=null;
 function epicBody(gl){if(EBODY&&EBODY.gl===gl)return EBODY;const sc=gl.scene,bones={};let body=null;
