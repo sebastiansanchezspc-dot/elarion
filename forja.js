@@ -99,11 +99,11 @@ const FORJA = (() => {
     const n = it.s === 'anillo' ? 'Anillo' : it.s === 'colgante' ? 'Colgante' : (PIEZA[it.b] || PIEZA.placas)[it.s];
     const tela = it.s === 'cuerpo' && (it.b === 'tela' || it.b === 'gi'), L = EQ_NOM[tela ? 'tunica' : it.s];
     if (!L || !L[it.t]) return n + ' ' + E.set;
-    const full = L[it.t]; if (it.s === 'anillo' || it.s === 'colgante' || it.s === 'espalda' || (it.b || 'placas') === 'placas' || (tela && it.b === 'tela')) return full;
+    const full = L[it.t]; if (it.s === 'anillo' || it.s === 'colgante' || (it.b || 'placas') === 'placas' || (tela && it.b === 'tela')) return full;
     // cuero, tela o gi: su propia prenda con el apellido del tema («Capucha de la Calavera», «Gi del Eclipse»)
     const m = full.match(/ (de|del) .+$/); return m ? n + m[0] : n + ' ' + E.set }
   function icono(it) {
-    if (it.x) return 'oc/' + it.x + '_' + estilo(); if (it.s === 'arma' && ARMA_EQ[it.b]) return 'ep/' + ARMA_EQ[it.b] + '_' + (it.t || 0); if (VISIBLE.includes(it.s)) return 'ep/' + (PIEZA[it.b] ? it.b : 'placas') + '_' + it.s + '_' + (it.t || 0);
+    if (it.x) return 'oc/' + it.x + '_' + estilo(); if (it.s === 'arma' && ARMA_EQ[it.b]) return 'ep/' + ARMA_EQ[it.b] + '_' + (it.t || 0); if (it.s === 'anillo' || it.s === 'colgante') return 'ep/' + it.s + '_' + (it.t || 0); if (VISIBLE.includes(it.s)) return 'ep/' + (PIEZA[it.b] ? it.b : 'placas') + '_' + it.s + '_' + (it.t || 0);
     const L = window.ICO3 || {}, q = 'eq/' + (it.s === 'arma' ? ARMA_EQ[it.b] : { cabeza: 'yelmo', cuerpo: it.b === 'tela' || it.b === 'gi' ? 'tunica' : 'coraza', manos: 'guantelete', pies: 'bota', espalda: 'capa', anillo: 'anillo', colgante: 'colgante' }[it.s]) + '_' + it.t;
     if (L[q] != null) return q;
     if (it.s === 'arma') return ARMA_I[it.b] || 'espada';
