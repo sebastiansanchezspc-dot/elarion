@@ -20,7 +20,9 @@ html:root:root body.enjuego #menu .mb .dot{right:calc(50% - 24px)!important;top:
 }
 
 /* ---------- 2. habilidades pintadas ---------- */
-.i3.skp{position:absolute;inset:0;display:block;border-radius:inherit;overflow:hidden;pointer-events:none}
+.i3.skp{position:relative;display:block;width:100%;height:100%;border-radius:inherit;overflow:hidden;pointer-events:none}
+.sk .face>.i3.skp,.f-sk>.i3.skp{position:absolute;inset:0;width:auto;height:auto}
+#prog .hb-cl .i3.skp{width:42px;height:42px;flex:none;border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,214,140,.7)}
 .i3.skp .i3b{position:absolute;left:-13%;top:-13%;width:126%;height:126%;max-width:none;object-fit:contain;filter:none}
 .sk .face:has(.skp),.f-sk:has(.skp){background:radial-gradient(circle at 50% 40%,#2a3660,#121830 70%)!important}
 .hb-ic:has(.skp){position:relative;overflow:hidden;border-radius:50%}
@@ -82,3 +84,126 @@ html:root:root #prog .hb-d :is(b,strong){color:#ffd77a!important}
 html:root:root #prog .hb-d h2,html:root:root #prog .hb-d h3{color:#fff!important}
 html:root:root body #prog#prog .hb-d .hb-dt .v,html:root:root body #prog#prog .hb-d p{color:#e6ebff!important;-webkit-text-fill-color:#e6ebff!important}
 html:root:root body #prog#prog .hb-d .hb-dt>span,html:root:root body #prog#prog .hb-d .hb-dt b{color:#9fc4ff!important;-webkit-text-fill-color:#9fc4ff!important}
+/* casillas de Equipo: nada cuadrado encima (marco de elegido, brillo y sombra eran cuadrados) */
+html:root:root #equipo .hx-slot::after{border-radius:50%!important;inset:-7px!important;border:2px solid #ffe3a0!important;box-shadow:0 0 14px rgba(255,210,120,.6)!important}
+html:root:root #equipo .hx-slot:not(.on)::after{display:none!important}
+html:root:root #equipo .hx-slot .hx-ic{box-shadow:none!important;border-radius:50%!important;background:none!important}
+html:root:root #equipo .hx-slot .hx-ic::before,html:root:root #equipo .hx-slot .hx-hx::after{border-radius:50%!important}
+html:root:root #equipo .hx-slot .hx-hx::after{display:none!important}
+html:root:root #equipo .hx-slot:focus-visible{outline:none!important}
+html:root:root body #equipo#equipo .hx-slot.on::after{border-radius:50%!important;inset:-7px!important;width:auto!important;height:auto!important;border:2px solid #ffe3a0!important;box-shadow:0 0 14px rgba(255,210,120,.6)!important;background:none!important}
+html:root:root body #equipo#equipo .hx-slot.on{background:none!important}
+/* ficha del ítem dentro del panel oscuro */
+html:root:root body #equipo .hx-side .hx-fst>*,html:root:root body #equipo .hx-side .hx-fst div{background:rgba(120,140,220,.14)!important;color:#eef2ff!important}
+html:root:root body #equipo .hx-side .hx-sock>*{background:rgba(120,140,220,.12)!important;color:#b8c2e8!important;border:1px dashed rgba(255,214,140,.3)!important}
+html:root:root body #equipo .hx-side .hx-acts{background:none!important}
+html:root:root body #equipo .hx-side .hx-btn{background:linear-gradient(180deg,rgba(70,84,150,.9),rgba(40,48,100,.95))!important;color:#fff!important;border:1px solid rgba(255,214,140,.5)!important;box-shadow:none!important;-webkit-text-stroke:0!important}
+html:root:root body #equipo .hx-side .hx-btn:not(.sec){background:linear-gradient(180deg,#f3c868,#c98d2c)!important;color:#2a1a04!important;border-color:#ffe3a0!important}
+html:root:root body #equipo .hx-side :is(.hx-fi,.hx-fi *):not(button):not(.hx-tags span):not(em):not(.r){color:#eef2ff}
+html:root:root body #equipo .hx-side .hx-fi .hx-h{color:#ffd77a!important}
+/* ---------- pantalla de Habilidades épica: árbol en cristal oscuro, medallones redondos grandes, oro fino ---------- */
+html:root:root body #prog .hb-ar{justify-content:flex-start!important;gap:22px!important;background:linear-gradient(180deg,rgba(26,32,70,.84),rgba(14,18,44,.9))!important;border:1px solid rgba(255,214,140,.5)!important;box-shadow:0 18px 40px rgba(6,8,24,.5),inset 0 1px 0 rgba(255,236,190,.22)!important;overflow-y:auto}
+html:root:root body #prog .hb-jd{color:#d8deff!important;font-style:italic}
+html:root:root body #prog .hb-f h4{display:flex!important;align-items:center;gap:10px;color:#ffd77a!important;font:800 18px/1 var(--f-ui,system-ui)!important;-webkit-text-stroke:0!important;letter-spacing:.3px}
+html:root:root body #prog .hb-f h4 small{color:#aab4d8!important;font-weight:600!important}
+html:root:root body #prog .hb-f h4::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,214,140,.6),transparent)}
+html:root:root body #prog .hb-l{gap:18px!important;flex-wrap:wrap!important;row-gap:14px!important}
+html:root:root body #prog .hb-n{width:86px!important}
+html:root:root body #prog .hb-m,html:root:root body #prog .hb-ic{width:70px!important;height:70px!important;border-radius:50%!important}
+html:root:root body #prog .hb-ic{background:radial-gradient(circle at 50% 36%,#3a4a8a,#10142e 72%)!important;box-shadow:0 0 0 1.5px rgba(255,214,140,.85),0 0 0 4px rgba(16,20,48,.6),0 6px 12px rgba(4,6,20,.5)!important;overflow:hidden;border:0!important}
+html:root:root body #prog .hb-n:not(.ok):not(.ap) .hb-ic .i3b{filter:saturate(.55) brightness(.72)!important}
+html:root:root body #prog .hb-n.ap .hb-ic,html:root:root body #prog .hb-n.on .hb-ic{box-shadow:0 0 0 2px #ffe3a0,0 0 0 4px rgba(16,20,48,.6),0 0 18px rgba(255,200,110,.55)!important}
+html:root:root body #prog .hb-n .i3b{filter:none!important}
+html:root:root body #prog .hb-m em{background:rgba(10,14,36,.85)!important;color:#ffd77a!important;border:1px solid rgba(255,214,140,.5)!important;border-radius:8px!important}
+html:root:root body #prog .hb-nn{color:#eef2ff!important;-webkit-text-stroke:0!important;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+html:root:root body #prog .hb-c{border-radius:50%!important;background:radial-gradient(circle at 50% 36%,rgba(58,74,138,.8),rgba(12,16,40,.9) 72%)!important;border:1.5px solid rgba(255,214,140,.6)!important;overflow:hidden}
+html:root:root body #prog .hb-d .hb-db button:not(.hb-re){background:linear-gradient(180deg,#f3c868,#c98d2c)!important;color:#2a1a04!important;border:1px solid #ffe3a0!important}
+html:root:root body #prog .hb-d .hb-db button:disabled{background:rgba(120,140,220,.2)!important;color:#aab4d8!important;border-color:rgba(255,214,140,.25)!important}
+html:root:root body #prog .hb-n.lk .hb-ic{filter:none!important}
+html:root:root body #prog .hb-n.lk .hb-ic .i3b{filter:saturate(.5) brightness(.78)!important}
+html:root:root body #prog .hb-n.lk .hb-ic{box-shadow:0 0 0 1.5px rgba(255,214,140,.4),0 0 0 4px rgba(16,20,48,.6)!important}
+@media (max-width:900px),(max-height:520px){
+  html:root:root body #prog .hb-m,html:root:root body #prog .hb-ic{width:54px!important;height:54px!important}
+  html:root:root body #prog .hb-n{width:72px!important}
+  html:root:root body #prog .hb-l{gap:10px!important}
+  html:root:root body #prog .hb-ar{gap:10px!important}
+  html:root:root body #prog .hb-f h4{font-size:15px!important}
+}
+/* retrato del héroe: medallón con filo dorado */
+html:root:root body.enjuego #me #pport.port{box-shadow:0 0 0 2px #ffd98a,0 0 0 4px rgba(14,18,44,.75),0 0 14px rgba(255,200,110,.45),0 4px 10px rgba(4,6,20,.5)!important}
+html:root:root body.enjuego #me #pport.port .in,html:root:root body.enjuego #me #pport.port #pimg{border-radius:50%!important;overflow:hidden}
+html:root:root body.enjuego #me #pport.port #pimg{object-fit:cover;transform:scale(1.06)}
+html:root:root body.enjuego #me #pport.port{background:#0c1030!important;padding:0!important}
+html:root:root body.enjuego #me #pport.port .in{background:#0c1030!important;box-shadow:none!important}
+/* ---------- números de daño épicos: gruesos, degradado metálico, contorno doble y brillo ---------- */
+html:root:root body .dmg{font:italic 900 34px/1 var(--f-dmg,var(--f-num))!important;letter-spacing:-.5px!important;white-space:nowrap;pointer-events:none;z-index:5;
+  color:transparent!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke:0!important;background:linear-gradient(180deg,#ffffff 0,#fff4d6 42%,#ffd27a 58%,#ffb648 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;
+  filter:drop-shadow(0 0 1px #2a0f2e) drop-shadow(0 0 1px #2a0f2e) drop-shadow(0 0 1.5px #2a0f2e) drop-shadow(0 3px 0 #2a0f2e) drop-shadow(0 0 10px rgba(255,190,90,.45))!important}
+html:root:root body .dmg.crit{font-size:60px!important;background:linear-gradient(180deg,#fffbe6 0,#ffe36a 34%,#ff9a1f 62%,#e8380f 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;
+  filter:drop-shadow(0 0 1px #3a0806) drop-shadow(0 0 1.5px #3a0806) drop-shadow(0 0 2px #3a0806) drop-shadow(0 4px 0 #3a0806) drop-shadow(0 0 18px rgba(255,120,30,.75))!important}
+html:root:root body .dmg.crit::before{content:"¡CRÍTICO!"!important;display:block;margin:0 auto 2px;width:max-content;font:italic 900 15px/1 var(--f-dmg,var(--f-num))!important;letter-spacing:1px!important;-webkit-text-fill-color:#fff6d8!important;background:none!important;filter:none}
+html:root:root body .dmg.hurt{font-size:30px!important;background:linear-gradient(180deg,#ffe0e0,#ff5a6a 55%,#c4102a)!important;-webkit-background-clip:text!important;background-clip:text!important;filter:drop-shadow(0 0 1px #2a0208) drop-shadow(0 0 1.5px #2a0208) drop-shadow(0 3px 0 #2a0208) drop-shadow(0 0 10px rgba(255,60,80,.5))!important}
+html:root:root body .dmg.heal,html:root:root body .dmg.cura{font-size:32px!important;background:linear-gradient(180deg,#f2ffe0,#7cf07a 50%,#1fb24a)!important;-webkit-background-clip:text!important;background-clip:text!important;filter:drop-shadow(0 0 1px #032a10) drop-shadow(0 0 1.5px #032a10) drop-shadow(0 3px 0 #032a10) drop-shadow(0 0 12px rgba(90,255,140,.55))!important}
+html:root:root body .dmg.miss{font-size:24px!important;background:linear-gradient(180deg,#ffffff,#b8c6e0)!important;-webkit-background-clip:text!important;background-clip:text!important}
+html:root:root body .dmg.xp{font-size:20px!important}
+html:root:root body .dmgstar{width:120px!important;height:120px!important;filter:drop-shadow(0 0 12px rgba(255,140,40,.8))}
+@media (max-width:900px),(max-height:520px){
+  html:root:root body .dmg{font-size:26px!important}html:root:root body .dmg.crit{font-size:42px!important}html:root:root body .dmg.crit::before{font-size:12px!important}
+  html:root:root body .dmg.hurt,html:root:root body .dmg.heal,html:root:root body .dmg.cura{font-size:24px!important}html:root:root body .dmgstar{width:86px!important;height:86px!important}
+}
+/* nombre de la habilidad al lanzarla */
+#skNombre{position:fixed;left:50%;top:21%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;z-index:6;white-space:nowrap;
+  font:italic 900 34px/1 var(--f-dmg,var(--f-num));letter-spacing:.5px;color:#fff;-webkit-text-fill-color:#fff;
+  text-shadow:0 0 2px #0b0e22,0 0 2px #0b0e22,0 3px 0 #0b0e22,0 0 16px var(--c),0 0 32px var(--c)}
+#skNombre::before,#skNombre::after{content:"";position:absolute;top:50%;width:90px;height:2px;background:linear-gradient(90deg,transparent,var(--c));box-shadow:0 0 8px var(--c)}
+#skNombre::before{right:calc(100% + 12px)}#skNombre::after{left:calc(100% + 12px);transform:scaleX(-1)}
+#skNombre.va{animation:skN 1.25s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes skN{0%{opacity:0;transform:translate(-50%,-50%) scale(1.7);filter:blur(4px)}14%{opacity:1;transform:translate(-50%,-50%) scale(.96);filter:none}24%{transform:translate(-50%,-50%) scale(1.02)}78%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
+@media (max-width:900px),(max-height:520px){#skNombre{font-size:22px;top:24%}#skNombre::before,#skNombre::after{width:44px}}
+/* ---------- barra de vida sobre los monstruos: cristal oscuro, filo fino, relleno con brillo y punto de elemento ---------- */
+html:root:root body .tag .hb{position:relative!important;width:76px!important;height:8px!important;margin:4px auto 0!important;border-radius:99px!important;border:0!important;overflow:visible!important;
+  background:linear-gradient(180deg,rgba(8,10,26,.9),rgba(26,30,60,.85))!important;box-shadow:0 0 0 1px rgba(255,236,200,.55),0 0 0 2.5px rgba(8,10,26,.7),0 2px 6px rgba(0,0,0,.45)!important}
+html:root:root body .tag .hb i{position:absolute!important;left:1px!important;top:1px!important;bottom:1px!important;right:auto!important;max-width:calc(100% - 2px);border-radius:99px!important;
+  background:linear-gradient(180deg,#ffd3c8 0,#ff6a5a 38%,#d81f35 70%,#8e0c22 100%)!important;box-shadow:0 0 6px rgba(255,70,70,.55),inset 0 1px 0 rgba(255,255,255,.6)!important;transition:width .25s ease-out}
+html:root:root body .tag .hb u{position:absolute;left:-12px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--e) 45%,#0b0e22 100%);box-shadow:0 0 0 1px rgba(8,10,26,.85),0 0 6px var(--e)}
+html:root:root body .tag.mob .nm,html:root:root body .tag.boss .nm{font-weight:800!important;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.7)!important}
+html:root:root body .tag .lvc{display:inline-block;margin-right:4px;padding:1px 5px;border-radius:6px;background:rgba(10,14,36,.82);box-shadow:0 0 0 1px rgba(255,214,140,.5);font-size:.82em;color:#ffe3a0!important}
+html:root:root body .tag.boss .hb{width:104px!important;height:10px!important;box-shadow:0 0 0 1.5px #ffd98a,0 0 0 3px rgba(8,10,26,.75),0 0 12px rgba(255,170,60,.55)!important}
+html:root:root body .tag.boss .hb i{background:linear-gradient(180deg,#ffe9b0 0,#ffae3a 35%,#e8461a 70%,#8e1408 100%)!important}
+/* ---------- barra épica de jefes y MVP ---------- */
+#jefeBar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);width:min(620px,62vw);z-index:5;pointer-events:none;display:flex;align-items:center;gap:0;
+  opacity:0;transition:opacity .35s,transform .35s;filter:drop-shadow(0 8px 18px rgba(4,6,20,.55))}
+#jefeBar.on{opacity:1}
+#jefeBar .jb-p{position:relative;flex:none;width:86px;height:86px;border-radius:50%;z-index:2;background:radial-gradient(circle at 50% 40%,var(--e),#1a1036 62%,#0a0b1e);
+  box-shadow:0 0 0 2.5px #ffd98a,0 0 0 5px #2a1608,0 0 0 6.5px #c48a32,0 0 22px var(--e);overflow:hidden}
+#jefeBar .jb-p img{width:118%;height:118%;margin:-9% 0 0 -9%;object-fit:cover}
+#jefeBar .jb-p::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 -14px 20px rgba(10,6,30,.65),inset 0 3px 6px rgba(255,240,200,.35)}
+#jefeBar .jb-lv{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);z-index:3;padding:2px 9px;border-radius:9px;font:900 13px/1.1 var(--f-num,system-ui);color:#2a1604;background:linear-gradient(#ffe9a8,#e3a43a);box-shadow:0 0 0 1.5px #2a1608}
+#jefeBar .jb-c{flex:1;margin-left:-22px;padding:8px 16px 10px 32px;border-radius:0 14px 14px 0;background:linear-gradient(180deg,rgba(32,16,44,.92),rgba(12,10,28,.94));box-shadow:inset 0 0 0 1px rgba(255,214,140,.55),inset 0 1px 0 rgba(255,236,190,.3)}
+#jefeBar .jb-t{display:flex;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden}
+#jefeBar .jb-t b{font:italic 900 20px/1.1 var(--f-dmg,var(--f-num));color:#fff1d0;text-shadow:0 2px 0 #2a0a14,0 0 10px rgba(255,140,60,.5);overflow:hidden;text-overflow:ellipsis}
+#jefeBar .jb-t small{font:800 10.5px/1 var(--f-ui,system-ui);letter-spacing:1.4px;color:#ffcf6a;padding:3px 7px;border-radius:6px;background:rgba(120,30,20,.55);box-shadow:0 0 0 1px rgba(255,170,80,.5)}
+#jefeBar .jb-b{position:relative;height:16px;margin:6px 0 5px;border-radius:5px;background:#140a14;box-shadow:0 0 0 1.5px #c48a32,0 0 0 3px #1a0c08;overflow:hidden}
+#jefeBar .jb-b i,#jefeBar .jb-b s{position:absolute;left:0;top:0;bottom:0;transform-origin:left}
+#jefeBar .jb-b s{right:0;background:#fff4d8;opacity:.8;transition:transform .9s .35s ease-out}
+#jefeBar .jb-b i{right:0;background:linear-gradient(180deg,#ffd0a0 0,#ff5a2a 32%,#d0141e 66%,#6a0610 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.4);transition:transform .2s ease-out}
+#jefeBar .jb-b::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(10,4,8,.55) calc(10% - 1px) 10%)}
+#jefeBar .jb-b em{position:absolute;right:8px;top:50%;transform:translateY(-50%);z-index:2;font:800 11.5px/1 var(--f-num,system-ui);font-style:normal;color:#fff;text-shadow:0 1px 2px #000}
+#jefeBar .jb-g{display:flex;gap:6px;flex-wrap:nowrap;overflow:hidden}
+#jefeBar .jb-g span{display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 4px;border-radius:99px;font:700 11px/1.3 var(--f-ui,system-ui);color:#e8ecff;background:rgba(120,140,220,.14);box-shadow:0 0 0 1px rgba(255,214,140,.25);white-space:nowrap}
+#jefeBar .jb-g span i{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--e) 45%,#0b0e22);box-shadow:0 0 6px var(--e)}
+#jefeBar.on ~ #tgt,body.jefe #tgt{display:none!important}
+@media (max-width:900px),(max-height:520px){#jefeBar{top:calc(env(safe-area-inset-top,0px) + 64px);width:min(430px,52vw)}#jefeBar .jb-p{width:60px;height:60px}#jefeBar .jb-c{margin-left:-16px;padding:5px 10px 7px 22px}
+  #jefeBar .jb-t b{font-size:15px}#jefeBar .jb-t small{font-size:9px;letter-spacing:.8px}#jefeBar .jb-b{height:11px;margin:4px 0 3px}#jefeBar .jb-g span{font-size:10px}#jefeBar .jb-g span:nth-child(n+3){display:none}#jefeBar .jb-lv{font-size:11px}}
+#jefeBar{top:calc(env(safe-area-inset-top,0px) + 108px)}
+#jefeBar .jb-t b{padding-right:6px;flex:0 1 auto;min-width:0}
+#jefeBar .jb-lv{white-space:nowrap}
+@media (max-width:900px),(max-height:520px){#jefeBar{top:calc(env(safe-area-inset-top,0px) + 88px)}}
+@media (max-width:900px),(max-height:520px){#jefeBar{left:calc(50% + 46px);width:min(400px,46vw)}#jefeBar .jb-lv{bottom:-4px;padding:1px 6px}}
+/* Aguja del Alba: cartel de piso superado */
+#torreFin{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:20;min-width:300px;padding:18px 22px 16px;text-align:center;border-radius:16px;
+  background:linear-gradient(180deg,rgba(28,34,74,.95),rgba(12,14,36,.97));box-shadow:0 0 0 1.5px #ffd98a,0 0 0 4px rgba(12,14,36,.8),0 20px 50px rgba(0,0,0,.55),0 0 40px rgba(159,208,255,.25);animation:tfIn .45s cubic-bezier(.2,.9,.3,1.2)}
+#torreFin b{display:block;font:italic 900 28px/1.1 var(--f-dmg,var(--f-num));color:#fff3d0;text-shadow:0 3px 0 #1a0e20,0 0 18px rgba(255,200,110,.55)}
+#torreFin small{display:block;margin:8px 0 14px;font:700 13px/1.4 var(--f-ui,system-ui);color:#cfd8ff}
+#torreFin div{display:flex;gap:10px;justify-content:center}#torreFin button{min-height:44px;min-width:120px}
+@keyframes tfIn{from{opacity:0;transform:translate(-50%,-50%) scale(.7)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}

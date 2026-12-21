@@ -155,7 +155,8 @@ function stepTo(e, tx, tz, dt, spd) {
   if (moved < s * .3 && !e.detour) { e.stuck = (e.stuck || 0) + dt; if (e.stuck > .35) { e.stuck = 0; const sd = Math.random() < .5 ? 1 : -1; e.detour = { x: e.x + (-dz / d) * 5 * sd + dx / d * 1.5, z: e.z + (dx / d) * 5 * sd + dz / d * 1.5, t: .9 } } } else e.stuck = 0;
   return false;
 }
-function placeEnt(e) { e.o.position.set(e.x, G.W.H(e.x, e.z), e.z); e.o.rotation.y = e.face }
+// el cuerpo gira hacia donde mira en unos cuadros (no de golpe): giros suaves al cambiar de objetivo o de rumbo
+function placeEnt(e) { e.o.position.set(e.x, G.W.H(e.x, e.z), e.z); const f = e.face || 0; e._ry = e._ry == null || Math.abs(Math.atan2(Math.sin(f - e._ry), Math.cos(f - e._ry))) > 3.0 && e.dead ? f : lerpA(e._ry, f, .28); e.o.rotation.y = e._ry }
 
 // ---------------- jugador ----------------
 function jobOf(id) { return JOBS[id] || JOBS[(ADV[id] || {}).base] || JOBS.guardian }
@@ -747,9 +748,11 @@ function vestir() { G.map === 'lumen' ? talk('lia') : log('El vestidor está en 
 
 // ---------------- HUD ----------------
 function log(t, c) { const d = document.createElement('div'); d.className = c || ''; d.textContent = t; const ch = $i('log'); ch.appendChild(d); while (ch.children.length > 40) ch.firstChild.remove() }
-function floatTxt(x, y, z, t, c) { const p = new T.Vector3(x, G.W.H(x, z) + y, z), dx = rnd(-14, 14);
-  if (c === 'crit') { const st = document.createElement('div'); st.className = 'dmgstar'; OV.appendChild(st); G.dmg.push({ el: st, p, t: 0, dx }) }   // estallido detrás del crítico (RO NW / RO3)
-  const el = document.createElement('div'); el.className = 'dmg ' + (c || ''); el.textContent = t; OV.appendChild(el); G.dmg.push({ el, p, t: 0, dx }) }
+// números de daño: entran de golpe (escala 2,3 → 1 con rebote), suben en arco y cada uno toma su carril para no taparse
+let _carril = 0;
+function floatTxt(x, y, z, t, c) { const p = new T.Vector3(x, G.W.H(x, z) + y, z), ln = (_carril = (_carril + 1) % 4), dx = (ln % 2 ? 1 : -1) * (18 + ln * 16) + rnd(-6, 6), dy = ln * (GFX.movil ? 26 : 34), k = c === 'crit' ? 1.35 : 1, big = c === 'crit' || c === 'alerta';
+  if (c === 'crit') { const st = document.createElement('div'); st.className = 'dmgstar'; OV.appendChild(st); G.dmg.push({ el: st, p, t: 0, dx, dy, k, st: 1 }) }   // estallido detrás del crítico
+  const el = document.createElement('div'); el.className = 'dmg ' + (c || ''); el.textContent = t; OV.appendChild(el); G.dmg.push({ el, p, t: 0, dx, dy, k, big }) }
 let hudT = 0;
 function updHud(force) {
   if (!force && (hudT += 1) % 6) return; const m = stats(), me = G.me;
@@ -780,7 +783,7 @@ function updTags() {
     let html, head = '', cls;
     if (e.kind === 'mob') { const sel = G.tgt === e, show = sel || e.hitT && G.t - e.hitT < 6 || e.d.boss, dl = e.d.lv - S.L;
       cls = 'tag ' + (e.d.boss ? 'boss' : 'mob' + (dl >= 8 ? ' vh' : dl >= 4 ? ' hi' : dl <= -10 ? ' gr' : '')) + (sel ? ' sel' : '');
-      html = `<span class="nm"><b class="lvc">${e.d.boss ? '☠ ' : ''}Nv ${e.d.lv}</b>${esc(e.name)}</span>` + (show ? `<div class="hb"><i style="width:${Math.max(0, e.hp / e.mhp * 100).toFixed(1)}%"></i></div>` : '') }
+      html = `<span class="nm"><b class="lvc">${e.d.boss ? '☠ ' : ''}Nv ${e.d.lv}</b>${esc(e.name)}</span>` + (show ? `<div class="hb"><i style="width:${Math.max(0, e.hp / e.mhp * 100).toFixed(1)}%"></i><u style="--e:${(ELEM_C[mobX(e.k).e] || '#c9c4b8')}"></u></div>` : '') }
     else if (e.kind === 'npc') { cls = 'tag npc'; const mk = e.npc.id === 'ilsa' && q ? (S.qn >= q.n ? 'done' : 'new') : e.npc.id === 'oren' && S.L >= 10 && !ADV[S.cls] ? 'new' : '';
       head = mk ? `<span class="qm${mk === 'done' ? ' done' : ''}">${mk === 'done' ? '?' : '!'}</span>` : '';
       html = esc(e.name) + (e.npc.sub ? `<small>${esc(e.npc.sub)}</small>` : '') }
@@ -803,9 +806,12 @@ function updTags() {
     const y0 = v.sube ? v.y - tg._hh : v.y, r = [v.x - tg._w / 2 - 3, y0 - 2, v.x + tg._w / 2 + 3, y0 + tg._hh + 2];
     const choca = v.pri > 1 && usados.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1]);
     tg.style.visibility = choca ? 'hidden' : ''; if (!choca) usados.push(r) }
-  for (let i = G.dmg.length - 1; i >= 0; i--) { const d = G.dmg[i]; d.t += 1 / 60; _v.copy(d.p).project(cam); const pop = d.t < .12 ? 1 + (1 - d.t / .12) * .6 : 1;
-    d.el.style.left = ((_v.x + 1) / 2 * w + d.dx * d.t) + 'px'; d.el.style.top = ((1 - _v.y) / 2 * h - d.t * 55) + 'px'; d.el.style.opacity = Math.min(1, 2.2 - d.t * 2.2); d.el.style.transform = `translate(-50%,-50%) scale(${pop})`;
-    if (d.t > 1) { d.el.remove(); G.dmg.splice(i, 1) } }
+  for (let i = G.dmg.length - 1; i >= 0; i--) { const d = G.dmg[i]; d.t += 1 / 60; _v.copy(d.p).project(cam); const T_ = d.t / d.k, u = Math.min(1, T_ / .14);
+    // golpe: entra a 2,3× y cae a 1 con un rebote corto; el crítico tiembla al entrar
+    const pop = T_ < .14 ? 2.3 - 1.45 * (1 - Math.pow(1 - u, 3)) : T_ < .24 ? .85 + .15 * Math.sin((T_ - .14) / .1 * Math.PI / 2) : 1, sh = d.big && T_ < .22 ? (Math.random() - .5) * 7 : 0;
+    const sube = 62 * (1 - Math.pow(1 - Math.min(1, T_ / .9), 2)) + d.dy;
+    d.el.style.left = ((_v.x + 1) / 2 * w + d.dx * Math.min(1, T_ * 1.6) + sh) + 'px'; d.el.style.top = ((1 - _v.y) / 2 * h - sube + sh * .6) + 'px'; d.el.style.opacity = T_ < .7 ? 1 : Math.max(0, 1 - (T_ - .7) / .3); d.el.style.transform = `translate(-50%,-50%) scale(${d.st ? pop * .9 : pop})`;
+    if (T_ > 1) { d.el.remove(); G.dmg.splice(i, 1) } }
 }
 // Minimapa redondo centrado en el jugador (norte arriba). Los portales fuera de la vista quedan pegados al borde.
 function drawMini() {
