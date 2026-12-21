@@ -196,7 +196,7 @@ function cajon(on) {
   let c = $i('cajon'); if (!c) { c = document.createElement('div'); c.id = 'cajon'; document.body.appendChild(c);
     c.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { cajon(false); const [x, y] = b.dataset.c.split('.'); return CAJON[x][1][y][3]() } if (e.target.closest('.cj-f,.cj-x')) cajon(false) }) }
   if (on) { const p = typeof PROG !== 'undefined' ? PROG.pend() : {}, d = { atr: p.a, hab: p.h, ev: eventosPend() };
-    c.innerHTML = `<div class="cj-f"></div><div class="cj" role="dialog" aria-label="Menú"><div class="cj-h"><div><b>${esc(S.name)}</b><small>Nivel ${S.L} · ${esc(CL[S.cls].n)}</small></div><button class="cj-x" aria-label="Cerrar">×</button></div>
+    c.innerHTML = `<div class="cj-f"></div><div class="cj" role="dialog" aria-label="Menú"><div class="cj-h"><div><b>${esc(S.name)}</b><small>Nivel ${S.L} · ${esc((CL[S.cls] || (typeof ADV !== "undefined" && ADV[S.cls]) || (typeof JOBS !== "undefined" && JOBS[S.cls]) || {}).n || "")}</small></div><button class="cj-x" aria-label="Cerrar">×</button></div>
       <div class="cj-m"><span><i style="background:radial-gradient(#ffe99a,#d59a1c)"></i>${S.z.toLocaleString('de-DE')} zeny</span><span><i style="background:radial-gradient(#d9f4ff,#4aa8ff)"></i>${S.cris.toLocaleString('de-DE')} cristales</span></div>` +
       CAJON.map(([t, l], x) => (t ? `<div class="cj-t">${t}</div>` : '') + `<div class="cj-g">` + l.map(([k, n, i], y) => `<button class="cj-b" data-c="${x}.${y}"><span class="ic2">${svgI(k, 1.8, null, i)}</span>${n}${d[k] ? '<b class="dot"></b>' : ''}</button>`).join('') + '</div>').join('') + '</div>'; void c.offsetWidth }
   c.classList.toggle('on', !!on) }

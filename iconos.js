@@ -174,7 +174,9 @@ const ICON = (() => {
     return `<span class="i3" style="--c:${c}"><i class="i3e"></i><img class="i3b" src="${u}.png?v=${window.ICV}" alt="" draggable="false">${L[f] ? `<i class="i3f" style="--m:url(${u}_fx.png?v=${window.ICV})"></i>` : ''}</span>`;
   }
 
+  const normN = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   return function ICON(k, c, n) {
+    if (n && window.SKP) { const id = window.SKP[normN(n)]; if (id) return `<span class="i3 skp" style="--c:${c || '#9fd0ff'}"><img class="i3b" src="ui/ico/sk/${id}.webp?v=${window.ICV}" alt="" draggable="false" loading="lazy"></span>` }
     defs();
     let p = SUELTO[k], extra = '';
     if (!p && n) for (const [re, q] of KW) if (re.test(n)) { p = q; break }

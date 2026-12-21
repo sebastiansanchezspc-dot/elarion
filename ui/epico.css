@@ -1,0 +1,84 @@
+/* ui/epico.css — 2026-12-21. Va al final de todo.
+   1. Los íconos de arriba (Tienda, Equipo, Habilidades, Eventos, Menú) más grandes y nítidos, con nombre legible.
+   2. Los íconos pintados de habilidades (ui/ico/sk/*.webp) llenan su botón.
+   3. Pantalla de Equipo más épica sin mover nada de lugar: luz de atardecer y viñeta sobre la escena,
+      casillas como medallones de cristal oscuro con anillo de oro fino, y panel de cristal azul noche con filo dorado. */
+
+/* ---------- 1. íconos de arriba ---------- */
+html:root:root body.enjuego #menu{gap:10px!important;align-items:flex-start!important}
+html:root:root body.enjuego #menu .mb{min-width:60px!important;width:auto!important;height:auto!important;padding:0!important;display:grid!important;justify-items:center!important;gap:2px!important}
+html:root:root #menu .mb .mbi{width:56px!important;height:56px!important;transform:none!important;background:radial-gradient(circle at 50% 46%,rgba(255,236,190,.28),rgba(20,26,56,.55) 58%,rgba(20,26,56,0) 72%)!important;filter:drop-shadow(0 3px 4px rgba(8,10,30,.55))!important}
+html:root:root #menu .mb:hover .mbi,html:root:root #menu .mb:active .mbi{transform:translateY(-2px) scale(1.07)!important}
+html:root:root body.enjuego #menu .mb>span{display:block!important;font:800 13px/1.1 var(--f-ui,system-ui)!important;color:#fff!important;-webkit-text-stroke:3px rgba(20,26,62,.85)!important;paint-order:stroke fill!important;letter-spacing:.1px}
+html:root:root body.enjuego #menu .mb .dot{right:calc(50% - 24px)!important;top:2px!important}
+@media (max-width:900px),(max-height:520px){
+  html:root:root body.enjuego #menu{gap:5px!important}
+  html:root:root body.enjuego #menu .mb{min-width:48px!important;width:auto!important;height:auto!important;min-height:58px!important}
+  html:root:root #menu .mb .mbi{width:44px!important;height:44px!important}
+  html:root:root body.enjuego #menu .mb>span{font-size:11px!important;white-space:nowrap!important;-webkit-text-stroke:2.5px rgba(20,26,62,.85)!important}
+  html:root:root body.enjuego #menu .mb .dot{right:calc(50% - 20px)!important}
+}
+
+/* ---------- 2. habilidades pintadas ---------- */
+.i3.skp{position:absolute;inset:0;display:block;border-radius:inherit;overflow:hidden;pointer-events:none}
+.i3.skp .i3b{position:absolute;left:-13%;top:-13%;width:126%;height:126%;max-width:none;object-fit:contain;filter:none}
+.sk .face:has(.skp),.f-sk:has(.skp){background:radial-gradient(circle at 50% 40%,#2a3660,#121830 70%)!important}
+.hb-ic:has(.skp){position:relative;overflow:hidden;border-radius:50%}
+
+/* ---------- 3. pantalla de Equipo ---------- */
+#equipo::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 46% 60% at 34% 52%,rgba(255,210,140,.0) 40%,rgba(255,170,90,.0) 55%,rgba(22,12,48,.72) 100%),
+    linear-gradient(180deg,rgba(255,150,70,.42) 0%,rgba(230,110,90,.16) 32%,rgba(60,30,100,.12) 60%,rgba(14,10,36,.7) 100%),
+    conic-gradient(from 200deg at 34% -10%,transparent 0 6deg,rgba(255,230,170,.26) 8deg,transparent 12deg 18deg,rgba(255,230,170,.2) 21deg,transparent 25deg 33deg,rgba(255,230,170,.22) 36deg,transparent 40deg 360deg);
+  mix-blend-mode:normal}
+/* nombre y poder */
+#equipo .hx-pow b,#equipo .hx-pow strong{color:#ffd77a!important;text-shadow:0 0 12px rgba(255,190,80,.55)}
+/* casillas: medallones */
+#equipo .hx-slot{width:62px!important;height:62px!important;border-radius:50%!important;
+  background:radial-gradient(circle at 50% 38%,rgba(70,86,150,.72),rgba(14,18,44,.88) 68%)!important;
+  box-shadow:0 0 0 1.5px rgba(255,214,140,.85),0 0 0 4px rgba(20,24,56,.55),0 0 0 5px rgba(255,214,140,.35),0 6px 14px rgba(6,8,24,.55),inset 0 -8px 14px var(--rc,rgba(120,160,255,.25))!important}
+#equipo .hx-slot.vac{box-shadow:0 0 0 1.5px rgba(255,214,140,.6),0 0 0 4px rgba(20,24,56,.5),0 0 0 5px rgba(255,214,140,.22),0 6px 14px rgba(6,8,24,.5)!important}
+#equipo .hx-slot .hx-ic{position:absolute!important;inset:6px!important;width:auto!important;height:auto!important}
+#equipo .hx-slot.vac .i3b{opacity:.55;filter:grayscale(.3) brightness(1.4) drop-shadow(0 1px 1px rgba(0,0,0,.5))!important}
+#equipo .hx-slot.on,#equipo .hx-slot:hover{box-shadow:0 0 0 2px #ffe3a0,0 0 0 4px rgba(20,24,56,.55),0 0 0 6px rgba(255,214,140,.55),0 0 18px rgba(255,200,110,.65)!important}
+/* panel derecho: cristal azul noche con filo dorado */
+#equipo .hx-side{background:linear-gradient(180deg,rgba(26,32,70,.86),rgba(14,18,44,.9))!important;color:#eef2ff!important;
+  border:1px solid rgba(255,214,140,.55)!important;box-shadow:0 0 0 4px rgba(14,18,44,.35),0 18px 40px rgba(6,8,24,.55),inset 0 1px 0 rgba(255,236,190,.25)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#equipo .hx-side *{--tx:#eef2ff}
+#equipo .hx-side :is(button,small,span,p,b,em,h3,h4){color:inherit}
+#equipo :is(.hx-tabs button,.hx-sub button){color:#c8d0f0!important;-webkit-text-stroke:0!important}
+#equipo :is(.hx-tabs button.on,.hx-sub button.on){color:#ffd77a!important}
+#equipo :is(.hx-tabs button.on,.hx-sub button.on)::after{background:#ffd77a!important}
+#equipo .hx-side .hx-h{color:#ffd77a!important}
+#equipo .hx-side :is(.hx-p,.hx-tools small){color:#aab4d8!important}
+#equipo .hx-tile{background:radial-gradient(circle at 50% 30%,rgba(60,74,130,.55),rgba(10,14,36,.8))!important;box-shadow:inset 0 0 0 1px rgba(255,214,140,.22),inset 0 -10px 14px var(--rc,transparent)!important;border-radius:10px!important}
+#equipo .hx-tile.vac{background:rgba(10,14,36,.45)!important;box-shadow:inset 0 0 0 1px rgba(160,176,230,.14)!important}
+#equipo .hx-mini{color:#ffd77a!important}
+#equipo .hx-tabs small{color:#ffd77a!important;opacity:.85}
+#equipo .hx-pow{font-size:1.05em}
+html:root:root #equipo .hx-slot .hx-hx{inset:-5px!important;border-radius:50%!important;border:1.5px solid rgba(255,214,140,.9)!important;background:radial-gradient(circle at 50% 36%,rgba(84,100,170,.75),rgba(12,16,40,.92) 70%)!important;box-shadow:inset 0 -8px 12px var(--rc,rgba(110,150,255,.22)),0 0 0 3px rgba(16,20,48,.5)!important}
+html:root:root #equipo .hx-slot.vac .hx-hx{border-color:rgba(255,214,140,.55)!important}
+html:root:root #equipo .hx-slot{box-shadow:0 6px 14px rgba(6,8,24,.45)!important;background:none!important}
+html:root:root #equipo .hx-slot.on .hx-hx,html:root:root #equipo .hx-slot:hover .hx-hx{border-color:#ffe3a0!important;box-shadow:0 0 16px rgba(255,200,110,.7),inset 0 -8px 12px var(--rc,rgba(110,150,255,.22))!important}
+html:root:root #equipo .hx-tabs button{color:#c8d0f0!important;-webkit-text-stroke:0!important}
+html:root:root #equipo .hx-tabs button.on{color:#ffd77a!important}
+html:root:root #equipo .hx-side>.hx-tabs button{color:#c8d0f0!important}
+html:root:root #equipo .hx-side>.hx-tabs button.on{color:#ffd77a!important;box-shadow:inset 0 -3px 0 #ffd77a!important}
+html:root:root #equipo .hx-sub button.on{color:#ffd77a!important;box-shadow:inset 0 -2px 0 #ffd77a!important}
+@media (max-width:900px),(max-height:520px){
+  html:root:root body.enjuego.barra #act{transform:translateX(-50%) scale(.88)!important}
+}
+/* ---------- habilidades: pestañas de clase tocables y nombres que caben ---------- */
+html:root:root #prog .hb-cl button{min-height:44px!important}
+html:root:root #prog .hb-nn{font-size:11.5px!important;letter-spacing:-.2px;overflow:visible!important;text-overflow:clip!important;white-space:normal!important;line-height:1.05!important;word-break:normal}
+/* ---------- habilidades: la ficha de la derecha en el mismo cristal azul noche con filo dorado ---------- */
+html:root:root #prog .hb-d{background:linear-gradient(180deg,rgba(26,32,70,.9),rgba(14,18,44,.93))!important;color:#eef2ff!important;border:1px solid rgba(255,214,140,.55)!important;box-shadow:0 18px 40px rgba(6,8,24,.55),inset 0 1px 0 rgba(255,236,190,.25)!important}
+html:root:root #prog .hb-d :is(b,h2,h3,p,span,div){color:inherit}
+html:root:root #prog .hb-d :is(small,em){color:#aab4d8!important}
+html:root:root #prog .hb-d :is(h2,h3,.hb-dn,b:first-of-type){color:#fff}
+html:root:root #prog .hb-d *:not(button):not(button *){color:#e6ebff!important;-webkit-text-stroke:0!important}
+html:root:root #prog .hb-d :is(small,em,.hb-dt,.hb-k){color:#b4bee2!important}
+html:root:root #prog .hb-d :is(b,strong){color:#ffd77a!important}
+html:root:root #prog .hb-d h2,html:root:root #prog .hb-d h3{color:#fff!important}
+html:root:root body #prog#prog .hb-d .hb-dt .v,html:root:root body #prog#prog .hb-d p{color:#e6ebff!important;-webkit-text-fill-color:#e6ebff!important}
+html:root:root body #prog#prog .hb-d .hb-dt>span,html:root:root body #prog#prog .hb-d .hb-dt b{color:#9fc4ff!important;-webkit-text-fill-color:#9fc4ff!important}
