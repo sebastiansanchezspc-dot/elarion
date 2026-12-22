@@ -775,7 +775,7 @@ const _v = new T.Vector3();
 // Arriba de la cabeza solo van los avisos: misión (! ?), globos de chat y carteles de venta.
 function updTags() {
   // zonas de la pantalla con paneles: ningún nombre, globo ni signo se monta encima
-  const w = innerWidth, h = innerHeight, q = QUESTS[S.q], vis = []; if (!updTags.z || (updTags.n = (updTags.n || 0) + 1) % 30 === 0) updTags.z = [...document.querySelectorAll('#menu,#quest,#me,#mapbox,#act>*,#chat')].map(n => n.getBoundingClientRect()).filter(r => r.width).map(r => [r.left, r.top, r.right, r.bottom]);
+  const w = innerWidth, h = innerHeight, q = QUESTS[S.q], vis = []; if (!updTags.z || (updTags.n = (updTags.n || 0) + 1) % 30 === 0) updTags.z = [...document.querySelectorAll('#menu,#quest,#me,#mapbox,#act>*,#chat,#jefeBar.on')].map(n => n.getBoundingClientRect()).filter(r => r.width).map(r => [r.left, r.top, r.right, r.bottom]);
   for (const e of G.ents) {
     const tg = e.tag; if (!e.o.visible || !e.o.parent || dist(e, G.me) > 48 || e.dead) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue }
     const gy = e.o.position.y; _v.set(e.x, gy - .05, e.z).project(cam); if (_v.z > 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue }
@@ -783,7 +783,8 @@ function updTags() {
     let html, head = '', cls;
     if (e.kind === 'mob') { const sel = G.tgt === e, show = sel || e.hitT && G.t - e.hitT < 6 || e.d.boss, dl = e.d.lv - S.L;
       cls = 'tag ' + (e.d.boss ? 'boss' : 'mob' + (dl >= 8 ? ' vh' : dl >= 4 ? ' hi' : dl <= -10 ? ' gr' : '')) + (sel ? ' sel' : '');
-      html = `<span class="nm" style="--e:${(ELEM_C[mobX(e.k).e] || '#c9c4b8')}"><b class="lvc">Nv ${e.d.lv}</b>${esc(e.name)}</span>` + (show ? `<div class="hb"><i style="width:${Math.max(0, e.hp / e.mhp * 100).toFixed(1)}%"></i></div>` : '') }
+      if (e.d.rare) cls += ' rare';
+      html = `<div class="mp" style="--e:${(ELEM_C[mobX(e.k).e] || '#c9c4b8')}"><i class="me"></i><b class="ml"><small>Nv</small>${e.d.lv}</b><span class="mn">${esc(e.name)}</span></div>` + (show ? `<div class="mb"><s></s><i></i></div>` : '') }
     else if (e.kind === 'npc') { cls = 'tag npc'; const mk = e.npc.id === 'ilsa' && q ? (S.qn >= q.n ? 'done' : 'new') : e.npc.id === 'oren' && S.L >= 10 && !ADV[S.cls] ? 'new' : '';
       head = mk ? `<span class="qm${mk === 'done' ? ' done' : ''}">${mk === 'done' ? '?' : '!'}</span>` : '';
       html = esc(e.name) + (e.npc.sub ? `<small>${esc(e.npc.sub)}</small>` : '') }
@@ -792,6 +793,8 @@ function updTags() {
       html = esc(e.name) + (e.fk && e.fk.cls && (CL[e.fk.cls] || ADV[e.fk.cls]) ? `<small>${esc((CL[e.fk.cls] || ADV[e.fk.cls]).n)}</small>` : '') }
     if (tg.className !== cls) tg.className = cls;
     if (tg._h !== html) { tg.innerHTML = html; tg._h = html; tg._w = 0 }
+    if (e.kind === 'mob') { const bi = tg._h && tg.lastChild && tg.lastChild.className === 'mb' ? tg.lastChild : null; if (bi) { const k = Math.max(0, Math.min(1, e.hp / e.mhp)), n = performance.now(), dt = Math.min(.1, (n - (e._lt || n)) / 1000); e._lt = n;
+        e._lag = e._lag == null || k > e._lag ? k : Math.max(k, e._lag - dt * (e._lag - k > .25 ? .9 : .45)); bi.lastChild.style.transform = `scaleX(${k})`; bi.firstChild.style.transform = `scaleX(${e._lag})` } }
     const dE = dist(e, G.me), pri = e === G.me ? 0 : e === G.tgt ? 1 : e.kind === 'mob' && e.d.boss ? 2 : e.kind === 'npc' ? 3 : e.kind === 'mob' && e.hitT && G.t - e.hitT < 6 ? 4 : 5 + dE / 100;
     if (pri >= 5 && e.kind === 'mob' && dE > 30) { tg.style.visibility = 'hidden'; continue }
     vis.push({ tg, x: (_v.x + 1) / 2 * w, y: (1 - _v.y) / 2 * h, pri });

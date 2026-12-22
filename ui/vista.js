@@ -2,10 +2,11 @@
 // interfaz discreta para disfrutar el paisaje, y la tecla Z que esconde toda la interfaz.
 (function () {
   const tactil = matchMedia('(pointer:coarse)').matches;
-  const V = { hab: localStorage.getItem('elarion_hab') || (tactil ? 'rueda' : 'barra'), ui: localStorage.getItem('elarion_ui') || 'discreta' };
+  const V = { hab: localStorage.getItem('elarion_hab') || (tactil ? 'rueda' : 'barra'), ui: localStorage.getItem('elarion_ui') || 'discreta', jefe: localStorage.getItem('elarion_jefe') || (tactil || Math.min(innerWidth, innerHeight) < 520 ? 'lado' : 'arriba') };
   function aplicar() {
     document.body.classList.toggle('barra', V.hab === 'barra');
     document.body.classList.toggle('discreta', V.ui === 'discreta');
+    document.body.classList.toggle('jb-lado', V.jefe === 'lado'); document.body.classList.toggle('jb-no', V.jefe === 'oculta');
   }
   aplicar();
   function ocultar(on) {
@@ -27,6 +28,7 @@
       <p class="vj-n" id="vjCal" hidden>Se aplica al volver a entrar. <button data-k="recargar">Aplicar ahora</button></p>
       ${fila('Habilidades', 'Barra abajo al centro con teclas 1–6, o rueda junto al botón de ataque', 'hab', [['barra', 'Barra abajo'], ['rueda', 'Rueda']], V.hab)}
       ${fila('Interfaz', 'Discreta: paneles más pequeños y transparentes para ver el mundo', 'ui', [['discreta', 'Discreta'], ['completa', 'Completa']], V.ui)}
+      ${fila('Barra de jefes', 'Dónde sale la vida del jefe o MVP que peleas: arriba al centro, al costado bajo el mapa, o sólo sobre el monstruo', 'jefe', [['arriba', 'Arriba'], ['lado', 'Al costado'], ['oculta', 'Oculta']], V.jefe)}
       ${fila('Ocultar interfaz', 'Esconde todo para mirar el paisaje o sacar fotos. Tecla Z', 'z', [['si', 'Ocultar']], '')}
       <button class="vj-ay" data-k="ayuda">Controles del juego</button>${REGISTRO.etiqueta()}</div>`, e => {
       const b = e.target.closest('button[data-k]'); if (!b || e.type !== 'click') return; const k = b.dataset.k, v = b.dataset.v;
@@ -35,6 +37,7 @@
       if (k === 'z') { $i('win').hidden = true; return ocultar(true) }
       if (k === 'cal') { localStorage.setItem('elarion_cal', v); $i('vjCal').hidden = v === GFX.cal }
       if (k === 'hab') { V.hab = v; localStorage.setItem('elarion_hab', v); aplicar() }
+      if (k === 'jefe') { V.jefe = v; localStorage.setItem('elarion_jefe', v); aplicar() }
       if (k === 'ui') { V.ui = v; localStorage.setItem('elarion_ui', v); aplicar() }
       b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
     });

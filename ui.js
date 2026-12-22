@@ -73,7 +73,7 @@ const PORT = {};
 let portRT = null, portCam = null;
 function snapPortrait(e, key, opt) {
   if (!e || !e.o || !e.o.parent) return null; opt = opt || {};
-  if (!portRT) { portRT = new T.WebGLRenderTarget(256, 256); portRT.texture.encoding = T.sRGBEncoding; portCam = new T.PerspectiveCamera(30, 1, .05, 80); portCam.layers.set(7) }
+  if (!portRT) { portRT = new T.WebGLRenderTarget(512, 512); portRT.texture.encoding = T.sRGBEncoding; portCam = new T.PerspectiveCamera(30, 1, .05, 80); portCam.layers.set(7) }
   const lights = []; scene.traverse(n => { if (n.isLight) { lights.push(n); n.layers.enable(7) } });
   e.o.traverse(n => n.layers.enable(7));
   const H = opt.H || e.H || 1.8, y = e.o.position.y, f = e.face + (opt.ang != null ? opt.ang : .55);
@@ -84,12 +84,12 @@ function snapPortrait(e, key, opt) {
   scene.background = null; R.setRenderTarget(portRT); R.setClearColor(0, 0); R.clear(); R.render(scene, portCam); R.setRenderTarget(null);
   scene.background = bg; R.setClearColor(cc, ca);
   e.o.traverse(n => n.layers.disable(7)); lights.forEach(l => l.layers.disable(7));
-  const px = new Uint8Array(256 * 256 * 4); R.readRenderTargetPixels(portRT, 0, 0, 256, 256, px);
-  let vis = 0; for (let i = 3; i < px.length; i += 16) if (px[i] > 20) vis++; if (vis < 256 * 256 / 4 * .04) return null;
-  const c1 = document.createElement('canvas'); c1.width = c1.height = 256; const g1 = c1.getContext('2d'), id = g1.createImageData(256, 256);
-  for (let r = 0; r < 256; r++) id.data.set(px.subarray((255 - r) * 1024, (256 - r) * 1024), r * 1024);
+  const px = new Uint8Array(512 * 512 * 4); R.readRenderTargetPixels(portRT, 0, 0, 512, 512, px);
+  let vis = 0; for (let i = 3; i < px.length; i += 16) if (px[i] > 20) vis++; if (vis < 512 * 512 / 4 * .04) return null;
+  const c1 = document.createElement('canvas'); c1.width = c1.height = 512; const g1 = c1.getContext('2d'), id = g1.createImageData(512, 512);
+  for (let r = 0; r < 512; r++) id.data.set(px.subarray((511 - r) * 2048, (512 - r) * 2048), r * 2048);
   g1.putImageData(id, 0, 0);
-  const c2 = document.createElement('canvas'); c2.width = c2.height = 160; const g2 = c2.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(c1, 0, 0, 160, 160);
+  const c2 = document.createElement('canvas'); c2.width = c2.height = 256; const g2 = c2.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(c1, 0, 0, 256, 256);
   return PORT[key] = c2.toDataURL('image/png');
 }
 function mobPortrait(m) {
