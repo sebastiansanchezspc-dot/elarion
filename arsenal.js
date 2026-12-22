@@ -242,6 +242,7 @@ function tocadoE(P, t, tipo, cl) { const D = dCl(t, cl), m = m1E(t), w = taller(
     else if (t === 8) { const co = pintado(D.cor, 'acero'); for (let i = 0; i < 3; i++) w.p(cuerno([lat(s * (.35 + i * .45), .15 - i * .012, .004), lat(s * (.35 + i * .45), .2 - i * .02, .02), lat(s * (.45 + i * .45), .25 - i * .03, .03), lat(s * (.42 + i * .45), .29 - i * .04, .04)], (.018 - i * .003) * k, { e: .5 }), co); w.p(bola(.012 * k), joya(D.perla), lat(s * .25, .135, .004), undefined, undefined, false) }
     else if (ETX[t]) ETX[t].tocado(w, s, lat, U_, k, m, D, tipo);
     else if (t === 7) for (let i = 0; i < 4; i++) w.p(pluma((.24 - i * .038) * k, .04 * k, .01), i % 2 ? pintado('#efe6cf', 'acero') : m, U_(0, -.005 - i * .013, -.012 - i * .012), [-.4, s * .6, -s * (.32 + i * .33)], [s, 1, 1]) }
+  else if (ETX[t] && ETX[t].gi) ETX[t].gi(w, lat, m, D);
   w.a(H) }
 
 // ---------- espalda ----------

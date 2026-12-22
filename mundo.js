@@ -206,7 +206,7 @@ function hojasTex() {
 }
 
 // ---------- piezas de Blender ----------
-const KIT_VER = 50;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
+const KIT_VER = 51;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
 const KIT = (() => {
   const kits = {}, parts = {}, boxes = {}, tints = {}, WIND = { value: 0 };
   const loader = new T.GLTFLoader(), draco = new T.DRACOLoader(); draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.1/'); loader.setDRACOLoader(draco);
@@ -278,14 +278,15 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
 }`) };
       m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|transl' }
     m.needsUpdate = true;
-    if (!/agua/.test(m.name)) { const pv = m.onBeforeCompile, pk = m.customProgramCacheKey;   // hueco: lo que queda entre la cámara y el héroe se deshace en puntitos (casas, muros, copas)
+    if (!/agua/.test(m.name)) hueco(m);
+  }
+  const hueco = m => { const pv = m.onBeforeCompile, pk = m.customProgramCacheKey;   // hueco: lo que queda entre la cámara y el héroe se deshace en puntitos (casas, muros, copas)
       m.onBeforeCompile = (sh, r) => { pv && pv.call(m, sh, r); sh.uniforms.uHueco = HUECO;
         sh.fragmentShader = 'uniform vec4 uHueco;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 { vec3 hf = -vViewPosition; float ht = dot(hf, uHueco.xyz) / max(dot(uHueco.xyz, uHueco.xyz), 1e-3);
   if (uHueco.w > 0. && ht < .93) { float hd = length(hf - uHueco.xyz * ht) / max(ht, .02) / uHueco.w;   // y lo que está pegado a la cámara (un techo, una copa) se deshace entero
     if (min(smoothstep(.62, 1., hd), smoothstep(.3, .56, length(hf) / length(uHueco.xyz))) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * .98 + .01) discard; } }`) };
-      m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|hueco' }
-  }
+      m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|hueco'; m.needsUpdate = true };
   // copas: el GLB trae normal y color por cara (se veían facetadas); se promedian por posición (2026-12-16)
   function alisar(geo) {
     const p = geo.attributes.position, n = geo.attributes.normal, c = geo.attributes.color, N = p.count, h = new Map(), id = new Int32Array(N), ac = [];
@@ -344,7 +345,7 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
       if (o.teja || o.tela || o.vc || o.cristal) { const ms = mats(n).map(m => /teja/.test(m.name) && o.teja ? tint(m, o.teja) : /tela/.test(m.name) && o.tela ? tint(m, o.tela) : /k_vc/.test(m.name) && o.vc ? tint(m, o.vc) : /cristal/.test(m.name) && o.cristal ? tint(m, o.cristal) : m); n.material = Array.isArray(n.material) ? ms : ms[0] } });
     p.add(c); return c;
   }
-  return { HUECO, load, falta, get, parts: partsOf, box, put, tint, WIND, SNOW, SNOWC, ready: () => NAMES.every(k => kits[k]) };
+  return { HUECO, hueco, load, falta, get, parts: partsOf, box, put, tint, WIND, SNOW, SNOWC, ready: () => NAMES.every(k => kits[k]) };
 })();
 
 // qué pieza usa cada tipo de decoración: [kit, piezas, radio de choque, escala [min,max], tinte, alto (se oculta si tapa al héroe), sombra]

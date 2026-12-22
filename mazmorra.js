@@ -83,7 +83,7 @@ const MAZ = (() => {
   // charco de luz en el piso (suma de luz, se ve como el halo cálido de una antorcha)
   const texCharco = () => ctex('charco', 128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.35, 'rgba(255,255,255,.42)'); gr.addColorStop(.7, 'rgba(255,255,255,.1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
   // sombra de contacto al pie de los muros (oclusión ambiental falsa)
-  const texAO = () => ctex('ao', 64, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(.45, 'rgba(0,0,0,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
+  const texAO = () => ctex('ao', 64, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(.45, 'rgba(0,0,0,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); const l = g.createLinearGradient(0, 0, w, 0); l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(.1, '#000'); l.addColorStop(.9, '#000'); l.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-in'; g.fillStyle = l; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over' });
 
   function piso(g, mp, W, Hh, col) {
     const L = texLosas(col || mp.piedra || '#7a7068'), t = L.clone(), nm = L.userData.normal.clone(); t.needsUpdate = nm.needsUpdate = true; t.repeat.set(W / 12, Hh / 12); nm.repeat.copy(t.repeat);
@@ -146,6 +146,12 @@ const zig = (t, p) => { const w = t * 5 + p, b = Math.floor(w), z = w - b; retur
     if (q === 2) { if (r > .41) return [.52, S, tono * filo]; if (r > .39) return [.7, O, .85 + l * .3]; const lu = r < .27 && Math.hypot(cx - .1, cy) > .22; return lu ? [.68, O, .88 + l * .3] : [.42, N, .85 + l * .4] }   // luna
     { const g = Math.abs(cx) + Math.abs(cy); if (g > .44) return [.52, S, tono * filo]; if (g > .418) return [.68, O, .8 + l * .3]; const g2 = Math.abs(g - .24) < .008; return g2 ? [.66, O, .8 + l * .3] : [.5, g < .24 ? N : R2, .82 + l * .36] } };   // rombo carmesí
   // marea: losas mojadas, y cada tanto un mosaico de escamas o una caracola de bronce; vetas de sal en las juntas
+  // trono: losas de marfil grandes con junta de oro; cada tanto un sol de oro sobre lapislázuli o un rombo con corona
+  PISOS.trono = (u, v, C) => { const n = 4, x = u * n, y = v * n, i = Math.floor(x), j = Math.floor(y), f = x - i, k = y - j, id = h2(i, j), l = ruidoP(u, v, 48) * .5 + ruidoP(u, v, 130) * .5, [S, O, N, G2] = C, e = Math.min(f, 1 - f, k, 1 - k), cx = f - .5, cy = k - .5, r = Math.hypot(cx, cy), a = Math.atan2(cy, cx), ve = Math.abs(ruidoP(u, v, 5) * .65 + ruidoP(u, v, 13) * .35 - .5), veta = ve < .012 ? .86 : 1, tono = (.9 + id * .12) * (.9 + l * .18) * veta;
+    if (e < .012) return [.3, O, .7 + l * .3]; const filo = e < .026 ? .8 : 1, q = i === 0 && j === 1 ? 3 : i === 3 && j === 3 ? 6 : 0;
+    if (q === 3) { if (r > .42) return [.55, S, tono * filo]; if (r > .4) return [.68, O, .82 + l * .3]; const w = 16, p = ((a / 6.2832 * w) % 1 + 1) % 1, L = Math.floor((a / 6.2832 * w % w + w) % w) % 2 ? .27 : .36, d = Math.abs(p - .5) * 2; if (r < .12) return [.68, O, (r > .1 || r < .05 ? .72 : .95) * (.86 + l * .3)]; return r < .12 + (L - .12) * (1 - d) ? [.64, O, .8 + l * .3] : [.46, N, .86 + l * .3] }   // sol
+    if (q === 6) { const m = Math.abs(cx) + Math.abs(cy); if (m > .4) return [.55, S, tono * filo]; if (m > .375) return [.66, O, .8 + l * .3]; const X = cx * 6, Y = -cy * 6, co = Math.abs(X) < .9 && Y > -.75 && Y < (Math.abs(X) < .45 ? .85 - Math.abs(X) * 2 : .75 - (0.9 - Math.abs(X)) * 1.6) && (Y > -.5 || Y < -.58); return co ? [.62, O, .84 + l * .3] : [.46, N, .86 + l * .3] }   // rombo con corona
+    const pa = id > .55, c2 = id > .78 ? k : f, jt = pa && Math.abs(c2 - .5) < .006; return [jt ? .34 : .55, jt ? G2 : S, jt ? .9 : tono * filo * (pa && c2 > .5 ? 1.05 : .98)] };
   PISOS.marea = (u, v, C) => { const n = 5, x = u * n, y = v * n, i = Math.floor(x), j = Math.floor(y), f = x - i, k = y - j, id = h2(i, j), l = ruidoP(u, v, 48) * .5 + ruidoP(u, v, 130) * .5, moj = ruidoP(u, v, 7) * .6 + ruidoP(u, v, 19) * .4, [S, O, N, G2] = C, e = Math.min(f, 1 - f, k, 1 - k), cx = f - .5, cy = k - .5, r = Math.hypot(cx, cy), a = Math.atan2(cy, cx), az = h2(i * 3 + 5, j * 5 + 7), tono = (.84 + id * .2) * (.86 + l * .26) * (moj > .54 ? 1 - Math.min(1, (moj - .54) * 9) * .1 : 1), sal = ruidoP(u, v, 24);
     if (e < .014) return [.26, sal > .55 ? G2 : N, .6 + l * .4]; const filo = e < .034 ? .76 : 1, q = (i * 2 + j) % 5 === 1 && az < .7 ? 1 : i === 3 && j === 2 ? 2 : 4;
     if (q === 4) { const [cu] = az < .6 ? [k] : [f], pa = id > .4, jt = pa && Math.abs(cu - .5) < .01, gr = id > .74 && Math.abs(cx - cy * (az > .5 ? 1.6 : -.7) + (Math.floor(k * 9) % 2 ? .012 : -.012)) < .005; return [jt || gr ? .32 : .55, S, tono * filo * (jt || gr ? .64 : 1) * (pa && cu > .5 ? 1.06 : .97)] }   // losa, partida en dos o con grieta
@@ -296,18 +302,18 @@ vec4 sillar(vec2 p, vec2 tam){ float fila = floor(p.y / tam.y); p.x += mod(fila,
     if (estilo === 'gruta') lianas(g, C, R0, mp);
 
     // sombras de contacto al pie de cada cara de muro
-    for (const c of C) { const m = new T.Mesh(planoGeo, aoM); const ln = c.L; if (c.alongX) { m.scale.set(ln, 1, 2.6); m.position.set(c.o.x, .05, c.cz + c.nz * 1.3); m.rotation.y = c.nz > 0 ? 0 : Math.PI } else { m.scale.set(ln, 1, 2.6); m.rotation.y = c.nx > 0 ? -Math.PI / 2 : Math.PI / 2; m.position.set(c.cx + c.nx * 1.3, .05, c.o.z) } m.renderOrder = 1; g.add(m) }
+    for (const c of C) { const m = new T.Mesh(planoGeo, aoM); const ln = c.L; if (c.alongX) { m.scale.set(ln, 1, 2.6); m.position.set(c.o.x, .05, c.cz + c.nz * 1.3); m.rotation.y = c.nz > 0 ? 0 : Math.PI } else { m.scale.set(ln, 1, 2.6); m.rotation.y = c.nx > 0 ? Math.PI / 2 : -Math.PI / 2; m.position.set(c.cx + c.nx * 1.3, .05, c.o.z) } m.renderOrder = 1; g.add(m) }
 
     // antorchas de pared cada ~9 m, con estandarte o cadenas entre antorchas
     const soporteG = new T.CylinderGeometry(.07, .1, .9, 6).rotateX(Math.PI / 2 - .5), copaG = new T.CylinderGeometry(.22, .1, .3, 8), argollaG = new T.TorusGeometry(.12, .035, 6, 10);
-    const eslabones = [], escombros = [];
+    const eslabones = [], escombros = [], antoM = (mp.bronce ? bronce : metal).clone(); antoM.userData.done = 1; KIT.hueco(antoM);
     const estC = mp.estandarte || (estilo === 'templo' ? '#1f5a6a' : mp.nieve ? '#2a4a7a' : '#6a1a1e');
-    const estM = new T.MeshStandardMaterial({ map: texEstandarte(estC), transparent: true, alphaTest: .4, side: T.DoubleSide, roughness: .95 }); estM.userData.done = 1;
+    const estM = new T.MeshStandardMaterial({ map: texEstandarte(estC), transparent: true, alphaTest: .4, side: T.DoubleSide, roughness: .95 }); estM.userData.done = 1; KIT.hueco(estM);
     const telaM = new T.MeshBasicMaterial({ map: texTela(), transparent: true, depthWrite: false, side: T.DoubleSide, opacity: .75 });
     for (const c of C) { const n = Math.max(1, Math.floor(c.L / 9)), paso = c.L / n, ry = Math.atan2(c.nx, c.nz);
       for (let i = 0; i < n; i++) { const t = -c.L / 2 + (i + .5) * paso, p = c.at(t); if (!p) continue; const [x, z] = p;
         if (estilo !== 'gruta') { const s = grp(g, [x + c.nx * .35, 3.1, z + c.nz * .35], [0, ry, 0]);
-          const sp = new T.Mesh(soporteG, metal); sp.position.set(0, -.15, -.1); s.add(sp); const cp = new T.Mesh(copaG, metal); cp.position.set(0, .12, .25); s.add(cp);
+          const sp = new T.Mesh(soporteG, antoM); sp.position.set(0, -.15, -.1); s.add(sp); const cp = new T.Mesh(copaG, antoM); cp.position.set(0, .12, .25); s.add(cp);
           llama(x + c.nx * .6, 3.55, z + c.nz * .6, 1); charco(x + c.nx * 2.2, z + c.nz * 2.2, 9) }
         // entre antorchas: estandarte, cadenas o escombros
         const pm = c.at(t + paso / 2); if (!pm || i === n - 1) continue; const [mx, mz] = pm, q = R0();
