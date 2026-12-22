@@ -310,3 +310,4 @@ html:root:root body .tag.sel .nm{background:none!important;box-shadow:none!impor
 html:root:root body .tag.mob.sel:has(.hb){box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 1.5px rgba(255,255,255,.7),0 6px 16px rgba(6,10,24,.3)!important}
 #jefeBar .jb-c,html:root:root body .tag.mob:has(.hb),html:root:root body .tag.boss:has(.hb){-webkit-backdrop-filter:blur(12px) saturate(1.05)!important;backdrop-filter:blur(12px) saturate(1.05)!important}
 html:root:root body .dmg[class]{z-index:40!important}
+#jefeBar .jb-t small{font-size:11px!important;letter-spacing:.5px!important}#jefeBar .jb-g span{font-size:11px!important}
