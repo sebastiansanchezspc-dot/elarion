@@ -132,6 +132,7 @@ function collide(x, z, r) {
     if (o.hw != null) { if (o.gate && Math.abs(z) < 6.5) continue; const dx = x - o.x, dz = z - o.z, px = o.hw + r - Math.abs(dx), pz = o.hd + r - Math.abs(dz);
       if (px > 0 && pz > 0) { if (px < pz) x += Math.sign(dx || 1) * px; else z += Math.sign(dz || 1) * pz } }
     else { const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz), m = o.r + r; if (d < m && d > 1e-4) { x = o.x + dx / d * m; z = o.z + dz / d * m } } }
+  if (W.cae) for (let i = 0; i < 4; i++) { const k = W.cae(x, z); if (k < .06) break; const gx = W.cae(x + .6, z) - W.cae(x - .6, z), gz = W.cae(x, z + .6) - W.cae(x, z - .6), l = Math.hypot(gx, gz); if (l < 1e-5) { x *= .97; z *= .97; continue } x -= gx / l * .45; z -= gz / l * .45 }   // el borde de la isla te frena: nadie se cae
   const bx = W.W / 2 - 3, bz = W.Hh / 2 - 3; return [Math.max(-bx, Math.min(bx, x)), Math.max(-bz, Math.min(bz, z))];
 }
 function blocked(x, z, r) { const [a, b] = collide(x, z, r); return Math.hypot(a - x, b - z) > .05 }
@@ -658,8 +659,7 @@ function talk(id) {
     const aqui = n.map || 'lumen';
     return dlg(n.n + ' · Servicio de Viajes', 'Bienvenido al Servicio de Viajes de ' + esc(MAPAS[aqui].n.replace('Ciudad de ', '')) + '. Puedo guardar tu punto de retorno o enviarte a donde ya hayas estado.',
       [{ t: 'Guardar punto de retorno aquí', s: 'gratis', f: () => { S.save = aqui; log('Punto de retorno: ' + MAPAS[aqui].n + '.', 'sys'); closeDlg() } },
-        ...['lumen', 'ambar', 'norte'].filter(m => m !== aqui).map(m => tp(m, 400)), tp('pradera', 60), tp('bosque', 150), tp('cripta', 300), tp('dunas', 450), tp('gruta', 600), tp('templo', 800),
-        tp('pantano', 900), tp('picos', 1100), tp('fortaleza', 1300), tp('ceniza', 1500), tp('forja', 1800)]);
+        ...[['lumen', 400], ['ambar', 400], ['norte', 400], ['pradera', 60], ['bosque', 150], ['cripta', 300], ['dunas', 450], ['gruta', 600], ['templo', 800], ['pantano', 900], ['picos', 1100], ['fortaleza', 1300], ['ceniza', 1500], ['forja', 1800], ['marisma', 2200], ['catacumbas', 2500], ['estepa', 2900], ['ciudadela', 3300], ['selva', 3800], ['santuario', 4300], ['aeris', 4900], ['observatorio', 5500]].filter(([m]) => m !== aqui && S.seen[m]).map(([m, c]) => tp(m, c))]);
   }
   if (id === 'oren') {
     if (ADV[S.cls]) return dlg(n.n, 'Ya caminas la senda de <b>' + esc(ADV[S.cls].n) + '</b>. Entrena y vuelve cuando seas más fuerte.', []);
@@ -725,7 +725,7 @@ function bolsa() {
       if (a === 'ple' && S.plE) { S.plE--; const p = freeSpot(5); G.me.x = p.x; G.me.z = p.z; G.me.dest = null; G.tgt = null; heroFxEvent('blink', G.me.P, '#bfe4ff'); $i('win').hidden = true } updHud(true) });
 }
 const MUNDO_POS = { fortaleza: [1, 0], forja: [2, 0], norte: [0, 1], picos: [1, 1], ceniza: [2, 1], pantano: [0, 2], bosque: [1, 2], cripta: [2, 2],
-  lumen: [0, 3], pradera: [1, 3], dunas: [2, 3], gruta: [3, 3], ambar: [2, 4], templo: [2, 5], marisma: [3, 1], catacumbas: [3, 0], estepa: [4, 1], ciudadela: [4, 0], selva: [5, 1], santuario: [5, 0] };
+  lumen: [0, 3], pradera: [1, 3], dunas: [2, 3], gruta: [3, 3], ambar: [2, 4], templo: [2, 5], marisma: [3, 1], catacumbas: [3, 0], estepa: [4, 1], ciudadela: [4, 0], selva: [5, 1], santuario: [5, 0], aeris: [5, 2], observatorio: [4, 2] };
 function mapaMundo() {
   if (typeof PROG !== 'undefined') return PROG.mundo();
   const cx = c => 2 + c * 24.5, cy = r => 1.5 + r * 16.4, ctr = id => [cx(MUNDO_POS[id][0]) + 11, cy(MUNDO_POS[id][1]) + 6.5];

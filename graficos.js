@@ -296,17 +296,30 @@ function sueloTipo(mp, id) {
   if (mp.nieve > .6) return 'nieve';
   const h = {}; new T.Color(mp.suelo[0]).getHSL(h); return h.h > .16 && h.h < .45 && h.s > .2 ? 'pasto' : 'tierra';
 }
+// camino empedrado: losas irregulares (celdas de Voronoi que calzan al repetirse) con junta y canto. via = [losa, losa clara, junta]
+const _via = {};
+function VIA_TEX(via) {
+  const k = via.join(); if (_via[k]) return _via[k]; const S = 512, n = 6, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), im = g.createImageData(S, S), D = im.data; let sd = 77; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const P = []; for (let i = 0; i < n * n; i++) P.push([.18 + r() * .64, .18 + r() * .64, r()]); const [A, B, J] = via.map(v => { const q = new T.Color(v); return [q.r * 255, q.g * 255, q.b * 255] }), G = Array.from({ length: 4096 }, r);
+  const no = (x, y, f) => { x *= f / S; y *= f / S; const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, h = (a, b) => G[(((a % f) + f) % f) * 61 + (((b % f) + f) % f) * 7 & 4095], s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return (h(i, j) * (1 - s) + h(i + 1, j) * s) * (1 - t) + (h(i, j + 1) * (1 - s) + h(i + 1, j + 1) * s) * t };
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S * n, v = y / S * n, i = Math.floor(u), j = Math.floor(v); let d1 = 9, d2 = 9, id = 0, ax = 0, ay = 0, bx = 0, by = 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = ((i + a + n) % n) + ((j + b + n) % n) * n, p = P[q], px = i + a + p[0] - u, py = j + b + p[1] - v, d = px * px + py * py; if (d < d1) { d2 = d1; bx = ax; by = ay; d1 = d; ax = px; ay = py; id = q } else if (d < d2) { d2 = d; bx = px; by = py } }
+    const L = Math.hypot(bx - ax, by - ay) || 1, e = ((ax + bx) / 2 * (bx - ax) + (ay + by) / 2 * (by - ay)) / L + (no(x, y, 32) - .5) * .05, l = no(x, y, 16) * .6 + no(x, y, 64) * .4, t = P[id][2] * .75 + l * .25, luz = (bx - ax + by - ay) / L, o = (y * S + x) * 4;
+    const junta = e < .035, canto = e < .085 ? 1 - luz * .1 : 1; for (let q = 0; q < 3; q++) D[o + q] = junta ? J[q] * (.85 + l * .3) : (A[q] + (B[q] - A[q]) * t) * (.9 + l * .18) * canto; D[o + 3] = 255 }
+  g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return _via[k] = t;
+}
 function TERRENO(mp, kind) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, map: sueloTex(kind) });
   if (kind === 'pasto') m.color.setRGB(.68, .74, .46);   // verde de pradera de RO NW (no lima, no oliva sucio)   // ARTE.md §5: oliva, nunca lima
   const sc = { pasto: .11, arena: .13, nieve: .22, tierra: .36, musgo: .09, ceniza: .13 }[kind] || .36, bump = { pasto: .1, arena: .4, nieve: .35, tierra: .75, musgo: .08, ceniza: .35 }[kind] || .6;   // relieve suave: desde la cámara alta el suelo debe verse pintado, no granulado
   m.onBeforeCompile = s => {
-    s.uniforms.tCam = { value: sueloTex('camino') };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTW; attribute float aCam; varying float vCam;').replace('#include <project_vertex>', '#include <project_vertex>\nvTW = (modelMatrix * vec4(transformed, 1.0)).xyz; vCam = aCam;');
+    s.uniforms.tCam = { value: mp.via ? VIA_TEX(mp.via) : sueloTex('camino') }; s.uniforms.uVia = { value: mp.via ? new T.Vector3(1, 1, 1) : new T.Vector3(1.22, 1.1, .95) }; if (mp.risco) s.uniforms.uRisco = { value: new T.Color(mp.risco).convertSRGBToLinear() };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTW; attribute float aCam; varying float vCam; varying float vTN;').replace('#include <project_vertex>', '#include <project_vertex>\nvTW = (modelMatrix * vec4(transformed, 1.0)).xyz; vCam = aCam; vTN = normal.y;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vTW; varying float vCam; uniform sampler2D tCam; float tH;
+varying vec3 vTW; varying float vCam; varying float vTN; uniform sampler2D tCam; uniform vec3 uVia, uRisco; float tH;
 float th1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(th1(i), th1(i + vec2(1, 0)), f.x), mix(th1(i + vec2(0, 1)), th1(i + vec2(1, 1)), f.x), f.y); }`)
+float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(th1(i), th1(i + vec2(1, 0)), f.x), mix(th1(i + vec2(0, 1)), th1(i + vec2(1, 1)), f.x), f.y); }${mp.risco ? `
+vec3 rk1(vec2 p){ vec2 i = floor(p), f = fract(p), m = vec2(0); float a = 9., b = 9., id = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), h = vec2(th1(i + g), th1(i + g + 41.3)), r = g + .15 + h * .7 - f; float d = dot(r, r); if (d < a) { b = a; a = d; id = h.x; m = r; } else if (d < b) b = d; } return vec3(sqrt(b) - sqrt(a), id, -m.y); }   // borde, tono y luz de cada bloque` : ''}`)
       .replace('#include <map_fragment>', `{
   vec2 q = vTW.xz; float tM1 = tn1(q * .045) * .6 + tn1(q * .17) * .4;
   vec3 a = texture2D(map, q * ${sc.toFixed(3)}).rgb, b = texture2D(map, mat2(.8, -.6, .6, .8) * q * ${(sc * .37).toFixed(3)} + .37).rgb;
@@ -323,7 +336,14 @@ float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   if (vCam > .001) { // camino: su propia textura, borde irregular y suave
     vec3 tc = texture2D(tCam, q * .16).rgb; float tv = vCam + (tn1(q * .35) - .5) * .45 + (tn1(q * 1.3) - .5) * .14, tw = smoothstep(.5, .58, tv);
     float trim = smoothstep(.42, .5, tv) * (1. - smoothstep(.58, .7, tv));   /* borde definido: filo un poco más oscuro, como tierra pisada junto al pasto */
-    diffuseColor.rgb = mix(diffuseColor.rgb, tc * vec3(1.22, 1.1, .95), tw) * (1. - trim * .22); tH = mix(tH, .5 + (dot(tc, vec3(.333)) - .5) * .3, tw); }   // relieve muy suave en el camino: sin puntitos negros
+    diffuseColor.rgb = mix(diffuseColor.rgb, tc * uVia, tw) * (1. - trim * .22); tH = mix(tH, .5 + (dot(tc, vec3(.333)) - .5) * .3, tw); }   // relieve muy suave en el camino: sin puntitos negros${mp.risco ? `
+  { float rS = smoothstep(.16, .42, 1. - vTN + (tn1(q * 1.7) - .5) * .14);   // acantilado: roca en capas, con grietas y más azul hacia abajo
+    if (rS > .001) { vec3 gn = abs(normalize(cross(dFdx(vTW), dFdy(vTW)))); float wz = smoothstep(.35, .65, gn.x / (gn.x + gn.z + 1e-4)), y = vTW.y + (tn1(q * .22) - .5) * 1.4;   // bloques de roca tallada, proyectados por el lado que mira la pared
+      vec3 g1 = mix(rk1(vec2(vTW.x * .3, y * .46)), rk1(vec2(vTW.z * .3 + 9., y * .46)), wz), g2 = mix(rk1(vec2(vTW.x * .95 + 3., y * 1.35)), rk1(vec2(vTW.z * .95 + 7., y * 1.35)), wz);
+      float c = .5 + (g1.y - .5) * .62 + (g2.y - .5) * .22 + g1.z * .3; vec3 rk = uRisco * (.46 + c * .8) * mix(.5, 1., smoothstep(.0, .13, g1.x)) * mix(.82, 1., smoothstep(.0, .12, g2.x));
+      rk = mix(rk, uRisco * vec3(.5, .66, .36), smoothstep(.55, .8, tn1(vec2(vTW.x + vTW.z, y * .7) * .5)) * smoothstep(-9., -1., vTW.y) * .55);   // musgo que cuelga cerca del borde
+      rk = mix(rk, uRisco * vec3(.72, .86, 1.12), smoothstep(-6., -21., vTW.y) * .7); rk *= mix(.74, 1., smoothstep(.0, -1.4, vTW.y));
+      diffuseColor.rgb = mix(diffuseColor.rgb, rk, rS); tH = mix(tH, c, rS); } }` : ''}
 }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (.5 - tH) * .5, .35, 1.);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -331,7 +351,7 @@ float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   vec3 tR1 = cross(dqY, normal), tR2 = cross(normal, dqX); float tDt = dot(dqX, tR1);
   normal = normalize(abs(tDt) * normal - sign(tDt) * (dhX * tR1 + dhY * tR2) * ${bump.toFixed(2)} * clamp(1.6 - length(vViewPosition) * .02, .25, 1.)); }`);
   };
-  m.customProgramCacheKey = () => 'terreno_' + kind; if (m.extensions) m.extensions.derivatives = true; m.userData.done = 1;
+  m.customProgramCacheKey = () => 'terreno_' + kind + (mp.risco ? 'r' : ''); if (m.extensions) m.extensions.derivatives = true; m.userData.done = 1;
   return m;
 }
 

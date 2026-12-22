@@ -141,7 +141,7 @@
     z.cara('cabeza', [.244, .197, .208], [0, .52, .36], [2.2, .85, 2.2], tierno('#ff9a1c', { w: 25, h: 34, d: 56, risa: 11 }), k)
   };
   D.escaram = [z => escaram(z, ['#1c5a6a', '#2aa8a0', '#a0f4d8'], ['#c8641c', '#ffa82a', '#fff0a0'], 'escaram')];
-  h.escaram = escaram;
+  h.escaram = escaram; h.esqueleto = esqueleto; h.hoja = hoja;
   D.escorpion = [z => {
     const C = ['#6a0c24', '#d02a3c', '#ff8a6a'], N = ['#3a0818', '#8a1830'], G = OR, J = ['#7a1ce0', '#e0a0ff']; z.P('torax', esf(.24, 2), 'liso', C, [0, .4, .1], undefined, [1.05, .7, 1]);
     for (let i = 0; i < 4; i++) { z.P('abdomen', new T.SphereGeometry(.26 - i * .022, 22, 10, 0, TAUC, 0, 1.9), 'liso', C, [0, .38, -.02 - i * .1], [-.35, 0, 0], [1.05, .72, .75]); z.P('abdomen', toro(.262 - i * .022, .012, 30), 'oro', G, [0, .4, .02 - i * .1], [-.1, 0, 0], [1.05, .74, 1], { sil: false }) }
