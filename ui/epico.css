@@ -284,7 +284,7 @@ html:root:root body .tag .lvc{font:700 11px/1 var(--f-tit2)!important;letter-spa
 #skNombre{font:700 28px/1 var(--f-tit2)!important;text-transform:uppercase;letter-spacing:3px!important}
 #torreFin b{font:700 24px/1.2 var(--f-tit2)!important;text-transform:uppercase;letter-spacing:2px!important}
 /* ===== 2026-12-21e: rótulo del monstruo rehecho — gema de elemento, ficha de nivel, nombre y barra con rastro de daño ===== */
-html:root:root body .tag.mob,html:root:root body .tag.boss{display:flex!important;flex-direction:column;align-items:center;gap:3px;text-shadow:none!important;opacity:1!important;padding:0!important;background:none!important;box-shadow:none!important}
+html:root:root body .tag.mob,html:root:root body .tag.boss{display:flex;flex-direction:column;align-items:center;gap:3px;text-shadow:none!important;opacity:1!important;padding:0!important;background:none!important;box-shadow:none!important}
 html:root:root body .tag .mp{display:inline-flex;align-items:center;gap:4px;line-height:1}
 html:root:root body .tag .me{width:7px;height:7px;flex:none;transform:rotate(45deg);margin:0 2px 0 1px;border-radius:1.5px;background:linear-gradient(135deg,#fff 0,var(--e) 42%,color-mix(in srgb,var(--e) 55%,#000) 100%);box-shadow:0 0 0 1px rgba(8,10,22,.85),0 0 0 1.6px rgba(255,255,255,.35)}
 html:root:root body .tag .ml{display:inline-flex;align-items:baseline;gap:1.5px;font:700 12px/1 'Barlow Condensed',var(--f-lq)!important;color:#fff;padding:2px 5px 2px 4px;border-radius:5px;background:rgba(12,16,32,.74);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);letter-spacing:.2px}

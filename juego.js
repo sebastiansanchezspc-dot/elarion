@@ -242,7 +242,7 @@ function useSkill(i) {
   const t = k.s.t, dmgT = ['golpe', 'remate', 'carga', 'proj', 'control', 'debuff', 'zona'].includes(t);
   let tg = G.tgt && !G.tgt.dead ? G.tgt : null;
   if (dmgT && !tg) { tg = nearestMob(14); if (tg) G.tgt = tg }
-  if (dmgT && !tg) return log('No hay ningún objetivo cerca.', 'bad');
+  if (dmgT && !tg) return G.auto ? undefined : log('No hay ningún objetivo cerca.', 'bad');
   const rng = t === 'proj' || t === 'zona' || t === 'control' || t === 'debuff' ? 10 : t === 'carga' ? 7 : Math.max(stats().range, 2.6);
   if (dmgT && dist(me, tg) > rng + .3) { me.pend = i; me.attacking = true; return }
   me.pend = null; me.sp -= k.r.sp; G.cds[i] = G.t + Math.max(1, k.r.cd || 1);

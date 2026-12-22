@@ -10,8 +10,8 @@ GFX.movil = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (mat
 // Calidad elegida en Ajustes (ui/vista.js): 'media' · 'alta' · 'ultra'. Ultra dibuja con más píxeles que la pantalla (supermuestreo) para bordes limpios.
 GFX.cal = localStorage.getItem('elarion_cal') || 'alta';   // también en celular: en «media» se veía pixelado
 GFX.pr = (() => { const d = devicePixelRatio || 1;
-  // celular: 1,5 como máximo (a 2 se iban más de 100 MB sólo en lienzos); quien quiera más lo pide con Ultra
-  if (GFX.movil) return Math.min(d, GFX.cal === 'ultra' ? 2 : GFX.cal === 'alta' ? 1.5 : 1.25);
+  // celular: 2 (a 1,5 el personaje, que mide poco en pantalla, se veía borroso en un iPhone de densidad 3); si el teléfono no da, autoCalidad baja a 1,56
+  if (GFX.movil) return Math.min(d, GFX.cal === 'ultra' ? 2.5 : GFX.cal === 'alta' ? 2 : 1.5);
   return GFX.cal === 'ultra' ? Math.min(2, Math.max(1.5, d)) : GFX.cal === 'alta' ? Math.min(2, Math.max(1, d)) : Math.min(1.25, Math.max(1, d)) })();
 GFX.lujo = !GFX.movil || GFX.cal === 'ultra';   // brillo (bloom) y bordes suaves por hardware: apagados en celular salvo en Ultra
 GFX.sombra = GFX.movil ? (GFX.lujo ? 2048 : 1024) : GFX.cal === 'ultra' ? 4096 : 2048; GFX.nivel = 0;
@@ -85,7 +85,7 @@ const POST = (() => {
     comp.addPass(new T.RenderPass(scene, cam));
     if (GFX.lujo) { bloom = new T.UnrealBloomPass(new T.Vector2(w, h), .42, .45, .93); { const tam = bloom.setSize.bind(bloom); bloom.setSize = (x, y) => tam(x / 2, y / 2); bloom.setSize(w * pr, h * pr) } comp.addPass(bloom) }   // el resplandor es borroso: a media resolución se ve igual y cuesta la cuarta parte
     comp.addPass(new T.ShaderPass(T.GammaCorrectionShader));
-    grade = new T.ShaderPass(GRADE_SHADER); grade.uniforms.uRes.value.set(w * pr, h * pr); grade.uniforms.uSh.value = pr > 1.2 ? .22 : .12; grade.uniforms.uAA.value = 1; comp.addPass(grade);
+    grade = new T.ShaderPass(GRADE_SHADER); grade.uniforms.uRes.value.set(w * pr, h * pr); grade.uniforms.uSh.value = GFX.movil ? .42 : pr > 1.2 ? .22 : .12; grade.uniforms.uAA.value = GFX.movil ? .62 : 1; comp.addPass(grade);
     addEventListener('resize', () => { comp.setPixelRatio(R.getPixelRatio()); comp.setSize(innerWidth, innerHeight); bloom && bloom.setSize(innerWidth, innerHeight); grade.uniforms.uRes.value.set(innerWidth * R.getPixelRatio(), innerHeight * R.getPixelRatio()) });
   }
   return {
@@ -492,7 +492,7 @@ void main(){
     float k = 0.; if (uAA > .5) { // bordes suaves de celular: se mezcla a lo largo del borde, sólo donde hay un escalón
       float E = dot(e, K), O = dot(o, K), U = dot(u, K), D = dot(d, K), M = dot(c, K), mx = max(M, max(max(E, O), max(U, D))), mn = min(M, min(min(E, O), min(U, D)));
       k = smoothstep(.06, .2, (mx - mn) / (mx + .12)); vec2 t = vec2(U - D, O - E); float l1 = length(t); t = l1 > 1e-4 ? t / l1 : vec2(0.);
-      vec3 a = (tap(t * .75) + tap(-t * .75)) * .5, b = (tap(t * 1.9) + tap(-t * 1.9)) * .25 + a * .5; float B = dot(b, K); c = mix(c, B < mn || B > mx ? a : b, k); }
+      vec3 a = (tap(t * .75) + tap(-t * .75)) * .5, b = (tap(t * 1.9) + tap(-t * 1.9)) * .25 + a * .5; float B = dot(b, K); k *= uAA; c = mix(c, B < mn || B > mx ? a : b, k); }
     c += (c - n) * uSh * (1. - k); }   // nitidez en toda la imagen (sin desenfoque de bordes)
   float l = dot(c, vec3(.2126, .7152, .0722));
   c = mix(vec3(l), c, 1.17);   // color vivo y limpio (actual), no lavado
