@@ -63,8 +63,35 @@ const TORRE = (() => {
   if (typeof eventos === 'function') { const ev0 = eventos; eventos = function () { const r = ev0.apply(this, arguments); try {
     const b = document.getElementById('wb'), mx = (S.torre && S.torre.max) || 0, sig = Math.min(PISOS, mx + 1); if (!b || b.querySelector('.ev.torre')) return r;
     const d = document.createElement('div'); d.className = 'ev torre live'; d.innerHTML = `<div class="eico">${svgI('skull', 1.8)}</div><div><b>Aguja del Alba</b><small>100 pisos, del nivel 5 al 120. Guardián cada 10 pisos. Récord: piso ${mx}. Sellos: ${(S.mats.sello_aguja || 0).toLocaleString('es')}.</small></div>
-      <div class="tm on">Piso ${sig}<br><button class="gbtn" style="margin-top:4px">Subir</button>${mx >= 10 ? `<br><button class="gbtn sec" data-p="${Math.floor(mx / 10) * 10 - 9}" style="margin-top:4px">Desde ${Math.floor(mx / 10) * 10 - 9}</button>` : ''}</div>`;
-    d.addEventListener('click', e => { const bt = e.target.closest('button'); if (!bt) return; e.stopPropagation(); closeDlg && closeDlg(); $i('win').hidden = true; entrar(bt.dataset.p ? +bt.dataset.p : sig) });
+      <div class="tm on">Piso ${sig}<br><button class="gbtn" style="margin-top:4px">Subir</button><br><button class="gbtn sec" data-t="tienda" style="margin-top:4px">Canjear</button>${mx >= 10 ? `<br><button class="gbtn sec" data-p="${Math.floor(mx / 10) * 10 - 9}" style="margin-top:4px">Desde ${Math.floor(mx / 10) * 10 - 9}</button>` : ''}</div>`;
+    d.addEventListener('click', e => { const bt = e.target.closest('button'); if (!bt) return; e.stopPropagation(); if (bt.dataset.t === 'tienda') return tienda(); closeDlg && closeDlg(); $i('win').hidden = true; entrar(bt.dataset.p ? +bt.dataset.p : sig) });
     b.prepend(d) } catch (e) { } return r } }
-  return { entrar, nivelDe, get piso() { return piso } };
+  // ---------- Intendencia de la Aguja: los Sellos se canjean por consumibles, cofres y piezas con nombre propio ----------
+  const etapaR = () => Math.min(7, Math.max(1, Math.floor(((S.torre && S.torre.max) || 0) / 12)));
+  const PIEZAS = [
+    { id: 'anillo', s: 'anillo', nm: 'Sello del Primer Amanecer', d: 'Anillo forjado con arena que vio salir el primer sol.', c: { sello_aguja: 160, arena_alba: 20, hilo_astral: 4, nucleo_guardian: 2 } },
+    { id: 'colgante', s: 'colgante', nm: 'Lágrima del Guardián', d: 'Lo que queda de un guardián de la Aguja, engarzado en hilo astral.', c: { sello_aguja: 180, hilo_astral: 6, nucleo_guardian: 3 } },
+    { id: 'espalda', s: 'espalda', nm: 'Manto del Vigía del Alba', d: 'Tejido con hilo astral por los vigías que nunca bajaron de la Aguja.', c: { sello_aguja: 220, arena_alba: 30, hilo_astral: 8, nucleo_guardian: 3 } },
+    { id: 'arma', s: 'arma', nm: null, d: 'Arma de tu estilo templada en la cima: sale con nombre de la Aguja.', c: { sello_aguja: 320, arena_alba: 40, hilo_astral: 10, nucleo_guardian: 5 } },
+  ];
+  const ARMA_AG = { espada: 'Hoja del Alba Eterna', pesada: 'Hacha del Último Piso', dagas: 'Colmillos del Vigía', arco: 'Arco de la Aguja', baculo: 'Vara del Primer Sol', escudo: 'Maza del Guardián Alba', punos: 'Puños del Amanecer' };
+  const TIENDA = [
+    { id: 'temple', n: '5 Piedras de Temple', d: 'Para refinar.', p: 25, f: () => { S.mats.temple = (S.mats.temple || 0) + 5 } },
+    { id: 'pots', n: '10 Pociones Rojas', d: 'Curan en pelea.', p: 8, f: () => { S.pots += 10 } },
+    { id: 'cris', n: '40 Cristales', d: 'La moneda de la Gran Forja.', p: 30, f: () => { S.cris = (S.cris || 0) + 40 } },
+    { id: 'cofre', n: 'Cofre de la Aguja', d: 'Una pieza al azar de tu etapa de récord; nunca común, a veces épica.', p: 90, f: () => { const sl = FORJA.SLOT_K[Math.floor(Math.random() * 8)], r = Math.random(), q = r < .12 ? 3 : r < .45 ? 2 : 1; const it = FORJA.nuevo(sl, etapaR(), q); S.inv.push(it); return FORJA.nombre(it) } },
+  ];
+  const tiene = c => Object.entries(c).every(([k, n]) => (S.mats[k] || 0) >= n), cobra = c => Object.entries(c).forEach(([k, n]) => S.mats[k] -= n);
+  const costo = c => Object.entries(c).map(([k, n]) => `<span class="${(S.mats[k] || 0) >= n ? '' : 'falta'}">${(MATS[k] || {}).n || k} ${Math.min(S.mats[k] || 0, n)}/${n}</span>`).join('');
+  function tienda(msg) {
+    const sel = S.mats.sello_aguja || 0, t = etapaR(), lleno = S.inv.length >= (FORJA.BAG || 60);
+    win('Aguja del Alba', `<div class="ag-top"><b>${sel.toLocaleString('es')}</b> Sellos de la Aguja · récord piso ${(S.torre && S.torre.max) || 0} · las piezas salen en etapa ${FORJA.ETAPAS[t].n}${msg ? `<div class="ag-msg">${msg}</div>` : ''}</div>
+      <div class="lbl">Canjear sellos</div>` + TIENDA.map(o => `<div class="ev"><div class="eico">${svgI(o.id === 'cofre' ? 'gift' : 'coin', 1.8)}</div><div><b>${o.n}</b><small>${o.d}</small></div><div class="tm"><button class="gbtn" data-c="${o.id}" ${sel < o.p || (o.id === 'cofre' && lleno) ? 'disabled' : ''}>${o.p} sellos</button></div></div>`).join('')
+      + `<div class="lbl">Piezas de la Aguja (épicas, con nombre propio)</div>` + PIEZAS.map(o => `<div class="ev"><div class="eico">${svgI('gift', 1.8)}</div><div><b>${o.nm || ARMA_AG[FORJA_estilo()] || 'Arma de la Aguja'}</b><small>${o.d}</small><div class="ag-c">${costo(o.c)}</div></div><div class="tm"><button class="gbtn" data-p="${o.id}" ${tiene(o.c) && !lleno ? '' : 'disabled'}>Fabricar</button></div></div>`).join(''),
+      ev => { const b = ev.target.closest('button[data-c],button[data-p]'); if (!b || b.disabled) return;
+        if (b.dataset.c) { const o = TIENDA.find(x => x.id === b.dataset.c); if ((S.mats.sello_aguja || 0) < o.p) return; S.mats.sello_aguja -= o.p; const r = o.f(); save(); tienda('Recibes: ' + (r || o.n)) }
+        else { const o = PIEZAS.find(x => x.id === b.dataset.p); if (!tiene(o.c)) return; cobra(o.c); const it = FORJA.nuevo(o.s, etapaR(), 3, { nm: o.nm || ARMA_AG[FORJA_estilo()] || 'Arma de la Aguja' }); S.inv.push(it); save(); toast('¡' + it.nm + '!'); tienda('Fabricado: ' + it.nm + ' (Épico, etapa ' + FORJA.ETAPAS[it.t].n + '). Está en tu bolsa.') } });
+  }
+  const FORJA_estilo = () => { try { return FORJA.nuevo('arma', 0, 0).b } catch (e) { return 'espada' } };
+  return { entrar, nivelDe, tienda, get piso() { return piso } };
 })();

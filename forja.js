@@ -93,7 +93,7 @@ const FORJA = (() => {
     colgante: ['Medalla del Aprendiz', 'Medalla del Centinela', 'Relicario del Osario', 'Amuleto del Sol Errante', 'Caracola de la Marea', 'Lágrima de Escarcha', 'Corazón del Abismo', 'Relicario del Dragón Alado'],
   };
   const ARMA_EQ = { espada: 'espada', pesada: 'hacha', dagas: 'dagas', arco: 'arco', baculo: 'baculo', escudo: 'maza', punos: 'nudillos' };
-  function nombre(it) { const E = ETAPAS[it.t];
+  function nombre(it) { if (it.nm) return it.nm; const E = ETAPAS[it.t];   // nm: pieza con nombre propio (Aguja del Alba, temporadas)
     if (it.x) { const D = OCULTAS[it.x]; return D.n + ', ' + OC_FORMA[estilo()] + ' ' + D.t }
     if (it.s === 'arma') { const L = ARMA_NOM[it.b]; return L ? L[it.t] : (ARMA[it.b] || 'Arma') + ' ' + E.suf }
     const n = it.s === 'anillo' ? 'Anillo' : it.s === 'colgante' ? 'Colgante' : (PIEZA[it.b] || PIEZA.placas)[it.s];
