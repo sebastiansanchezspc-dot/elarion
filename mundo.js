@@ -89,7 +89,7 @@ const MAPAS = {
     spawn: [0, 6] },
   picos: { n: 'Cumbres de Escarcha', tipo: 'campo', w: 240, h: 240, seed: 71, amp: 5, lv: '30–36', nieve: .75,
     cielo: ['#4f86cc', '#cfe0f2'], niebla: ['#b8c8dc', 45, 175], sol: .82,
-    suelo: ['#a9b6c6', '#c6d0dc'], camino: '#7c8796',
+    suelo: ['#93a4ba', '#b4c2d4'], camino: '#a2a8b4',
     caminos: [[[-120, 0], [-40, -8], [0, 0], [8, -60], [0, -120]], [[0, 0], [60, 20], [120, 0]], [[0, 0], [-40, 50], [-76, 76]]],
     claro: { x: -76, z: 76, r: 22 }, lago: { x: 52, z: 62, r: 16, c: '#a8d8ee' },
     portales: [{ x: -116, z: 0, a: 'norte', tx: 62, tz: 0, n: 'Bastión del Norte' }, { x: 0, z: -116, a: 'fortaleza', tx: 0, tz: 64, n: 'Fortaleza de Hielo' },
@@ -107,7 +107,7 @@ const MAPAS = {
     spawn: [0, 62] },
   ceniza: { n: 'Tierras de Ceniza', tipo: 'campo', w: 240, h: 240, seed: 79, amp: 4, lv: '38–44', nieve: .45, nieveC: '#8a807a',
     cielo: ['#4a3030', '#c07848'], niebla: ['#6a4434', 35, 160], sol: .9,
-    suelo: ['#5a4a44', '#6e5a50'], camino: '#3a2e2c',
+    suelo: ['#3c3634', '#544842'], sueloTipo: 'musgo', grietas: 90, camino: '#7a6a60',
     caminos: [[[-120, 0], [-40, 10], [0, 0], [0, -120]], [[0, 0], [60, 40], [110, 60]]],
     lago: { x: -52, z: -52, r: 18, c: '#ff5a1a', lava: 1 },
     portales: [{ x: -116, z: 0, a: 'picos', tx: 108, tz: 0, n: 'Cumbres de Escarcha' }, { x: 0, z: -116, a: 'forja', tx: 0, tz: 64, n: 'Forja del Dragón' }],
@@ -206,7 +206,7 @@ function hojasTex() {
 }
 
 // ---------- piezas de Blender ----------
-const KIT_VER = 15;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
+const KIT_VER = 17;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
 const KIT = (() => {
   const kits = {}, parts = {}, boxes = {}, tints = {}, WIND = { value: 0 };
   const loader = new T.GLTFLoader(), draco = new T.DRACOLoader(); draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.1/'); loader.setDRACOLoader(draco);
@@ -374,7 +374,7 @@ const DECO = {
   roca_mar: ['templo', ['roca_mar'], .8, [.8, 2.2], null, 0, 1],
   huesos: ['cripta', ['huesos'], 0, [.8, 1.4], null, 0, 0],
   lapida: ['cripta', ['lapida'], .4, [.9, 1.2], null, 0, 1],
-  roble_cien: ['natura', ['roble_oscuro'], .55, [.8, 1.3], '#8a9a68', 1, 1],
+  roble_cien: ['natura', ['roble_oscuro'], .55, [.8, 1.3], '#b8cca0', 1, 1],
   junco: ['natura', ['pasto_oscuro'], 0, [1.5, 2.6], '#9aa858', 0, 0],
   hongo_cien: ['natura', ['hongo'], 0, [.8, 2.4], '#86b82e', 0, 0],
   cristal_hielo: ['gruta', ['cristal1', 'cristal2'], .5, [.6, 1.4], '#bfeaff', 0, 1],
@@ -383,7 +383,7 @@ const DECO = {
   arbol_quemado: ['natura', ['pino_oscuro'], .4, [.8, 1.3], '#3a302c', 1, 1],
   arbusto_ceniza: ['natura', ['arbusto1'], 0, [.5, .9], '#5a4030', 0, 1],
   cristal_lava: ['gruta', ['cristal1', 'cristal3'], .5, [.7, 1.6], '#ff4a0a', 0, 1],
-  pasto_ceniza: ['natura', ['pasto'], 0, [.5, 1], '#7a5634', 0, 0],
+  pasto_ceniza: ['natura', ['pasto'], 0, [.5, 1], '#6a6058', 0, 0],
   estalag_fuego: ['gruta', ['estalagmita1', 'estalagmita2'], .6, [.8, 1.6], '#8a5a4a', 1, 1],
   tronco_q: ['natura', ['tronco'], .6, [.8, 1.2], '#3a2e2a', 0, 1],
 };
@@ -673,6 +673,51 @@ function aguaMat(mp) {
         #include <fog_fragment>
       }` });
 }
+// grietas de lava en el suelo (Tierras de Ceniza): parches pegados al terreno con grietas ramificadas que laten.
+// Un solo dibujo en canvas (4 variantes en un atlas 2×2); cada parche toma una celda y un giro. Sin grano, bordes suaves.
+let GRIETA_TX = null;
+function grietaTex() {
+  if (GRIETA_TX) return GRIETA_TX;
+  GRIETA_TX = canvasTex(1024, 1024, (c) => {
+    let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let q = 0; q < 4; q++) { const ox = (q % 2) * 512, oy = (q >> 1) * 512;
+      const rama = (x, y, a, L, w, d) => { c.beginPath(); c.moveTo(x, y); let px = x, py = y; const n = 7;
+        for (let i = 0; i < n; i++) { a += (r() - .5) * .9; px += Math.cos(a) * L / n; py += Math.sin(a) * L / n; c.lineTo(px, py); if (d < 2 && r() < .3) { const sx = px, sy = py, sa = a + (r() < .5 ? -1 : 1) * (.6 + r() * .6); c.stroke(); rama(sx, sy, sa, L * .5, w * .6, d + 1); c.beginPath(); c.moveTo(px, py) } }
+        c.stroke() };
+      c.save(); c.beginPath(); c.rect(ox, oy, 512, 512); c.clip(); c.lineCap = c.lineJoin = 'round';
+      for (const [col, w, bl] of [['rgba(255,60,8,.45)', 40, 18], ['rgba(240,74,10,.95)', 13, 5], ['rgba(255,150,60,1)', 4.5, 1]]) {
+        sd = 7 + q * 101; c.strokeStyle = col; c.lineWidth = w; c.filter = bl ? 'blur(' + bl + 'px)' : 'none';
+        for (let k = 0; k < 3; k++) { const a = r() * 6.283; rama(ox + 256 + Math.cos(a) * 30, oy + 256 + Math.sin(a) * 30, a, 150 + r() * 40, w, 0) } }
+      c.filter = 'none'; c.globalCompositeOperation = 'destination-in'; const gm = c.createRadialGradient(ox + 256, oy + 256, 120, ox + 256, oy + 256, 250); gm.addColorStop(0, '#000'); gm.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gm; c.fillRect(ox, oy, 512, 512); c.globalCompositeOperation = 'source-over';   // borde redondo y suave: nunca se ve el cuadrado
+      c.restore() }
+  });
+  return GRIETA_TX;
+}
+function grietas(g, mp, H, R0) {
+  const tx = grietaTex(), lejos = (x, z) => distCaminos(mp, x, z) > 5 && !(mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 4) && mp.portales.every(p => Math.hypot(x - p.x, z - p.z) > 9) && Math.hypot(x - mp.spawn[0], z - mp.spawn[1]) > 9;
+  const mats = [0, 1, 2, 3].map(q => { const t = tx.clone(); t.needsUpdate = true; t.repeat.set(.5, .5); t.offset.set((q % 2) * .5, .5 - (q >> 1) * .5); const m = new T.MeshBasicMaterial({ map: t, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); m.userData.done = 1; return m });
+  ticks.push(t => mats.forEach((m, i) => m.opacity = .72 + Math.sin(t * 1.3 + i * 1.7) * .2));
+  const QUEMA = new T.MeshBasicMaterial({ map: canvasTex(128, 128, (c) => { const gr = c.createRadialGradient(64, 64, 6, 64, 64, 62); gr.addColorStop(0, 'rgba(16,10,8,.9)'); gr.addColorStop(.5, 'rgba(22,14,12,.55)'); gr.addColorStop(1, 'rgba(26,16,14,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128) }), transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); QUEMA.userData.done = 1;
+  const mancha = (a, b) => canvasTex(128, 128, (c) => { const gr = c.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, a); gr.addColorStop(.6, b); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128) });
+  const CALOR = new T.MeshBasicMaterial({ map: mancha('rgba(255,90,20,.55)', 'rgba(200,50,10,.18)'), transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); CALOR.userData.done = 1;
+  ticks.push(t => CALOR.opacity = .8 + Math.sin(t * 1.1) * .2);
+  // manchas de ceniza clara y de basalto oscuro: rompen el café plano sin grano
+  const MAN = [mancha('rgba(120,112,108,.32)', 'rgba(110,102,98,.14)'), mancha('rgba(24,20,20,.42)', 'rgba(30,24,22,.18)')].map(t => { const m = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); m.userData.done = 1; return m });
+  for (let i = 0, k = 0; i < 400 && k < mp.grietas; i++) { const x = (R0() - .5) * (mp.w - 16), z = (R0() - .5) * (mp.h - 16), s = 6 + R0() * 8; if (distCaminos(mp, x, z) < 4 || (mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 2)) continue;
+    const gq = new T.PlaneGeometry(s, s * (.6 + R0() * .4), 10, 10), pq = gq.attributes.position, a = R0() * 6.283, ca = Math.cos(a), sa = Math.sin(a);
+    for (let j = 0; j < pq.count; j++) { const u = pq.getX(j), v = pq.getY(j), wx = x + u * ca - v * sa, wz = z - (u * sa + v * ca); pq.setXYZ(j, wx, H(wx, wz) + .03, wz) } gq.computeBoundingSphere();
+    const m = new T.Mesh(gq, MAN[k % 2]); m.renderOrder = 1; g.add(m); k++ }
+  let n = 0;
+  for (let i = 0; i < 600 && n < mp.grietas; i++) {
+    const x = (R0() - .5) * (mp.w - 24), z = (R0() - .5) * (mp.h - 24), s = 6 + R0() * 6; if (!lejos(x, z)) continue;
+    const gq = new T.PlaneGeometry(s, s, 12, 12), pq = gq.attributes.position, a = R0() * 6.283, ca = Math.cos(a), sa = Math.sin(a);
+    for (let k = 0; k < pq.count; k++) { const u = pq.getX(k), v = pq.getY(k); const wx = x + u * ca - v * sa, wz = z - (u * sa + v * ca); pq.setXYZ(k, wx, H(wx, wz) + .05, wz) }
+    gq.setIndex(gq.index); pq.needsUpdate = true; gq.computeBoundingSphere();
+    const qm = new T.Mesh(gq.clone(), QUEMA); qm.geometry.translate(0, -.01, 0); qm.renderOrder = 1; g.add(qm);
+    const hm = new T.Mesh(gq.clone(), CALOR); hm.renderOrder = 2; g.add(hm);   // calor: el suelo alrededor se tiñe de naranja   // mancha quemada debajo: la grieta se lee como suelo roto, no como un rayo
+    const m = new T.Mesh(gq, mats[n % 4]); m.renderOrder = 2; m.frustumCulled = true; g.add(m); n++;
+  }
+}
 function buildMap(id) {
   const mp = MAPAS[id], R0 = rng(mp.seed), g = new T.Group(), obs = [], tags = [];
   const W = mp.w, Hh = mp.h, amp = mp.amp, desierto = mp.estilo === 'desierto' || id === 'dunas';
@@ -684,10 +729,11 @@ function buildMap(id) {
   const plan = mp.tipo === 'campo' && typeof PAISAJE !== 'undefined' ? PAISAJE.planear(id, mp) : [];
   // terreno con color por vértice (más fino que antes) y manchas de ruido en el sombreado
   const sx = Math.round(W / 1.5), sz = Math.round(Hh / 1.5), geo = new T.PlaneGeometry(W, Hh, sx, sz); geo.rotateX(-Math.PI / 2);
+  const CA = mp.caminoA || 3.2;   // medio ancho del camino: angosto, que no sea un manchón café
   const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), cam = new Float32Array(pos.count); const c0 = new T.Color(mp.suelo[0]), c1 = new T.Color(mp.suelo[1]), cp = new T.Color(mp.camino), cs = new T.Color(mp.orilla || '#d8c898'), tmp = new T.Color(), cdk = new T.Color(mp.suelo[0]).multiplyScalar(.75);
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); pos.setY(i, H(x, z)); const n = (noise(x * 2.3, z * 2.1) + 1.8) / 3.6;
     tmp.copy(c0).lerp(c1, Math.max(0, Math.min(1, n))); if (desierto) tmp.lerp(cdk, Math.max(0, -dune(x, z)) * .5);
-    const dp = distCaminos(mp, x, z); cam[i] = mp.tipo === 'ciudad' ? 0 : Math.max(0, Math.min(1, (5.4 - dp) / 2.6)); for (const q of plan) if (q.tierra) { const d = Math.hypot(q.x - x, q.z - z); if (d < q.tierra) cam[i] = Math.max(cam[i], Math.min(.8, (q.tierra - d) / 2.2)) } if (dp < 4.4) tmp.lerp(cp, Math.min(1, (4.4 - dp) / 1.6) * (mp.tipo === 'ciudad' ? 0 : 1)); else if (dp < 6) tmp.lerp(cp, (6 - dp) / 1.6 * .25 * (mp.tipo === 'ciudad' ? 0 : 1));
+    const dp = distCaminos(mp, x, z); cam[i] = mp.tipo === 'ciudad' ? 0 : Math.max(0, Math.min(1, (CA + 1 - dp) / 2)) * (mp.huecos && mp.huecos.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 1) ? 0 : 1); for (const q of plan) if (q.tierra) { const d = Math.hypot(q.x - x, q.z - z); if (d < q.tierra) cam[i] = Math.max(cam[i], Math.min(.8, (q.tierra - d) / 2.2)) } if (dp < CA + .4) tmp.lerp(cp, Math.min(1, (CA + .4 - dp) / .9) * (mp.tipo === 'ciudad' ? 0 : 1)); else if (dp < 6) tmp.lerp(cp, (6 - dp) / 1.6 * .25 * (mp.tipo === 'ciudad' ? 0 : 1));
     if (mp.lago) { const dl = Math.hypot(x - mp.lago.x, z - mp.lago.z); if (dl < mp.lago.r + 3) tmp.lerp(cs, Math.min(1, (mp.lago.r + 3 - dl) / 3)) }
     tmp.convertSRGBToLinear(); col.set([tmp.r, tmp.g, tmp.b], i * 3) }
   geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setAttribute('aCam', new T.BufferAttribute(cam, 1)); geo.computeVertexNormals();
@@ -696,8 +742,9 @@ function buildMap(id) {
   if (mp.lago) { const w = new T.Mesh(new T.CircleGeometry(mp.lago.r + 1, 64), mp.lago.lava ? new T.MeshStandardMaterial({ color: '#ffffff', map: texLava(), emissive: '#ffffff', emissiveMap: texLava(), emissiveIntensity: 1.5, roughness: .85 }) : aguaMat(mp)); w.material.userData.done = 1; w.rotation.x = -Math.PI / 2; w.position.set(mp.lago.x, .25, mp.lago.z); g.add(w); obs.push({ x: mp.lago.x, z: mp.lago.z, r: mp.lago.r + .7 }); ticks.push(mp.lago.lava ? (t => { w.material.emissiveIntensity = 1.35 + Math.sin(t * 1.7) * .3; w.material.map.offset.set(t * .006, t * .004) }) : (t => w.material.uniforms.uT.value = t)); if (mp.lago.lava) { luzAt(g, mp.lago.x, 3, mp.lago.z, mp.lago.c, 14, .5, 1.2); emitter(grp(g, [mp.lago.x, .4, mp.lago.z]), { n: 50, color: '#ffb05a', size: .14, area: mp.lago.r, h: 5, sp: .8, sway: .3 }) }
     for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + R0() * .2, r = mp.lago.r + .6 + R0() * 1.4; KIT.put(g, 'natura', ['roca1', 'roca2', 'roca3'][i % 3], mp.lago.x + Math.cos(a) * r, mp.lago.z + Math.sin(a) * r, R0() * 6, { s: .35 + R0() * .5, y: -.1 }) } }
   ticks.push(t => KIT.WIND.value = t);
-  if (mp.tipo === 'campo') PASTO(g, id, mp, H, (x, z) => Math.abs(x) < W / 2 - 3 && Math.abs(z) < Hh / 2 - 3 && distCaminos(mp, x, z) > 3.6 && !(mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 1.5) && !(mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r * .6) && !plan.some(q => q.tierra && Math.hypot(x - q.x, z - q.z) < q.tierra - 1.4));
+  if (mp.tipo === 'campo') PASTO(g, id, mp, H, (x, z) => Math.abs(x) < W / 2 - 3 && Math.abs(z) < Hh / 2 - 3 && distCaminos(mp, x, z) > (mp.caminoA || 3.2) - .5 && !(mp.huecos && mp.huecos.some(q => Math.hypot(q.x - x, q.z - z) < q.r * .8)) && !(mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 1.5) && !(mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r * .6) && !plan.some(q => q.tierra && Math.hypot(x - q.x, z - q.z) < q.tierra - 1.4));
   if (plan.length) { const pg = new T.Group(); pg.userData.libre = 1; g.add(pg); PAISAJE.armar(id, mp, plan, pg, obs, H) }
+  if (mp.grietas) grietas(g, mp, H, R0);
 
   KIT.SNOW.value = mp.nieve || 0; KIT.SNOWC.value.set(mp.nieveC || '#dfe8f4').convertSRGBToLinear();
   if (mp.tipo === 'ciudad') (mp.estilo === 'desierto' ? ciudadAmbar : ciudadLumen)(g, obs, R0, mp);

@@ -452,6 +452,7 @@ const AURAS = {
   vacio:    { n: 'Horizonte del Vacío', c: '#b06bff', d: 'Derrota a Nyx, Rey de la Noche Eterna, en Pesadilla sin morir.' },
   ascension:{ n: 'Ascensión Dorada',   c: '#ffe08a', d: 'Llega a nivel 60 y despierta tu clase. Flotas sobre un sello dorado entre rayos de luz y plumas que suben.' },
   abismo:   { n: 'Trono del Abismo',   c: '#9a5cff', d: 'Derrota a los 14 jefes de mazmorra en Pesadilla. Flotas sobre un vórtice negro con llamas violetas y oro.' },
+  marea:    { n: 'Marea del Rey Ahogado', c: '#4affd8', d: 'Capítulo IX del Camino: las ocho piezas del Rey Ahogado a +7. Agua negra a tus pies, burbujas de jade y perlas que giran.' },
   mariposas:{ n: 'Jardín de Mariposas', c: '#c8b8ff', d: 'Atrapa las 40 mariposas raras del mundo (aparecen de noche).' },
 };
 
@@ -598,6 +599,7 @@ const TRAJES = {
     hada:      { n: 'Hada Farol',      src: 'evento', d: 'Noche de Faroles: atrapa el farol dorado. Vuela en círculos dejando polvo.' },
     slime:     { n: 'Slime Saltarín',  src: 'tienda', d: 'Rebota a tu lado y se aplasta al caer.' },
     gatito:    { n: 'Gatito Naranja',  src: 'tienda', d: 'Se sienta a tu lado y mueve la cola.' },
+    medusa:    { n: 'Medusa de Ónix',  src: 'logro',  d: 'Capítulo IX del Camino: vence al Rey Ahogado con su conjunto. Flota a tu lado con una perla negra dentro.' },
   }},
 };
 

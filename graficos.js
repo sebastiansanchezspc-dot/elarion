@@ -290,8 +290,9 @@ float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.66, .84, .74), smoothstep(.44, .18, tV) * .6);
     float tL = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb = mix(vec3(tL), diffuseColor.rgb, .95) * vec3(.98, 1.02, .9); }` : ''}
   if (vCam > .001) { // camino: su propia textura, borde irregular y suave
-    vec3 tc = texture2D(tCam, q * .16).rgb; float tw = smoothstep(.38, .7, vCam + (tn1(q * .35) - .5) * .45 + (tn1(q * 1.3) - .5) * .12);
-    diffuseColor.rgb = mix(diffuseColor.rgb, tc * vec3(1.22, 1.1, .95), tw); tH = mix(tH, .5 + (dot(tc, vec3(.333)) - .5) * .3, tw); }   // relieve muy suave en el camino: sin puntitos negros
+    vec3 tc = texture2D(tCam, q * .16).rgb; float tv = vCam + (tn1(q * .35) - .5) * .45 + (tn1(q * 1.3) - .5) * .14, tw = smoothstep(.5, .58, tv);
+    float trim = smoothstep(.42, .5, tv) * (1. - smoothstep(.58, .7, tv));   /* borde definido: filo un poco más oscuro, como tierra pisada junto al pasto */
+    diffuseColor.rgb = mix(diffuseColor.rgb, tc * vec3(1.22, 1.1, .95), tw) * (1. - trim * .22); tH = mix(tH, .5 + (dot(tc, vec3(.333)) - .5) * .3, tw); }   // relieve muy suave en el camino: sin puntitos negros
 }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (.5 - tH) * .5, .35, 1.);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -308,7 +309,7 @@ float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 // se mecen con el viento, se apartan al paso del jugador y se encogen suave a lo lejos.
 // =====================================================================================================
 const PASTO_U = { uP: { value: new T.Vector3() }, uR: { value: 46 } };
-const PASTO_CFG = { pradera: { d: 9, h: [.3, .42] }, lumen: { d: 9, h: [.24, .34] }, bosque: { d: 7, h: [.3, .46] }, pantano: { d: 2.8, h: [.55, .95] }, dunas: { d: .22, h: [.35, .6], c: ['#a08850', '#d4b674'] }, ceniza: { d: .35, h: [.3, .55], c: ['#4a443e', '#6e6458'] } };
+const PASTO_CFG = { pradera: { d: 9, h: [.3, .42] }, lumen: { d: 9, h: [.24, .34] }, bosque: { d: 7, h: [.3, .46] }, pantano: { d: 2.8, h: [.55, .95] }, dunas: { d: .22, h: [.35, .6], c: ['#a08850', '#d4b674'] }, ceniza: { d: .35, h: [.3, .55], c: ['#4a443e', '#6e6458'] }, marisma: { d: 2.6, h: [.5, .9], c: ['#36584e', '#5a7458'] } };
 let PASTO_GEO = null, FLORES_GEO = null, FLORES_MAT = null;
 const FLORES = { pradera: .05, lumen: .035, bosque: .02 };   // probabilidad de flor por mata
 // flor: tallo fino y corola de 5 pétalos (abierta hacia arriba, un poco inclinada); el color sale de la instancia

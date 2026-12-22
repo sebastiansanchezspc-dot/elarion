@@ -1357,6 +1357,12 @@ function auraExtra(g,k,c){auraLift(g,k);
     glow(g,'#fff6d0',1.6,[0,2.5,0],.35);
     ticks.push((t,dt)=>{r2.rotation.z=t*.3;for(const[s,i]of pl){const a=i/6*Math.PI*2+t*.2;s.position.set(Math.cos(a)*1.05,1.5,Math.sin(a)*1.05);s.rotation.y=-a;s.material.opacity=.35+Math.sin(t*1.5+i)*.2}
       for(const f of fe){const u=f.userData;u.y-=u.v*dt;if(u.y<0)u.y=2.6;f.position.set(Math.cos(u.a)*u.r+Math.sin(t+u.a)*.15,u.y,Math.sin(u.a)*u.r);f.rotation.z=Math.sin(t*2+u.a)*.8}})}
+  // marea del Rey Ahogado: agua negra quieta a los pies con anillo de jade que late, burbujas que suben y perlas negras con coral que giran
+  if(k==='marea'){const disk=new T.Mesh(new T.CircleGeometry(1.15,48),new T.MeshBasicMaterial({color:'#0a1e22',transparent:true,opacity:.7,depthWrite:false}));disk.rotation.x=-Math.PI/2;disk.position.y=.045;g.add(disk);
+    const r2=runePlane(2.5,'#4affd8',.75);r2.position.y=.06;g.add(r2);const ring=new T.Mesh(new T.RingGeometry(1.08,1.22,64),new T.MeshBasicMaterial({map:GLOW,color:'#6cc4a8',transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.065;g.add(ring);
+    emitter(g,{n:22,color:'#8affe4',size:.09,area:1,h:2.2,sp:.55,sway:.12});
+    const pe=[];for(let i=0;i<6;i++){const o=grp(g,[0,0,0]);add(o,sph(.055,14,10),new T.MeshStandardMaterial({color:'#2a2438',roughness:.12,metalness:.4,emissive:i%2?'#3a0e16':'#0e3a32'}),[0,0,0],[0,0,0],[1,1,1],0);glow(o,i%2?'#d0586a':'#4affd8',.32,[0,0,0],1);pe.push([o,i])}
+    ticks.push(t=>{r2.rotation.z=t*.35;ring.material.opacity=.55+Math.sin(t*2.2)*.25;const s=1+Math.sin(t*2.2)*.04;ring.scale.set(s,s,1);for(const[o,i]of pe){const a=i/6*Math.PI*2+t*.6;o.position.set(Math.cos(a)*.95,.5+Math.sin(t*1.4+i*1.1)*.28+(i%2)*.5,Math.sin(a)*.95)}})}
   if(k==='vacio'){const disk=new T.Mesh(new T.CircleGeometry(1.1,48),new T.MeshBasicMaterial({color:'#05010a',transparent:true,opacity:.85,depthWrite:false}));disk.rotation.x=-Math.PI/2;disk.position.y=.05;g.add(disk);
     const ring=new T.Mesh(new T.RingGeometry(1.05,1.25,64),new T.MeshBasicMaterial({map:GLOW,color:'#b06bff',transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.06;g.add(ring);
     const pp=[];for(let i=0;i<34;i++){const s=glow(g,i%3?'#b06bff':'#ffffff',rnd(.05,.12),[0,0,0],.9);s.userData={a:rnd(0,7),r:rnd(.3,1.6),y:rnd(.1,2.4)};pp.push(s)}
