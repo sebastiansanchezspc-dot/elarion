@@ -34,7 +34,7 @@ const CAMINO = (() => {
     const f = () => [['Piezas ' + E.set, juntas(t), 8], [jf, ...pasoJefe(t)]]; pon(C.t[0], C.t[1], d, f); if (C.x) pon(C.x[0], C.x[1], d, f);
     pon('aura', C.a, 'Camino, capítulo ' + F.ROM[t] + ': refina a +7 las 8 piezas ' + E.set + '.', () => [['Piezas a +7', altas(t), 8]]); AURAS[C.a].src = 'logro';
   });
-  const K = (...L) => L.reduce((s, k) => s + kills(k), 0), MA = Object.keys(MAPAS);
+  const K = (...L) => L.reduce((s, k) => s + kills(k), 0), MA = Object.keys(MAPAS).filter(m => !MAPAS[m].estacion && !MAPAS[m].asalto && m !== 'aguja');
   [
     ['cabeza', 'conejo', 'Atrapa 5 Conejos Lunares en las Praderas.', () => [['Conejos Lunares', K('lunar'), 5]]],
     ['cara', 'kitsune', 'Atrapa 15 Conejos Lunares en las Praderas. Se lleva de lado, con borla roja.', () => [['Conejos Lunares', K('lunar'), 15]]],
@@ -53,7 +53,7 @@ const CAMINO = (() => {
     ['cola', 'dragon', 'Despierta una clase oculta.', () => [['Clase oculta', ADV[S.cls] && ADV[S.cls].hidden ? 1 : 0, 1]]],
   ].forEach(a => pon(...a));
   const avance = k => META[k] ? META[k]().map(([n, a, b]) => [n, Math.min(a, b), b]) : null, listo = k => avance(k).every(([, a, b]) => a >= b), tengo = k => S.own[k.includes(':') ? k : 'aura:' + k];
-  const libre = () => !window.REVISOR && !document.querySelector('#regreso,#asc') && !document.body.dataset.prog && S && S.eq && G.started && !G.cine && !F.ui.busy && !G.me.dead && $i('win').hidden && $i('dlg').hidden && !on && !document.body.classList.contains('heroe-on') && !document.body.classList.contains('llega') && !G.mobs.some(m => !m.dead && m.aggro && dist(m, G.me) < 12);
+  const libre = () => !window.REVISOR && !document.body.classList.contains('cumbre-on') && !document.querySelector('#regreso,#asc') && !document.body.dataset.prog && S && S.eq && G.started && !G.cine && !F.ui.busy && !G.me.dead && $i('win').hidden && $i('dlg').hidden && !on && !document.body.classList.contains('heroe-on') && !document.body.classList.contains('llega') && !G.mobs.some(m => !m.dead && m.aggro && dist(m, G.me) < 12);
   function revisar() {
     if (!libre()) return; S.own = S.own || {};
     for (let t = 0; t < CAP.length; t++) {

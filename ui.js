@@ -66,7 +66,7 @@ function elemMul(atk, k) {
 }
 const debilA = e => Object.keys(ELEM_FUERTE).filter(a => (ELEM_FUERTE[a] || []).includes(e));
 const elemDot = e => `<i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${ELEM_C[e] || '#ccc'};box-shadow:0 0 5px ${ELEM_C[e] || '#ccc'};margin-right:4px;vertical-align:-1px"></i>`;
-const mapasDe = k => Object.entries(MAPAS).filter(([, m]) => (m.mobs || []).some(r => r[0] === k)).map(([, m]) => m.n);
+const mapasDe = k => Object.entries(MAPAS).filter(([, m]) => !m.estacion && !m.asalto && (m.mobs || []).some(r => r[0] === k)).map(([, m]) => m.n);
 
 // ---------------- retratos: una foto del modelo real, sacada con la misma escena ----------------
 const PORT = {};
@@ -100,8 +100,10 @@ function mobPortrait(m) {
 }
 const PORT_VER = 2; // súbelo si cambia el cuerpo de las criaturas: las miniaturas guardadas se vuelven a sacar
 function savedPortraits() { try { const o = JSON.parse(localStorage.getItem('elarion_ports') || '{}'); if (o._v !== PORT_VER) return; delete o._v; Object.assign(PORT, o) } catch (e) {} }
-function keepPortraits() { try { const o = { _v: PORT_VER }; for (const k in PORT) if (k !== 'me' && MOBS[k]) o[k] = PORT[k]; const j = JSON.stringify(o); if (j.length < 15e5) localStorage.setItem('elarion_ports', j) /* tope: que nunca le quiten el espacio a la partida */ } catch (e) {} }
-savedPortraits();
+function keepPortraits() { return; try { const o = { _v: PORT_VER }; for (const k in PORT) if (k !== 'me' && MOBS[k]) o[k] = PORT[k]; const j = JSON.stringify(o); if (j.length < 15e5) localStorage.setItem('elarion_ports', j) /* tope: que nunca le quiten el espacio a la partida */ } catch (e) {} }
+// cada monstruo trae su retrato pintado de antemano (ia3d/caras.js): así no se sacan fotos en plena pelea. Los que no lo tengan usan la foto de siempre
+const CARA_VER = 1, ponCaras = () => { for (const k in MOBS) if (!MOBS[k].sinCara) PORT[k] = 'ui/ico/mob/' + k + '.webp?v=' + CARA_VER }; ponCaras();   // cartas.js la repite cuando ya cargaron todas las regiones
+localStorage.removeItem('elarion_ports');
 
 // ---------------- marco del objetivo y ficha ----------------
 function tgtFrame(t) {
@@ -124,7 +126,7 @@ function bestiario() {
   const ks = Object.keys(MOBS).sort((a, b) => MOBS[a].lv - MOBS[b].lv);
   win('Bestiario', `<p class="bt-p">${ks.filter(k => S.kills && S.kills[k]).length} de ${ks.length} descubiertos. Toca uno para ver su ficha.</p>
    <div class="bt-g">${ks.map(k => { const d = MOBS[k], seen = S.kills && S.kills[k];
-     return `<button data-k="${k}" class="bt${d.boss ? ' jefe' : ''}${seen ? '' : ' no'}"><i>${PORT[k] ? `<img src="${PORT[k]}" alt="">` : '<u>?</u>'}</i><b>${seen ? esc(d.n) : 'Nv ' + d.lv}</b></button>` }).join('')}</div>`,
+     return `<button data-k="${k}" class="bt${d.boss ? ' jefe' : ''}${seen ? '' : ' no'}"><i>${PORT[k] ? `<img loading="lazy" src="${PORT[k]}" alt="">` : '<u>?</u>'}</i><b>${seen ? esc(d.n) : 'Nv ' + d.lv}</b></button>` }).join('')}</div>`,
    ev => { const b = ev.target.closest('[data-k]'); if (b) fichaMob(b.dataset.k) });
 }
 
@@ -241,7 +243,7 @@ let ldTipT = null;
 const CARGA_V = 1;
 function showLoad(title, sub, mapId) {
   const ld = $i('load'); ld.classList.remove('out'); ld.hidden = false;
-  const a = ld.querySelector('.ld-a'); a.style.backgroundImage = `url(arte/mapa_${MAPAS[mapId] ? mapId : 'lumen'}.jpg?v=${CARGA_V})`; a.style.animation = 'none'; void a.offsetWidth; a.style.animation = '';
+  const a = ld.querySelector('.ld-a'); a.style.backgroundImage = `url(arte/mapa_${MAPAS[mapId] ? MAPAS[mapId].foto || mapId : 'lumen'}.jpg?v=${CARGA_V})`; a.style.animation = 'none'; void a.offsetWidth; a.style.animation = '';
   $i('ldw').innerHTML = esc(title || '') + (sub ? `<small>${esc(sub)}</small>` : '');
   const tip = () => $i('ldtip').innerHTML = TIPS[Math.floor(Math.random() * TIPS.length)]; tip(); clearInterval(ldTipT); ldTipT = setInterval(tip, 4000);
 }

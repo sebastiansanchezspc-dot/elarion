@@ -16,12 +16,12 @@ const HEROE = (() => {
   const estilo = () => { try { return styleOf(S.cls) } catch (e) { return 'espada' } };
 
   // ---------------- apariencia (costume) ----------------
-  const pri = k => k === 'none' ? 0 : k === 'no' ? .1 : /^x_/.test(k) ? .5 : /^e\d$/.test(k) ? 2 : deClase(k) ? 1 : !AURAS[k] ? 3 : S.own['aura:' + k] ? 1.5 : AURAS[k].src === 'pronto' ? 4 : AURAS[k].src === 'oculta' ? 2 : 3;   // lo de tu clase va primero
+  const pri = k => k === 'none' ? 0 : k === 'no' ? .1 : /^x_/.test(k) ? .5 : /^e\d+$/.test(k) ? 2 : deClase(k) ? 1 : !AURAS[k] ? 3 : S.own['aura:' + k] ? 1.5 : AURAS[k].src === 'pronto' ? 4 : AURAS[k].src === 'oculta' ? 2 : 3;   // lo de tu clase va primero
   // en las ranuras visibles puedes lucir cualquier etapa que hayas tenido, aunque lleves otra puesta
   const tipoP = () => F.tipoArm(), pz = (c, t) => ({ s: c, t, q: 0, r: 0, a: [], e: [], b: c === 'arma' ? estilo() : tipoP() });
   function delEquipo(c) { const L = { none: { n: 'Lo que llevas', d: 'Se ve tu equipo.' } }; if (c !== 'arma') L.no = { n: 'Ocultar', d: 'Tu equipo sigue dando poder, pero no se ve.' };
     if (c === 'arma') for (const k in OCULTAS) if (S.own['arma:x_' + k]) L['x_' + k] = { n: OCULTAS[k].n, src: 'oculta', d: OCULTAS[k].lema, ic: 'oc/' + k + '_' + estilo(), c: OCULTAS[k].c };
-    F.ETAPAS.forEach((E, t) => L['e' + t] = { n: F.nombre(pz(c, t)), src: 'forja', d: GAMA_N[GAMA(t)] + ' · ' + E.n + '. Se suma a tu ropero la primera vez que la consigues.', ic: F.icono(pz(c, t)), c: E.c }); return L }
+    F.ETAPAS.forEach((E, t) => L['e' + t] = { n: F.nombre(pz(c, t)), src: 'forja', d: GAMA_N[GAMA(t)] + ' · ' + E.n + '. Se suma a tu ropero la primera vez que la consigues.', ic: F.icono(pz(c, t)), c: E.c }); for (const v of [101, 102, 103, 104]) if (S.own[c + ':e' + v]) { const q = ESTACION.pieza(c, v); if (q) L['e' + v] = { n: q.n, src: 'forja', d: 'Pieza de estación. Solo se fabrica cuando vuelve su mazmorra.', ic: 'ep/' + q.ic, c: q.c } } return L }
   const lista = c => c === 'full' ? TRAJE_FULL : c === 'aura' ? AURAS : VISIBLE.includes(c) ? Object.assign(delEquipo(c), TRAJES[c] && Object.fromEntries(Object.entries(TRAJES[c].items).filter(([k]) => k !== 'none'))) : TRAJES[c].items;
   const items = c => Object.fromEntries(Object.entries(lista(c)).filter(([k]) => veRegalo(k)).sort(([a], [b]) => pri(a) - pri(b)));
   const actual = c => { if (VISIBLE.includes(c)) { const a = (S.o.ap || {})[c]; if (a != null) return typeof a === 'number' ? 'e' + a : a } return _act(c) }, _act = c => (c === 'full' ? S.o.traje : c === 'aura' ? S.o.aura : S.o['t_' + c]) || 'none';

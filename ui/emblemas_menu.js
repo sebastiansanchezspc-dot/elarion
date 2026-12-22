@@ -16,6 +16,10 @@
       H.halo('<circle cx="32" cy="39" r="15" fill="#ffd970"/>') + `<circle cx="32" cy="39" r="14.6" fill="${H.F('oro', 'v')}" ${H.K}/><circle cx="32" cy="39" r="11" fill="${H.F('oro', 'd')}" ${H.K}/>` +
       Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12; return `<circle cx="${(32 + Math.cos(a) * 12.8).toFixed(2)}" cy="${(39 + Math.sin(a) * 12.8).toFixed(2)}" r=".55" fill="#6a3e06" opacity=".7"/>` }).join('') +
       H.sh(STAR(32, 39, 8.4, 3.6), H.F('oro', 'h')) + `<path d="${STAR(32, 39, 8.4, 3.6)}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width=".5"/>` + H.gem(32, 39, 2.2, '#d8263a') + H.hl('M21.6 33Q24 27.6 30 26.4', .85, 1.1),
+    // Títulos: estandarte de seda con corona bordada, vara de oro y flecos
+    'Menú Títulos': H => H.bg('rayo') + H.sh('M16 15H48V48L40 43L32 52L24 43L16 48Z', H.F('sangre', 'v')) + '<path d="M32 15H48V48L40 43L32 52Z" fill="#000" opacity=".18"/>' + COSIDO('M18.600 18V43.600L24.200 40.200L32 48.400L39.800 40.200L45.400 43.600V18') +
+      H.sh('M10 11H54V16H10Z', H.F('oro', 'h')) + `<circle cx="10" cy="13.500" r="3.800" fill="${H.F('oro', 'v')}" ${H.K}/><circle cx="54" cy="13.500" r="3.800" fill="${H.F('oro', 'v')}" ${H.K}/>` +
+      H.sh('M22.500 36L20.500 24L27 29.500L32 21L37 29.500L43.500 24L41.500 36Z', H.F('oro', 'v')) + H.sh('M22.500 34H41.500V37.600H22.500Z', H.F('oro', 'h')) + H.gem(32, 31.400, 2, '#2f8fe0') + H.gem(26, 32.200, 1.100, '#3ac27a') + H.gem(38, 32.200, 1.100, '#3ac27a') + H.hl('M18.200 19V34', .5, .9),
     // Bestiario: tomo de cuero cosido, esquinas de metal, placa con marcas de garra y broche con gema
     'Menú Bestiario': H => H.bg('vida') +
       H.sh('M17 9H47Q51 9 51 13V51Q51 55 47 55H17Z', H.F('cuero', 'v')) + H.sh('M47 11H50.6V53H47Z', H.F('hueso', 'h')) + H.ln('M47.8 13V51M49.2 13V51', '#8a7a5a', .4, .6) +
@@ -64,6 +68,9 @@
     'Menú Camino': H => H.bg('rayo') + H.halo('<circle cx="32" cy="24" r="13" fill="#ffb45a"/>') +
       H.sh('M8 31Q17 30 19 35H52V42Q42 43 40 48V50H47V56H19V50H25V48Q24 43 18 41Q11 39 8 31Z', H.F('acero', 'v')) + H.hl('M21 36.6H50', .8, 1.1) +
       H.sh('M17 33L42 12L47 9L45 14.600L22 35.400Z', H.F('acero', 'h')) + H.sh('M15.600 29.500L24.500 38.500L22.500 40L14 31.500Z', H.F('oro', 'h')) + H.sh(STAR(32, 25, 6.500, 2.700), H.F('oro', 'h')) + H.gem(32, 25, 1.800, '#d8263a'),
+    // Cumbre: montaña nevada con la corona rota flotando encima
+    'Menú Cumbre': H => H.bg('rayo') + H.halo('<circle cx="32" cy="20" r="13" fill="#ffe08a"/>') + H.sh('M6 54L20 34L25 39L34 25L58 54Z', H.F('acero', 'v')) + H.sh('M34 25L43 36L38 35L35 39L31 34L27 36Z', H.F('hueso', 'v')) + H.sh('M20 34L25 41L21 40L18 43L15 41Z', H.F('hueso', 'v')) +
+      H.sh('M21 20L19 8L26 13L32 5L38 13L45 8L43 20Z', H.F('oro', 'v')) + H.gem(32, 15.500, 2.200, '#d8263a') + H.hl('M22 18H42', .8, 1.1),
     // Misión: pergamino enrollado con sello de lacre
     'Menú Misión': H => H.bg('sangre') +
       H.sh('M16 14H48V50H16Z', H.F('hueso', 'v')) + H.ln('M21 22H43M21 27.6H43M21 33.2H37', '#6a5a3a', 1, .7) +

@@ -96,7 +96,7 @@ const FORJA = (() => {
   };
   for (const x of EX) { for (const k in ARMA_NOM) ARMA_NOM[k].push(x.arma[k]); for (const k in EQ_NOM) EQ_NOM[k].push(x.eq[k]) }
   const ARMA_EQ = { espada: 'espada', pesada: 'hacha', dagas: 'dagas', arco: 'arco', baculo: 'baculo', escudo: 'maza', punos: 'nudillos' };
-  function nombre(it) { if (it.nm) return it.nm; const E = ETAPAS[it.t];   // nm: pieza con nombre propio (Aguja del Alba, temporadas)
+  function nombre(it) { if (it.est) return ESTACION.arma(it.est, it.b).n; if (it.nm) return it.nm; const E = ETAPAS[it.t];   // nm: pieza con nombre propio (Aguja del Alba, temporadas)
     if (it.x) { const D = OCULTAS[it.x]; return D.n + ', ' + OC_FORMA[estilo()] + ' ' + D.t }
     if (it.s === 'arma') { const L = ARMA_NOM[it.b]; return L ? L[it.t] : (ARMA[it.b] || 'Arma') + ' ' + E.suf }
     const n = it.s === 'anillo' ? 'Anillo' : it.s === 'colgante' ? 'Colgante' : (PIEZA[it.b] || PIEZA.placas)[it.s];
@@ -105,7 +105,7 @@ const FORJA = (() => {
     const full = L[it.t]; if (it.s === 'anillo' || it.s === 'colgante' || (it.b || 'placas') === 'placas' || (tela && it.b === 'tela')) return full;
     // cuero, tela o gi: su propia prenda con el apellido del tema («Capucha de la Calavera», «Gi del Eclipse»)
     const m = full.match(/ (de|del) .+$/); return m ? n + m[0] : n + ' ' + E.set }
-  function icono(it) {
+  function icono(it) { if (it.est) return 'ep/' + ESTACION.arma(it.est, it.b).ic; if (it.ic) return 'ep/' + it.ic;   // pieza de estación: su propio dibujo
     if (it.x) return 'oc/' + it.x + '_' + estilo(); if (it.s === 'arma' && ARMA_EQ[it.b]) return 'ep/' + ARMA_EQ[it.b] + '_' + (it.t || 0); if (it.s === 'anillo' || it.s === 'colgante') return 'ep/' + it.s + '_' + (it.t || 0); if (VISIBLE.includes(it.s)) return 'ep/' + (PIEZA[it.b] ? it.b : 'placas') + '_' + it.s + '_' + (it.t || 0);
     const L = window.ICO3 || {}, q = 'eq/' + (it.s === 'arma' ? ARMA_EQ[it.b] : { cabeza: 'yelmo', cuerpo: it.b === 'tela' || it.b === 'gi' ? 'tunica' : 'coraza', manos: 'guantelete', pies: 'bota', espalda: 'capa', anillo: 'anillo', colgante: 'colgante' }[it.s]) + '_' + it.t;
     if (L[q] != null) return q;
@@ -149,9 +149,9 @@ const FORJA = (() => {
   const aspecto = w => ({ ref: w ? w.r : 0, rar: w ? Math.max(ETAPAS[w.t].rar, w.q >= 3 ? 3 : w.q >= 2 ? 2 : 0) : 0, oc: w && w.x || '' });
   function sync(dress) {
     const w = S.eq.arma, { ref, rar } = aspecto(w);
-    const ala = VISIBLE.map(s => S.eq[s] ? S.eq[s].t : '-').join();   // todo lo que te equipas se ve puesto
+    const ala = VISIBLE.map(s => S.eq[s] ? S.eq[s].vis || S.eq[s].t : '-').join();   // todo lo que te equipas se ve puesto
     S.own = S.own || {}; S.cam = S.cam || {}; for (const it of [...S.inv, ...Object.values(S.eq)]) if (it) { const c = S.cam[it.t] = S.cam[it.t] || {}; c[it.s] = Math.max(c[it.s] || 0, it.r + 1) }   // piezas que has tenido: las cuenta el Camino
-    for (const it of [...S.inv, ...Object.values(S.eq)]) if (it && VISIBLE.includes(it.s)) S.own[it.s + ':' + (it.x ? 'x_' + it.x : 'e' + it.t)] = 1;   // y queda en tu ropero
+    for (const it of [...S.inv, ...Object.values(S.eq)]) if (it && VISIBLE.includes(it.s)) S.own[it.s + ':' + (it.x ? 'x_' + it.x : 'e' + (it.vis || it.t))] = 1;   // y queda en tu ropero
     const oc = w && w.x || ''; const ch = (S.o.oc || '') !== oc || S.o.ref !== ref || S.o.rar !== rar || sync.ala !== ala; sync.ala = ala; S.o.ref = ref; S.o.rar = rar; S.o.oc = oc; ver++;
     if (ch && dress !== false && G.me && G.me.P) dressMe(); if (typeof updHud === 'function' && G.me) updHud(true); save();
   }
@@ -200,7 +200,7 @@ const FORJA = (() => {
     let r = Math.random() * (o[0] + o[1] + o[2] + o[3]); for (let i = 0; i < 4; i++) { r -= o[i]; if (r <= 0) return i } return 0 }
   function guardar(it, loot) {
     if (S.inv.length >= BAG) { // bolsa llena: se vende lo menos valioso, nunca lo bueno que acaba de salir
-      const peor = S.inv.filter(x => !x.x && !x.r && !x.e.some(Boolean) && (x.q < it.q || x.q === it.q && x.t < it.t)).sort((a, b) => a.q - b.q || a.t - b.t)[0];
+      const peor = S.inv.filter(x => !x.x && !x.est && !x.ic && !x.r && !x.e.some(Boolean) && (x.q < it.q || x.q === it.q && x.t < it.t)).sort((a, b) => a.q - b.q || a.t - b.t)[0];
       if (peor) { const z = precio(peor); S.z += z; S.inv.splice(S.inv.indexOf(peor), 1); log('Bolsa llena: se vendió ' + nombre(peor) + ' por ' + z + 'z para hacer espacio.', 'bad') } }
     else if (S.inv.length === BAG - 5) toast('Te quedan 5 espacios en la bolsa.');
     if (S.inv.length >= BAG) { const z = precio(it); S.z += z; log('Bolsa llena: ' + nombre(it) + ' se vendió sola por ' + z + 'z.', 'bad'); return false }
@@ -249,6 +249,8 @@ const FORJA = (() => {
     if (t >= 4) m.temple = (m.temple || 0) + (t - 3);
     return { s, t, m, z: Math.round(E.z * (big ? 1.5 : 1)), prev: t > 0 ? t - 1 : null };
   }
+  // una pieza de estación sigue siéndolo al subir de etapa: conserva nombre, dibujo y forma
+  function hereda(a, b) { for (const k of ['est', 'nm', 'ic', 'vis']) if (a[k] != null && (a.est || a.ic)) b[k] = a[k]; return b }
   function previo(s, t) { let best = null; for (const x of todos()) if (!x.it.x && x.it.s === s && x.it.t === t && (!best || x.it.r > best.it.r || x.eq && x.it.r === best.it.r)) best = x; return best }
   function puede(R) {
     const E = ETAPAS[R.t]; if (S.L < E.lv) return false; if (S.z < R.z) return false;
@@ -264,7 +266,7 @@ const FORJA = (() => {
     if (!puede(R)) return null; const E = ETAPAS[R.t]; if (R.prev == null && S.inv.length >= BAG) { toast('Tu bolsa está llena.'); return null }
     S.z -= R.z; for (const [k, n] of Object.entries(R.m)) S.mats[k] -= n;
     const pr = R.prev != null ? previo(R.s, R.prev) : null, ml = maest();
-    const oc = HAZ.tira(R.s, R.t); let q = oc ? 4 : rollQ(RAR_ODDS, ml * .01), it = nuevo(R.s, oc ? Math.max(R.t, HAZ.etapaDe(S.L)) : R.t, q, oc ? { x: oc } : null); if (pr) { it.r = Math.max(Math.floor(pr.it.r / 2), pr.it.r - 3); if (!oc) it.q = q = Math.max(q, Math.min(3, pr.it.q) - 1); pr.it.e.forEach((e, i) => { if (e && i < ranuras(it)) it.e[i] = e }) }   // la pieza hereda lo que ya habías logrado
+    const oc = HAZ.tira(R.s, R.t); let q = oc ? 4 : rollQ(RAR_ODDS, ml * .01), it = nuevo(R.s, oc ? Math.max(R.t, HAZ.etapaDe(S.L)) : R.t, q, oc ? { x: oc } : null); if (pr) { it.r = Math.max(Math.floor(pr.it.r / 2), pr.it.r - 3); if (!oc) it.q = q = Math.max(q, Math.min(3, pr.it.q) - 1); pr.it.e.forEach((e, i) => { if (e && i < ranuras(it)) it.e[i] = e }); if (!oc) hereda(pr.it, it) }   // la pieza hereda lo que ya habías logrado
     if (pr) { if (pr.eq) S.eq[R.s] = it; else { S.inv.splice(S.inv.indexOf(pr.it), 1); S.inv.push(it) } } else S.inv.push(it);
     if (oc && S.eq.arma !== it) { S.inv.splice(S.inv.indexOf(it), 1); if (S.eq.arma) S.inv.push(S.eq.arma); S.eq.arma = it }
     if (q === 3) HAZ.datos().leg++;
@@ -438,6 +440,6 @@ const FORJA = (() => {
     return r;
   };
 
-  return { toca: () => { ver++ }, ETAPAS, SLOT_K, SLOT_N, ROM, RAR_M, GRADO, MAXR, BAG, RESON, nuevo, tipoArm, nombre, total, base, bonos, init, sync, forja, refina, encanta, tienda, bolsa, equipar, quitar, receta, ui,
-    card, ficha, filas, icono, ico, find, todos, refCosto, refinarPieza, encCosto, encantarPieza, revertirEnc, ranuras, precio, brilla, resonancia, puede, previo, maest, oddsForja, forjarPieza, aspecto, poderPieza, poderHeroe, NOMK, fmtK, orb, matN, has, toca() { ver++; sync(false) }, get ver() { return ver } };
+  return { toca: () => { ver++ }, ETAPAS, SLOT_K, SLOT_N, ROM, RAR_M, GRADO, MAXR, BAG, RESON, nuevo, tipoArm, nombre, total, base, bonos, init, sync, forja, refina, encanta, tienda, bolsa, equipar, quitar, receta, guardaEn: it => guardar(it), RAR_N: q => RAR[q].n, ui,
+    card, ficha, filas, icono, ico, find, todos, refCosto, refinarPieza, encCosto, encantarPieza, revertirEnc, ranuras, precio, brilla, resonancia, puede, previo, hereda, maest, oddsForja, forjarPieza, aspecto, poderPieza, poderHeroe, NOMK, fmtK, orb, matN, has, toca() { ver++; sync(false) }, get ver() { return ver } };
 })();

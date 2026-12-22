@@ -206,7 +206,7 @@ function hojasTex() {
 }
 
 // ---------- piezas de Blender ----------
-const KIT_VER = 51;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
+const KIT_VER = 52;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
 const KIT = (() => {
   const kits = {}, parts = {}, boxes = {}, tints = {}, WIND = { value: 0 };
   const loader = new T.GLTFLoader(), draco = new T.DRACOLoader(); draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.1/'); loader.setDRACOLoader(draco);
@@ -330,7 +330,7 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   function box(kit, name) { const key = kit + '/' + name; if (boxes[key]) return boxes[key]; const t = get(kit, name); if (!t) return new T.Box3(); const b = new T.Box3(); if (t) { const p = t.position.clone(); t.position.set(0, 0, 0); t.updateMatrixWorld(true); b.setFromObject(t); t.position.copy(p); t.updateMatrixWorld(true) } return boxes[key] = b }
   // copia teñida de un material (tejas, telas o la piedra entera)
   function tint(m, hex) {
-    const key = m.uuid + hex; if (tints[key]) return tints[key]; const c = m.clone(); c.color = new T.Color(hex).convertSRGBToLinear(); c.userData = Object.assign({}, m.userData);
+    const key = m.uuid + hex; if (tints[key]) return tints[key]; const c = m.clone(), [hx, f] = String(hex).split('*'); c.color = new T.Color(hx).convertSRGBToLinear(); if (f) c.color.multiplyScalar(+f); /* '#rrggbb*1.6' además aclara */ c.userData = Object.assign({}, m.userData);
     if (/cristal/.test(m.name)) { c.vertexColors = false; c.emissive = c.color.clone(); c.emissiveIntensity = Math.max(1, m.emissiveIntensity || 1); c.onBeforeCompile = () => {}; c.customProgramCacheKey = () => 'cristaltint' }
     else { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey }
     return tints[key] = c;
@@ -643,15 +643,18 @@ function mazGruta(g, obs, mp, R0, W, Hh) {
 // mazmorra con planta propia y kit propio (58 en adelante). mp.sala = { kit, pared: [nombres], pilar, muros: [[x, z, largo, eje]], pilares: [[x, z]],
 // piezas: [[nombre, x, z, giro, escala, choque]] } — el borde se levanta solo y el fondo del jefe va detrás de la tarima
 function mazSalas(g, obs, mp, R0, W, Hh) {
-  const S_ = mp.sala, K_ = S_.kit, P_ = S_.pared; let n = 0;
-  const muro = (x, z, L, eje, ry) => { const c = Math.max(1, Math.round(L / 10)), sl = L / c; for (let i = 0; i < c; i++) { const t = -L / 2 + (i + .5) * sl; KIT.put(g, K_, P_[(n++) % P_.length], eje === 'x' ? x + t : x, eje === 'x' ? z : z + t, ry, { s: [sl / 10, 1, 1] }) } };
+  const S_ = mp.sala, K_ = S_.kit, P_ = S_.pared, vc = S_.vc; let n = 0;   // vc: tinte de muros y piezas del kit propio
+  const muro = (x, z, L, eje, ry) => { const c = Math.max(1, Math.round(L / 10)), sl = L / c; for (let i = 0; i < c; i++) { const t = -L / 2 + (i + .5) * sl; KIT.put(g, K_, P_[(n++) % P_.length], eje === 'x' ? x + t : x, eje === 'x' ? z : z + t, ry, { s: [sl / 10, 1, 1], vc }) } };
   const caja = (x, z, L, eje) => obs.push(eje === 'x' ? { x, z, hw: L / 2 + .3, hd: 1.7 } : { x, z, hw: 1.7, hd: L / 2 + .3 });
   muro(0, -Hh / 2, W, 'x', 0); muro(0, Hh / 2, W, 'x', Math.PI); muro(-W / 2, 0, Hh, 'z', Math.PI / 2); muro(W / 2, 0, Hh, 'z', -Math.PI / 2);
   for (const [x, z, L, e] of [[0, -Hh / 2, W, 'x'], [0, Hh / 2, W, 'x'], [-W / 2, 0, Hh, 'z'], [W / 2, 0, Hh, 'z']]) caja(x, z, L, e);
-  for (const [x, z, L, e] of S_.muros || []) { if (e === 'x') { muro(x, z + .55, L, 'x', 0); muro(x, z - .55, L, 'x', Math.PI) } else { muro(x + .55, z, L, 'z', Math.PI / 2); muro(x - .55, z, L, 'z', -Math.PI / 2) } caja(x, z, L, e) }
-  for (const [x, z] of S_.pilares || []) { KIT.put(g, K_, S_.pilar || 'pilar', x, z, R0() * 6); obs.push({ x, z, r: 1.35 }) }
-  for (const [nom, x, z, ry, s, r] of S_.piezas || []) { KIT.put(g, K_, nom, x, z, ry || 0, { s: s || 1 }); if (r) obs.push({ x, z, r }) }
-  KIT.put(g, K_, 'fondo', 0, -Hh / 2 + 3.2, 0, {}); obs.push({ x: 0, z: -Hh / 2 + 3, hw: 5.4, hd: 2 }); luzAt(g, 0, 4.2, -Hh / 2 + 5, mp.luz, 10, .3, 1.6);
+  for (const [x, z, L, e] of S_.muros || []) { if (e === 'x') { muro(x, z + .55, L, 'x', 0); muro(x, z - .55, L, 'x', Math.PI) } else { muro(x + .55, z, L, 'z', Math.PI / 2); muro(x - .55, z, L, 'z', -Math.PI / 2) } caja(x, z, L, e);
+    // los cantos libres del muro se rematan con un pilar (antes quedaba a la vista el relleno oscuro)
+    for (const s of [-1, 1]) { const px = e === 'x' ? x + s * L / 2 : x, pz = e === 'x' ? z : z + s * L / 2; if (Math.abs(px) > W / 2 - 3 || Math.abs(pz) > Hh / 2 - 3) continue; KIT.put(g, K_, S_.pilar || 'pilar', px, pz, 0, { s: [1.22, 1.04, 1.22], vc }); obs.push({ x: px, z: pz, r: 1.6 }) } }
+  for (const [x, z] of S_.pilares || []) { KIT.put(g, K_, S_.pilar || 'pilar', x, z, R0() * 6, { vc }); obs.push({ x, z, r: 1.35 }) }
+  for (const [nom, x, z, ry, s, r, op] of S_.piezas || []) { const q = nom.split(':');   // «kit:pieza» trae algo de otro kit
+    KIT.put(g, q[1] ? q[0] : K_, q[1] || nom, x, z, ry || 0, { s: s || 1, vc: q[1] ? null : vc, ...op }); if (r) obs.push({ x, z, r }) }
+  KIT.put(g, K_, 'fondo', 0, -Hh / 2 + 3.2, 0, { vc }); obs.push({ x: 0, z: -Hh / 2 + 3, hw: 5.4, hd: 2 }); luzAt(g, 0, 4.2, -Hh / 2 + 5, mp.luz, 10, .3, 1.6);
   for (let i = 0; i < 5; i++) emitter(grp(g, [(R0() - .5) * (W - 20), 0, (R0() - .5) * (Hh - 20)]), { n: 14, color: mp.mota || mp.luz, size: .1, area: 8, h: 7, sp: .5, sway: .2 });
 }
 function mazTemplo(g, obs, mp, R0, W, Hh) {

@@ -692,7 +692,7 @@ function win(title, html, onclick) { const w = $i('win'), otra = w.hidden || $i(
 $i('wx').onclick = () => $i('win').hidden = true;
 // Lo que llevas equipado se ve en el personaje. S.o.ap guarda otra apariencia por ranura: una etapa (0-7), 'no' (oculta) o 'x_<arma oculta>'.
 const VISIBLE = ['arma', 'cabeza', 'cuerpo', 'manos', 'pies', 'espalda'];
-function conAlas(o, sv) { const q = {}, A = o.ap || {}, eq = (sv || S).eq; for (const s of VISIBLE) { const it = eq && eq[s], a = A[s]; if (a === 'no') continue; if (a != null) q[s] = a; else if (it) q[s] = it.t }
+function conAlas(o, sv) { const q = {}, A = o.ap || {}, eq = (sv || S).eq; for (const s of VISIBLE) { const it = eq && eq[s], a = A[s]; if (a === 'no') continue; if (a != null) q[s] = a; else if (it) q[s] = it.vis || it.t }
   if (typeof q.arma === 'string') { o.oc = q.arma.slice(2); delete q.arma } else if (A.arma != null) o.oc = ''; o.eq = q; return o }
 // elige la apariencia k de la categoría c sobre unas opciones: 'none' sigue a tu equipo
 function ponAp(o, c, k) { if (c === 'full') o.traje = k; else if (c === 'aura') o.aura = k; else if (!VISIBLE.includes(c)) o['t_' + c] = k;
@@ -790,7 +790,7 @@ function updTags() {
     else if (e.kind === 'npc') { cls = 'tag npc'; const mk = e.npc.id === 'ilsa' && q ? (S.qn >= q.n ? 'done' : 'new') : e.npc.id === 'oren' && S.L >= 10 && !ADV[S.cls] ? 'new' : '';
       head = mk ? `<span class="qm${mk === 'done' ? ' done' : ''}">${mk === 'done' ? '?' : '!'}</span>` : '';
       html = esc(e.name) + (e.npc.sub ? `<small>${esc(e.npc.sub)}</small>` : '') }
-    else if (e === G.me) { cls = 'tag pl'; html = esc(e.name) + `<small>${esc((ADV[S.cls] || CL[S.cls]).n)}</small>` }
+    else if (e === G.me) { cls = 'tag pl'; const ti = window.TITULOS && TITULOS.puesto(); html = esc(e.name) + `<small${ti ? ` style="color:${ti.c}!important"` : ''}>${esc(ti ? ti.n : (ADV[S.cls] || CL[S.cls]).n)}</small>` }
     else { cls = 'tag fk'; head = (e.bub && e.bubT > G.t ? `<span class="bub">${esc(e.bub)}</span>` : '') + (e.fk && e.fk.sit ? `<br><span class="vend">${esc(e.fk.sit)}</span>` : '');
       html = esc(e.name) + (e.fk && e.fk.cls && (CL[e.fk.cls] || ADV[e.fk.cls]) ? `<small>${esc((CL[e.fk.cls] || ADV[e.fk.cls]).n)}</small>` : '') }
     if (tg.className !== cls) tg.className = cls;
@@ -1018,7 +1018,7 @@ function save() { if (S) try { S.x = G.me.x; S.z2 = G.me.z; S.vis = Date.now(); 
 function load() { try { return JSON.parse(localStorage.getItem('elarion_mmo')) } catch (e) { return null } }
 async function begin(data) {
   const vis0 = data.vis; S = data; S.own = S.own || {}; S.seen = S.seen || { lumen: 1 }; S.kills = S.kills || {}; if (ADV[S.cls] && S.regalo !== S.cls) otorgaClase(S.cls); $i('start').hidden = true; INICIO.fuera(); TINTA.clase(S.cls);
-  const mp0 = MAPAS[S.map] || MAPAS.lumen; showLoad(mp0.n, mp0.lv ? 'Nivel ' + mp0.lv : 'Ciudad · zona segura', MAPAS[S.map] ? S.map : 'lumen'); const step = loadStep;
+  const mp0 = MAPAS[S.map] || MAPAS.lumen; if (mp0.estacion) mp0.lv = String(Math.max(20, S.L)); showLoad(mp0.n, mp0.lv ? 'Nivel ' + mp0.lv : 'Ciudad · zona segura', MAPAS[S.map] ? S.map : 'lumen'); const step = loadStep;
   step(.1, 'Cargando el cuerpo y los conjuntos…');
   const pre = [EPIC.cuerpo, heroeOf(S.cls, S.o) || EPIC.sets + setOf(S.cls, S.o) + '.glb', 'modelos/sets/paladin.glb', 'modelos/sets/berserker.glb', 'modelos/sets/clerigo.glb', 'modelos/sets/servicio.glb', 'modelos/sets/monje.glb', 'modelos/sets/kimono.glb', 'modelos/sets/guardian.glb'];
   let n = 0; await Promise.all(pre.map(u => loadGLB(u).catch(() => null).then(() => step(.1 + .7 * (++n / pre.length), 'Cargando modelos… ' + n + '/' + pre.length))));
@@ -1030,7 +1030,7 @@ async function begin(data) {
   step(.97, 'Levantando el mundo…');
   $i('pname').textContent = S.name; $i('pcls').textContent = (ADV[S.cls] || CL[S.cls]).n;
   ['me', 'mapbox', 'quest', 'act', 'menu', 'xpbar'].forEach(i => $i(i).hidden = false); buildMenu(); diaria();
-  hotbar(); const mp = MAPAS[S.map] || MAPAS.lumen; const sx = S.map && S.x != null ? S.x : mp.spawn[0], sz = S.map && S.z2 != null ? S.z2 : mp.spawn[1];
+  hotbar(); const mp = MAPAS[S.map] || MAPAS.lumen; const sx = MAPAS[S.map] && S.x != null ? S.x : mp.spawn[0], sz = MAPAS[S.map] && S.z2 != null ? S.z2 : mp.spawn[1];
   changeMap(MAPAS[S.map] ? S.map : 'lumen', sx, sz); hideLoad(); G.started = true; G.portWait = 30; if (ADV[S.cls]) $i('pimg').src = 'ui/ico/ap/cabeza_c_' + S.cls + '.webp'; setTimeout(() => { if (G.portWait != null && !$i('pimg').getAttribute('src')) { const p = retratoMio(); if (p) { $i('pimg').src = p; G.portWait = null } } }, 1500); document.body.classList.add('enjuego'); if (!$i('gira')) { const gd = document.createElement('div'); gd.id = 'gira'; gd.innerHTML = '<div>↻<br>Gira el teléfono<br><small style="font-weight:500;opacity:.7">Elarion se juega en horizontal</small></div>'; document.body.appendChild(gd) }
   log('Bienvenido a Elarion, ' + S.name + '. Habla con la Capitana Ilsa (!) o toca la misión de la izquierda.', 'sys');
   regreso(vis0);

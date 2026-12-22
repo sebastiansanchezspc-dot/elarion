@@ -1,3 +1,3 @@
 // versión de todos los íconos pintados (blender/build_oficio.py + herramientas/pinta_anime.py): subirla al rehacerlos
-window.ICV = '20270110n';
+window.ICV = '20270111a';
 window.ICO3 = {"martillo": 1, "yunque": 1, "lingote": 1, "piedra_temple": 1, "gema": 1, "runa": 1, "sello": 1, "circulo": 1, "estallido": 1, "flama": 1, "hielo": 1, "rayo": 1, "reloj": 1, "libro": 1, "pergamino": 1, "mapa": 1, "calavera": 1, "cofre": 1, "bolsa": 1, "moneda": 1, "medalla": 1, "pocion": 1, "sol": 1, "halo": 1, "alas": 1, "cadena": 1, "garra": 1, "cruz": 1, "cuerno": 1, "alma": 1, "espiritu": 1, "estrella": 1, "ayuda": 1, "auto": 1, "espada": 1, "espada_remate": 1, "espadas": 1, "daga": 1, "hacha": 1, "arco": 1, "flecha": 1, "flechas": 1, "baculo": 1, "escudo": 1, "escudo_carga": 1, "nudillos": 1, "guantelete": 1, "bota": 1, "yelmo": 1, "armadura": 1, "tunica": 1, "capa": 1, "anillo": 1, "colgante": 1};
