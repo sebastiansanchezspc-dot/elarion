@@ -29,6 +29,7 @@
       ${fila('Habilidades', 'Barra abajo al centro con teclas 1–6, o rueda junto al botón de ataque', 'hab', [['barra', 'Barra abajo'], ['rueda', 'Rueda']], V.hab)}
       ${fila('Interfaz', 'Discreta: paneles más pequeños y transparentes para ver el mundo', 'ui', [['discreta', 'Discreta'], ['completa', 'Completa']], V.ui)}
       ${fila('Barra de jefes', 'Dónde sale la vida del jefe o MVP que peleas: arriba al centro, al costado bajo el mapa, o sólo sobre el monstruo', 'jefe', [['arriba', 'Arriba'], ['lado', 'Al costado'], ['oculta', 'Oculta']], V.jefe)}
+      ${fila('Rostro', 'Forma y color de ojos de tu personaje', 'cara', [['ver', 'Cambiar rostro']], '')}
       ${fila('Ocultar interfaz', 'Esconde todo para mirar el paisaje o sacar fotos. Tecla Z', 'z', [['si', 'Ocultar']], '')}
       <button class="vj-ay" data-k="ayuda">Controles del juego</button>${REGISTRO.etiqueta()}</div>`, e => {
       const b = e.target.closest('button[data-k]'); if (!b || e.type !== 'click') return; const k = b.dataset.k, v = b.dataset.v;
@@ -37,6 +38,7 @@
       if (k === 'z') { $i('win').hidden = true; return ocultar(true) }
       if (k === 'cal') { localStorage.setItem('elarion_cal', v); $i('vjCal').hidden = v === GFX.cal }
       if (k === 'hab') { V.hab = v; localStorage.setItem('elarion_hab', v); aplicar() }
+      if (k === 'cara') { return typeof CARA !== 'undefined' && CARA.ventana() }
       if (k === 'jefe') { V.jefe = v; localStorage.setItem('elarion_jefe', v); aplicar() }
       if (k === 'ui') { V.ui = v; localStorage.setItem('elarion_ui', v); aplicar() }
       b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
