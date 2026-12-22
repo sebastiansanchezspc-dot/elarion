@@ -293,7 +293,7 @@ function attachGLB(e, k) {
     if (!G.mobs.includes(e)) return;
     inst.ent = e; const g = inst.g, bb = inst.humano ? new T.Box3(new T.Vector3(), new T.Vector3(1, inst.alto, 1)) : new T.Box3().setFromObject(g), h = Math.max(.1, bb.max.y - bb.min.y), sc = (MH[k] || 1.2) * (e.d && e.d.boss ? 1.35 : 1) / h;   // los jefes se imponen
     g.scale.setScalar(sc); g.position.y = -bb.min.y * sc; inst.esc = sc; e.piv.add(g); e.anim = inst; e.s0 = 1; inst.play(e.dead ? 'die' : 'idle', { fade: 0 });
-    inst.mixer.update(Math.random() * 2);
+    inst.mixer && inst.mixer.update(Math.random() * 2);
   }).catch(err => console.warn('monstruo', k, err));
 }
 function mobAnim(m, dt, mv) {
@@ -725,7 +725,7 @@ function bolsa() {
       if (a === 'ple' && S.plE) { S.plE--; const p = freeSpot(5); G.me.x = p.x; G.me.z = p.z; G.me.dest = null; G.tgt = null; heroFxEvent('blink', G.me.P, '#bfe4ff'); $i('win').hidden = true } updHud(true) });
 }
 const MUNDO_POS = { fortaleza: [1, 0], forja: [2, 0], norte: [0, 1], picos: [1, 1], ceniza: [2, 1], pantano: [0, 2], bosque: [1, 2], cripta: [2, 2],
-  lumen: [0, 3], pradera: [1, 3], dunas: [2, 3], gruta: [3, 3], ambar: [2, 4], templo: [2, 5], marisma: [3, 1], catacumbas: [3, 0], estepa: [4, 1], ciudadela: [4, 0] };
+  lumen: [0, 3], pradera: [1, 3], dunas: [2, 3], gruta: [3, 3], ambar: [2, 4], templo: [2, 5], marisma: [3, 1], catacumbas: [3, 0], estepa: [4, 1], ciudadela: [4, 0], selva: [5, 1], santuario: [5, 0] };
 function mapaMundo() {
   if (typeof PROG !== 'undefined') return PROG.mundo();
   const cx = c => 2 + c * 24.5, cy = r => 1.5 + r * 16.4, ctr = id => [cx(MUNDO_POS[id][0]) + 11, cy(MUNDO_POS[id][1]) + 6.5];

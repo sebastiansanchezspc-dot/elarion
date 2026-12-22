@@ -207,7 +207,7 @@ function hombreras(t, tipo, cl) { const D = dCl(t, cl), m = m1E(t), met = tipo =
     else if (t === 5) for (const [z, h] of [[-.035, 1.6], [.01, 2.3], [.045, 1.4]]) w.p(gema(.03), z === .01 ? joya(D.c) : m, P(.55, .1, z), [0, 0, -s * .5], [.55, h, .55]);
     else if (t === 6) { w.p(cuerno([P(.8, .06), P(.95, .13), P(.7, .2), P(.4, .25)], .028, { aros: 4 }), m); w.p(cuerno([P(.7, .06, .035), P(.85, .11, .05), P(.7, .15, .06)], .017), m) }
     else if (t === 8) { const co = pintado(D.cor, 'acero'); w.p(cuerno([P(.55, .07), P(.62, .12), P(.5, .17), P(.58, .22)], .02, { e: .5 }), co); w.p(cuerno([P(.62, .12), P(.8, .15), P(.86, .2)], .013, { e: .5 }), co); for (let i = 0; i < 3; i++) w.p(bola(.013), joya(D.perla), P(.3 + i * .2, .094, .03), undefined, undefined, false); w.p(gema(.016), joya(D.c), P(.6, .09, .035), undefined, [.8, 1.3, .8], false) }
-    else if (ETX[t]) ETX[t].hombro(w, s, P, m, D, k);
+    else if (ETX[t]) ETX[t].hombro(w, s, P, m, D, k, tipo);
     else if (t === 7) { for (let i = 0; i < 4; i++) w.p(pluma(.2 - i * .028, .036, .01), i % 2 ? pintado('#efe6cf', 'acero') : m, P(.45, .05, -.02 - i * .012), [-.35, 0, -s * (.35 + i * .33)], [s, 1, 1]); w.p(gema(.018), joya(D.c), P(.6, .09, .03)) }
     w.a(OB(n, [0, .004, 0])) } }
 
@@ -240,13 +240,13 @@ function tocadoE(P, t, tipo, cl) { const D = dCl(t, cl), m = m1E(t), w = taller(
     else if (t === 5) for (let i = 0; i < 3; i++) w.p(gema(.032 * k), i === 1 ? joya(D.c) : m, lat(s * (.5 + i * .4), .165 - i * .012, .012), [0, 0, -s * (.25 + i * .25)], [.5, 2.1 - i * .35, .5]);
     else if (t === 6) w.p(cuerno([U_(0, 0, 0), U_(.08, .02, 0), U_(.13, .1, .02), U_(.1, .21, .06)], .034 * k, { aros: 5 }), m);
     else if (t === 8) { const co = pintado(D.cor, 'acero'); for (let i = 0; i < 3; i++) w.p(cuerno([lat(s * (.35 + i * .45), .15 - i * .012, .004), lat(s * (.35 + i * .45), .2 - i * .02, .02), lat(s * (.45 + i * .45), .25 - i * .03, .03), lat(s * (.42 + i * .45), .29 - i * .04, .04)], (.018 - i * .003) * k, { e: .5 }), co); w.p(bola(.012 * k), joya(D.perla), lat(s * .25, .135, .004), undefined, undefined, false) }
-    else if (ETX[t]) ETX[t].tocado(w, s, lat, U_, k, m, D);
+    else if (ETX[t]) ETX[t].tocado(w, s, lat, U_, k, m, D, tipo);
     else if (t === 7) for (let i = 0; i < 4; i++) w.p(pluma((.24 - i * .038) * k, .04 * k, .01), i % 2 ? pintado('#efe6cf', 'acero') : m, U_(0, -.005 - i * .013, -.012 - i * .012), [-.4, s * .6, -s * (.32 + i * .33)], [s, 1, 1]) }
   w.a(H) }
 
 // ---------- espalda ----------
-function espaldaE(P, g, t, tipo, cl) { const D = dCl(t, cl), w = taller(); if ((t < 6 || tipo === 'gi') && t !== 8 && !ETX[t]) { for (const s of [-1, 1]) w.p(bola(.02), m1E(t), [s * .098, .062, .055], undefined, [1, 1, .55]); w.a(OB('upperChest')) }
-  const L = [.44, .52, .56, .6, .62, .64, .6, .62, .66][t] || ETX[t].capaL || .66; capa(P, { l: L, w1: .2 + _tm(t) * .006, roto: t === 0 ? .05 : t === 2 ? .09 : t === 6 ? .08 : t === 8 ? .07 : (ETX[t] && ETX[t].roto) || 0, tex: texCapa(D.tela, t ? { borde: D.oro, sello: 'e' + t, sy: .5, ex: .8, ey: .8 } : {}), c: D.tela, dentro: shade(D.tela, .55) });
+function espaldaE(P, g, t, tipo, cl) { const zCapa = tipo === 'placas' ? -.15 : -.108; const D = dCl(t, cl), w = taller(); if ((t < 6 || tipo === 'gi') && t !== 8 && !ETX[t]) { for (const s of [-1, 1]) w.p(bola(.02), m1E(t), [s * .098, .062, .055], undefined, [1, 1, .55]); w.a(OB('upperChest')) }
+  const L = [.44, .52, .56, .6, .62, .64, .6, .62, .66][t] || ETX[t].capaL || .66; capa(P, { z: zCapa, l: L, w1: .2 + _tm(t) * .006, roto: t === 0 ? .05 : t === 2 ? .09 : t === 6 ? .08 : t === 8 ? .07 : (ETX[t] && ETX[t].roto) || 0, tex: texCapa(D.tela, t ? { borde: D.oro, sello: 'e' + t, sy: .5, ex: .8, ey: .8 } : {}), c: D.tela, dentro: shade(D.tela, .55) });
   if (ETX[t] && ETX[t].espalda) { const w3 = taller(); ETX[t].espalda(w3, m1E(t), D, P, g); w3.a(OB('upperChest')) }
   if (t === 6 || t === 7) alasE(P, g, t, D); if (t === 8) { const w2 = taller(); for (const s of [-1, 1]) { w2.p(bola(.024), joya(D.perla), [s * .098, .062, .06], undefined, [1, 1, .7]); w2.p(toro(.026, .006, 14), m1E(t), [s * .098, .062, .058]) } w2.a(OB('upperChest')) } }
 // alas de las dos últimas etapas: pintadas, se abren al moverte y respiran en reposo

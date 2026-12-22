@@ -245,4 +245,5 @@
     z.P('pecho', toro(.21, .045, 28), 'oro', ORO, [0, 1.24, .74], [-.35, 0, 0]); z.P('pecho', faceta(.18, 1.15), 'joya', ['#ff3a0a', '#ffc04a', '#ffffff'], [0, 1.24, .73]); for (let i = 0; i < 5; i++) z.P(i < 2 ? 'cuello1' : i < 4 ? 'cuello2' : 'cuello3', petalo(.3, .2 - i * .02, { per: REDON, copa: -.5, th: .025 }), 'oro', ORO, [0, 1.38 + i * .2, .78 + i * .12], [2.75, 0, 0], 1, { u: 1 });
     const t = z.R('cola6'); for (const a of [-.7, 0, .7]) z.P('cola6', petalo(.6, .12, { copa: .3, th: .04 }), 'joya', F, [0, t[1], t[2] - .5], [-1.57, 0, a], 1, { u: 1 }); z.polvo('pecho', '#ffb04a', [0, 1.6, .2], 1.6, 14, .04)
   }, /^(?!ojo|iris|pupila|luz_ojo|membrana|hueso_ala|garra_ala)/];
+  Object.assign(h, { golem, yeti, lobo, sapo: typeof sapo === 'function' ? sapo : null, VIEJO });
 })();

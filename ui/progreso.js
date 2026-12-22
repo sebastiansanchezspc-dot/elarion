@@ -303,10 +303,10 @@ const PROG = (() => {
   // ----- Mapa del mundo: un reino pintado a lo ancho; los nombres son HTML nítido -----
   const SITIO = { fortaleza: [872, 104], forja: [1330, 176], norte: [400, 150], picos: [640, 226], ceniza: [1086, 230], pantano: [372, 408], bosque: [628, 440], cripta: [846, 376],
     lumen: [236, 640], pradera: [512, 640], dunas: [816, 606], gruta: [1112, 504], ambar: [1030, 716], templo: [1392, 520], marisma: [1397, 367], catacumbas: [1386, 690],
-    estepa: [1660, 420], ciudadela: [1640, 210] };
+    estepa: [1660, 420], ciudadela: [1640, 210], selva: [1905, 500], santuario: [1900, 276] };
   let MW = 1600; const MH2 = 860, ancho = () => { MW = Math.max(1600, ...Object.keys(SITIO).filter(id => MAPAS[id]).map(id => SITIO[id][0] + 215)); MW += MW % 2 };   // el mapa crece hacia el este con cada región nueva
   const BIO = { lumen: '#8fbf5a', pradera: '#86b850', bosque: '#3f7f42', cripta: '#54506a', dunas: '#e2bd80', ambar: '#dcb47a', gruta: '#9490b4', templo: '#2f7f86',
-    pantano: '#66763e', norte: '#e2eaf2', picos: '#ecf1f7', fortaleza: '#cbd6e2', ceniza: '#77503f', forja: '#633c30', marisma: '#2e3a3c', catacumbas: '#1e2a2c', estepa: '#c8a850', ciudadela: '#a8703a' };
+    pantano: '#66763e', norte: '#e2eaf2', picos: '#ecf1f7', fortaleza: '#cbd6e2', ceniza: '#77503f', forja: '#633c30', marisma: '#2e3a3c', catacumbas: '#1e2a2c', estepa: '#c8a850', ciudadela: '#a8703a', selva: '#3f8a5c', santuario: '#6a7a4c' };
   function vMundo() {
     ancho(); const ids = Object.keys(SITIO).filter(id => MAPAS[id]); st.mu = null;
     body().innerHTML = `<div class="mu"><div class="mu-v"><div class="mu-w"><div class="mu-nub a"></div><div class="mu-nub b"></div>${ids.map(id => { const m = MAPAS[id], [x, y] = SITIO[id];
@@ -401,6 +401,11 @@ const PROG = (() => {
     // piedras paradas de la estepa y sus robles dorados
     const menhir = (x, y, s) => { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x + 4 * s, y + 1, 8 * s, 3 * s, 0, 0, TAU); g.fill(); g.fillStyle = '#8a7660'; g.beginPath(); g.moveTo(x - 5 * s, y); g.lineTo(x - 4 * s, y - 17 * s); g.lineTo(x + 1 * s, y - 21 * s); g.lineTo(x + 5 * s, y - 15 * s); g.lineTo(x + 6 * s, y); g.closePath(); g.fill(); g.fillStyle = '#c8b494'; g.beginPath(); g.moveTo(x - 5 * s, y); g.lineTo(x - 4 * s, y - 17 * s); g.lineTo(x + 1 * s, y - 21 * s); g.lineTo(x, y); g.closePath(); g.fill() };
     if (MAPAS.estepa) sembrar('estepa', 34, 155, (x, y, s) => rnd2() < .4 ? menhir(x, y, s) : arbol(x, y, s, '#a8742a', '#e0b04a'));
+    // ceibas de copa plana, guardianes de piedra y niebla de la selva
+    const ceiba = (x, y, s) => { g.fillStyle = 'rgba(0,0,0,.24)'; g.beginPath(); g.ellipse(x + 3 * s, y + 2 * s, 12 * s, 4 * s, 0, 0, TAU); g.fill(); g.fillStyle = '#8a6e52'; g.beginPath(); g.moveTo(x - 5 * s, y + 1 * s); g.quadraticCurveTo(x - 1.4 * s, y - 4 * s, x - 1.6 * s, y - 14 * s); g.lineTo(x + 1.6 * s, y - 14 * s); g.quadraticCurveTo(x + 1.4 * s, y - 4 * s, x + 5 * s, y + 1 * s); g.closePath(); g.fill();
+      for (const [dx, dy, r, c] of [[-7, -14, 6, '#1f5c40'], [7, -14, 6, '#1f5c40'], [0, -17, 8, '#2f7a4a'], [-4, -19, 4.6, '#58a860'], [4, -18, 3.6, '#58a860']]) { g.fillStyle = c; g.beginPath(); g.ellipse(x + dx * s, y + dy * s, r * s * 1.25, r * s * .8, 0, 0, TAU); g.fill() } };
+    const idolo = (x, y, s) => { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x + 3 * s, y + 1, 8 * s, 3 * s, 0, 0, TAU); g.fill(); g.fillStyle = '#6c7664'; g.beginPath(); g.roundRect(x - 6 * s, y - 17 * s, 12 * s, 17 * s, 4 * s); g.fill(); g.fillStyle = '#98a28a'; g.beginPath(); g.roundRect(x - 6 * s, y - 17 * s, 7 * s, 17 * s, 4 * s); g.fill(); g.fillStyle = '#ffc860'; g.fillRect(x - 4 * s, y - 11 * s, 3 * s, 1.6 * s); g.fillRect(x + 1 * s, y - 11 * s, 3 * s, 1.6 * s); g.fillStyle = '#4a7a3a'; g.fillRect(x - 6 * s, y - 18 * s, 12 * s, 3 * s) };
+    if (MAPAS.selva) { sembrar('selva', 52, 150, (x, y, s) => rnd2() < .14 ? idolo(x, y, s) : ceiba(x, y, s)); const [sx, sy] = SITIO.selva; for (let k = 0; k < 7; k++) { g.fillStyle = 'rgba(225,245,232,.2)'; g.beginPath(); g.ellipse(sx + (rnd2() - .5) * 230, sy + (rnd2() - .5) * 170, 46 + rnd2() * 30, 8 + rnd2() * 5, 0, 0, TAU); g.fill() } }
     sembrar('ceniza', 16, 150, (x, y, s) => monte(x, y, s * .9, false));
     // volcán de la Ceniza
     { const [x, y] = [SITIO.ceniza[0] + 70, SITIO.ceniza[1] - 46]; g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x + 8, y + 2, 44, 8, 0, 0, TAU); g.fill();
@@ -422,6 +427,7 @@ const PROG = (() => {
       g.fillStyle = cuerpo; g.beginPath(); g.moveTo(x - 26, y + 20); g.quadraticCurveTo(x - 24, y - 16, x, y - 22); g.quadraticCurveTo(x + 24, y - 16, x + 26, y + 20); g.closePath(); g.fill();
       g.fillStyle = boca; g.beginPath(); g.moveTo(x - 11, y + 20); g.lineTo(x - 11, y + 2); g.quadraticCurveTo(x, y - 10, x + 11, y + 2); g.lineTo(x + 11, y + 20); g.closePath(); g.fill(); extra && extra(x, y) };
     if (MAPAS.ciudadela) entrada('ciudadela', '#a8703a', '#1c120a', (x, y) => { g.strokeStyle = '#ffd89a'; g.lineWidth = 3; g.beginPath(); g.arc(x, y - 10, 6, 0, TAU); g.stroke(); g.fillStyle = '#5ae0e8'; g.beginPath(); g.arc(x, y - 10, 3, 0, TAU); g.fill() });
+    if (MAPAS.santuario) entrada('santuario', '#6c7a5a', '#141a10', (x, y) => { g.strokeStyle = '#6a4a30'; g.lineWidth = 4; g.lineCap = 'round'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x + s * 4, y - 22); g.quadraticCurveTo(x + s * 20, y - 14, x + s * 17, y + 4); g.quadraticCurveTo(x + s * 15, y + 14, x + s * 24, y + 21); g.stroke() } g.fillStyle = '#ffc860'; g.beginPath(); g.ellipse(x, y - 11, 4, 6, 0, 0, TAU); g.fill() });
     entrada('cripta', '#6a6478', '#140e1c', (x, y) => { g.fillStyle = '#d8d0c0'; g.beginPath(); g.arc(x, y - 12, 4.6, 0, TAU); g.fill(); g.fillStyle = '#140e1c'; g.fillRect(x - 2.6, y - 14, 1.8, 1.8); g.fillRect(x + .8, y - 14, 1.8, 1.8) });
     entrada('gruta', '#6a6490', '#10102a', (x, y) => { for (const [dx, hh, c] of [[-20, 18, '#9fe7ff'], [18, 22, '#c8a0ff'], [26, 12, '#9fe7ff']]) { g.fillStyle = c; g.beginPath(); g.moveTo(x + dx - 4, y + 20); g.lineTo(x + dx, y + 20 - hh); g.lineTo(x + dx + 4, y + 20); g.closePath(); g.fill() } });
     entrada('forja', '#5a3a30', '#2a0a04', (x, y) => { const lv = g.createRadialGradient(x, y + 12, 1, x, y + 12, 14); lv.addColorStop(0, 'rgba(255,190,80,.95)'); lv.addColorStop(1, 'rgba(255,60,0,0)'); g.fillStyle = lv; g.beginPath(); g.arc(x, y + 12, 14, 0, TAU); g.fill() });

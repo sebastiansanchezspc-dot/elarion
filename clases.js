@@ -124,7 +124,7 @@ function faldon(P, l) { const B = P.E && P.E.heroe && P.E.body; if (!B || !B.ske
     const y0 = o.y + .06, z0 = o.z + .108; for (let k = 0; k < p.count; k++) { const y = y0 - p.getY(k), x = p.getX(k); if (y < .16 || Math.abs(x) > .2) continue; const u = x / .2; F.push([y, Math.atan2(p.getZ(k) - z0 + .02 + .04 * u * u, y)]) } _fal.set(B.geometry, F) }
   let m = 0; for (const [y, a] of F) if (y < l * .95 && a > m) m = a; return Math.min(.6, m * 1.06) }
 const capa = (P, o) => { o = Object.assign({}, o); o.ang = Math.max(o.ang || .23, faldon(P, o.l || .62)); return _capa(P, o) };
-const _capa = (P, o) => tiraTela(P, 'upperChest', [0, .06, -.108], Object.assign({ l: .62, w0: .13, w1: .235, curva: .05, ang: .23, capa: 1 }, o));
+const _capa = (P, o) => tiraTela(P, 'upperChest', [0, .06, (o && o.z) || -.108], Object.assign({ l: .62, w0: .13, w1: .235, curva: .05, ang: .23, capa: 1 }, o));
 
 // ---------- las piezas de cada rama ----------
 const ORO = '#e0a83a', cab = y => [0, y, 0];

@@ -206,7 +206,7 @@ function hojasTex() {
 }
 
 // ---------- piezas de Blender ----------
-const KIT_VER = 35;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
+const KIT_VER = 40;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
 const KIT = (() => {
   const kits = {}, parts = {}, boxes = {}, tints = {}, WIND = { value: 0 };
   const loader = new T.GLTFLoader(), draco = new T.DRACOLoader(); draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.1/'); loader.setDRACOLoader(draco);
@@ -756,8 +756,11 @@ function buildMap(id) {
   const near = (x, z, d) => mp.portales.some(p => Math.hypot(p.x - x, p.z - z) < d) || Math.hypot(mp.spawn[0] - x, mp.spawn[1] - z) < d;
   const noise = (x, z) => Math.sin(x * .045 + mp.seed) * Math.cos(z * .052 - mp.seed * .7) + .55 * Math.sin(x * .11 + z * .083 + mp.seed * 1.3) + .25 * Math.sin(x * .23 - z * .19);
   const dune = (x, z) => desierto ? Math.pow(Math.abs(Math.sin(x * .035 + Math.sin(z * .02) * 2 + mp.seed)), 1.5) * 1.6 - .5 : 0;
-  const H = (x, z) => { if (!amp) return 0; const dp = distCaminos(mp, x, z); let k = Math.max(.12, Math.min(1, (dp - 3) / 14)); if (mp.lago) { const dl = lagoD(mp, x, z); if (dl < mp.lago.r + 6) k *= Math.max(0, (dl - mp.lago.r) / 6) } for (const p of mp.portales) { const d = Math.hypot(p.x - x, p.z - z); if (d < 12) k *= d / 12 }
+  const H0 = (x, z) => { if (!amp) return 0; const dp = distCaminos(mp, x, z); let k = Math.max(.12, Math.min(1, (dp - 3) / 14)); if (mp.lago) { const dl = lagoD(mp, x, z); if (dl < mp.lago.r + 6) k *= Math.max(0, (dl - mp.lago.r) / 6) } for (const p of mp.portales) { const d = Math.hypot(p.x - x, p.z - z); if (d < 12) k *= d / 12 }
     const e = Math.max(Math.abs(x) - W / 2 + 18, Math.abs(z) - Hh / 2 + 18, 0); return (noise(x, z) + dune(x, z)) * amp * k + e * e * .03 };
+  // cada poza descansa en un plano: el suelo se aplana a su altura (si no, en las lomas quedaba el hoyo de barro sin agua)
+  const PL = (mp.pozas && mp.planas || []).map(q => [q.x, q.z, q.r, H0(q.x, q.z)]);
+  const H = (x, z) => { let y = H0(x, z); for (const [px, pz, r, py] of PL) { const d = Math.hypot(x - px, z - pz); if (d < r * 2.2) { const u = Math.max(0, Math.min(1, (d - r * 1.1) / (r * 1.1))), k = 1 - u * u * (3 - 2 * u); y += (py - y) * k } } return y };
   const plan = mp.tipo === 'campo' && typeof PAISAJE !== 'undefined' ? PAISAJE.planear(id, mp) : [];
   // terreno con color por vértice (más fino que antes) y manchas de ruido en el sombreado
   const sx = Math.round(W / 1.5), sz = Math.round(Hh / 1.5), geo = new T.PlaneGeometry(W, Hh, sx, sz); geo.rotateX(-Math.PI / 2);
@@ -854,7 +857,7 @@ function buildMap(id) {
   // el pasto va al final, cuando ya se sabe dónde hay piedras y troncos: así no crece atravesándolos
   if (mp.tipo === 'campo') { const RJ = {}; for (const o of obs) if (o.r && o.r < 4) { const e = o.r * .92; for (let a = Math.floor((o.x - e) / 4); a <= Math.floor((o.x + e) / 4); a++) for (let b = Math.floor((o.z - e) / 4); b <= Math.floor((o.z + e) / 4); b++) (RJ[a + ',' + b] = RJ[a + ',' + b] || []).push([o.x, o.z, e * e]) }
     const tapa = (x, z) => { const L = RJ[Math.floor(x / 4) + ',' + Math.floor(z / 4)]; return !!L && L.some(q => (q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < q[2]) };
-  if (mp.tipo === 'campo') PASTO(g, id, mp, HF, (x, z) => distCaminos(mp, x, z) > (mp.caminoA || 3.2) - .5 && !(mp.huecos && mp.huecos.some(q => Math.hypot(q.x - x, q.z - z) < q.r * 1.02)) && !(mp.lago && lagoD(mp, x, z) < mp.lago.r + 1.5) && !(mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r * .6) && !tapa(x, z) && !plan.some(q => q.tierra && Math.hypot(x - q.x, z - q.z) < q.tierra - 1.4)); }
+  if (mp.tipo === 'campo') PASTO(g, id, mp, HF, (x, z) => distCaminos(mp, x, z) > (mp.caminoA || 3.2) - .5 && !(mp.huecos && mp.huecos.some(q => Math.hypot(q.x - x, q.z - z) < q.r * 1.02)) && !(mp.lago && lagoD(mp, x, z) < mp.lago.r + 1.5) && !(mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r * (.64 + noise(x * 5, z * 5) * .05) - 1.9) && !tapa(x, z) && !plan.some(q => q.tierra && Math.hypot(x - q.x, z - q.z) < q.tierra - 1.4)); }
   // portales
   for (const p of mp.portales) { portalVis(g, p.x, p.z, H(p.x, p.z)); tags.push({ x: p.x, z: p.z, y: 4.2, txt: '→ ' + p.n, cls: 'npc' }) }
   // minimapa pintado una vez

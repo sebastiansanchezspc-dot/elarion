@@ -146,21 +146,41 @@ const POST = (() => {
 })();
 
 // Partículas con destellos: mitad halos que suben, mitad estrellas que titilan y giran.
+// 2026-12-22: cada emisor es UN solo dibujo (puntos con un material compartido); antes cada chispa era un sprite aparte y un campo pasaba de 300 dibujos.
+let _chispa = null; const _vp = new T.Vector4(), _ew = new T.Vector3();
+function matChispa() {
+  if (_chispa) return _chispa;
+  _chispa = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uG: { value: GLOW }, uS: { value: SPARK }, uH: { value: 700 } },
+    vertexShader: `attribute vec3 aC; attribute vec4 aD; uniform float uH; varying vec3 vC; varying vec3 vD;
+void main(){ vC = aC; vD = aD.yzw; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; gl_PointSize = aD.x * length(modelMatrix[1].xyz) * projectionMatrix[1][1] * uH * .5 / gl_Position.w; }`,
+    fragmentShader: `uniform sampler2D uG, uS; varying vec3 vC; varying vec3 vD;
+void main(){ vec2 q = gl_PointCoord; vec4 k; if (vD.z > .5) { vec2 e = q - .5; float c = cos(vD.y), s = sin(vD.y); e = mat2(c, s, -s, c) * e; if (max(abs(e.x), abs(e.y)) > .5) discard; k = texture2D(uS, e + .5); } else k = texture2D(uG, q);
+  gl_FragColor = vec4(vC * k.rgb, k.a * vD.x);
+#include <tonemapping_fragment>
+#include <encodings_fragment>
+}` });
+  _chispa.userData.done = 1; return _chispa;
+}
 function emitter(p, { n, color, size, area, h, sp, sway, y0 = 0 }) {
-  const arr = [];
+  const c = new T.Color(color), g = new T.BufferGeometry(), P = new Float32Array(n * 3), C = new Float32Array(n * 3), D = new Float32Array(n * 4), arr = [];
   for (let i = 0; i < n; i++) {
-    const star = i % 3 === 0, s = new T.Sprite(new T.SpriteMaterial({ map: star ? SPARK : GLOW, color, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
-    const k = size * rnd(.6, 1.3) * (star ? 1.8 : 1); s.scale.set(k, k, 1); p.add(s);
-    s.userData = { a: rnd(0, 7), r: rnd(area * .2, area), y: rnd(0, h), v: sp * rnd(.6, 1.4), ph: rnd(0, 7), k, star, tw: rnd(3, 8) }; arr.push(s);
+    const star = i % 3 === 0, k = size * rnd(.6, 1.3) * (star ? 1.8 : 1); C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b; D[i * 4] = k; D[i * 4 + 3] = star ? 1 : 0;
+    arr.push({ a: rnd(0, 7), r: rnd(area * .2, area), y: rnd(0, h), v: sp * rnd(.6, 1.4), ph: rnd(0, 7), k, star, tw: rnd(3, 8) });
   }
+  const aP = new T.BufferAttribute(P, 3), aD = new T.BufferAttribute(D, 4); aP.usage = aD.usage = T.DynamicDrawUsage; g.setAttribute('position', aP); g.setAttribute('aC', new T.BufferAttribute(C, 3)); g.setAttribute('aD', aD);
+  g.boundingSphere = new T.Sphere(new T.Vector3(0, y0 + h / 2, 0), area + sway + h / 2 + size); g.boundingBox = new T.Box3(new T.Vector3(0, y0, 0), new T.Vector3(0, y0, 0));
+  const o = new T.Points(g, matChispa()); o.renderOrder = 2; o.userData.chispas = 1; o.onBeforeRender = r => { r.getCurrentViewport(_vp); const u = _chispa.uniforms.uH; if (u.value !== _vp.w) { u.value = _vp.w; _chispa.uniformsNeedUpdate = true } }; p.add(o);
+  let q = 0;
   ticks.push((t, dt) => {
-    for (const s of arr) {
-      const u = s.userData; u.y += u.v * dt; if (u.y > h) u.y = 0; const a = u.a + t * .4;
-      s.position.set(Math.cos(a) * u.r + Math.sin(t * 2 + u.ph) * sway, y0 + u.y, Math.sin(a) * u.r);
+    // lejos de la cámara no se mueven: nadie las ve
+    if (q-- <= 0) { q = 20; const e = o.matrixWorld.elements; let z = o; while (z.parent) z = z.parent; o.userData.lejos = typeof scene !== 'undefined' && z === scene && (q = 20) && _ew.set(e[12], e[13], e[14]).distanceToSquared(cam.position) > 8100; o.visible = !o.userData.lejos } if (o.userData.lejos) return;
+    for (let i = 0; i < n; i++) {
+      const u = arr[i]; u.y += u.v * dt; if (u.y > h) u.y = 0; const a = u.a + t * .4, j = i * 4;
+      P[i * 3] = Math.cos(a) * u.r + Math.sin(t * 2 + u.ph) * sway; P[i * 3 + 1] = y0 + u.y; P[i * 3 + 2] = Math.sin(a) * u.r;
       const life = Math.sin(Math.PI * u.y / h);
-      if (u.star) { const tw = Math.max(0, Math.sin(t * u.tw + u.ph)); s.material.opacity = life * tw; s.material.rotation = t * .8 + u.ph; s.scale.setScalar(u.k * (.6 + tw * .6)) }
-      else s.material.opacity = life;
+      if (u.star) { const tw = Math.max(0, Math.sin(t * u.tw + u.ph)); D[j + 1] = life * tw; D[j + 2] = t * .8 + u.ph; D[j] = u.k * (.6 + tw * .6) } else D[j + 1] = life;
     }
+    aP.needsUpdate = aD.needsUpdate = true;
   });
 }
 
@@ -319,6 +339,14 @@ float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 // PASTO de verdad: cientos de miles de matas instanciadas por trozos (se descartan fuera de cámara),
 // se mecen con el viento, se apartan al paso del jugador y se encogen suave a lo lejos.
 // =====================================================================================================
+// runa pintada en el suelo: la malla copia el relieve y la que gira es la textura, así ninguna loma la corta
+function runaSuelo(tam, color, op, x, z, H, vel) {
+  const n = Math.max(10, Math.round(tam * 1.6)), g = new T.PlaneGeometry(tam, tam, n, n).rotateX(-Math.PI / 2), p = g.attributes.position, y0 = H(x, z); for (let i = 0; i < p.count; i++) p.setY(i, H(x + p.getX(i), z + p.getZ(i)) - y0 + .1);
+  const giro = { value: 0 }, m = new T.MeshBasicMaterial({ map: RUNE, color, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); m.userData.done = 1;
+  m.onBeforeCompile = s => { s.uniforms.uGiro = giro; s.vertexShader = 'uniform float uGiro;\n' + s.vertexShader.replace('#include <uv_vertex>', 'vec2 gq = uv - .5; float gc = cos(uGiro), gs = sin(uGiro); vUv = vec2(gc * gq.x - gs * gq.y, gs * gq.x + gc * gq.y) + .5;');
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= step(length(vUv - .5), .499);') }; m.customProgramCacheKey = () => 'runaSuelo';
+  const r = new T.Mesh(g, m); r.position.set(x, y0, z); r.renderOrder = 1; ticks.push(t => giro.value = t * vel); return r;
+}
 const PASTO_U = { uP: { value: new T.Vector3() }, uR: { value: 46 } };
 const PASTO_CFG = { pradera: { d: 9, h: [.3, .42] }, lumen: { d: 9, h: [.24, .34] }, bosque: { d: 7, h: [.3, .46] }, pantano: { d: 2.8, h: [.55, .95] }, dunas: { d: .22, h: [.35, .6], c: ['#a08850', '#d4b674'] }, ceniza: { d: .35, h: [.3, .55], c: ['#4a443e', '#6e6458'] }, marisma: { d: 2.6, h: [.5, .9], c: ['#36584e', '#5a7458'] } };
 let PASTO_GEO = null, FLORES_GEO = null, FLORES_MAT = null;

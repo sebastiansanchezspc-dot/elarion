@@ -104,8 +104,8 @@ void main(){ float a = atan(vP.y, vP.x), d = length(vP) / (uR * (.88 + .08 * sin
       if (!lejos(x, z) || sitios.some(q => Math.hypot(x - q.x, z - q.z) < q.r + r + 4)) continue; sitios.push({ x, z, r });
     }
     // barriales: manchas de barro pisado sin agua, para que entre poza y poza no haya pasto parejo
-    const secos = []; for (let i = 0; i < 500 && secos.length < mp.pozas * 1.3; i++) { const x = (R() - .5) * (mp.w - 24), z = (R() - .5) * (mp.h - 24), r = 1.3 + R() * 2.4; if (!lejos(x, z) || sitios.some(q => Math.hypot(x - q.x, z - q.z) < q.r + r + 1) || secos.some(q => Math.hypot(x - q.x, z - q.z) < 7)) continue; secos.push({ x, z, r }) }
-    mp.huecos = sitios.concat(secos); const W = base(id); let n = 0;
+    const secos = []; for (let i = 0; i < 500 && secos.length < (mp.secos ?? mp.pozas * 1.3); i++) { const x = (R() - .5) * (mp.w - 24), z = (R() - .5) * (mp.h - 24), r = 1.3 + R() * 2.4; if (!lejos(x, z) || sitios.some(q => Math.hypot(x - q.x, z - q.z) < q.r + r + 1) || secos.some(q => Math.hypot(x - q.x, z - q.z) < 7)) continue; secos.push({ x, z, r }) }
+    mp.huecos = sitios.concat(secos); mp.planas = sitios; const W = base(id); let n = 0;
     // totoras alrededor de cada poza (tallo con hoja y espiga café) + orilla de barro mojado: la marisma no es un prado
     { const tallo = new T.CylinderGeometry(.03, .045, 1, 5); tallo.translate(0, .5, 0); const espiga = new T.CylinderGeometry(.075, .07, .3, 7); espiga.translate(0, 1.02, 0);
       const hoja = new T.PlaneGeometry(.16, 1.1, 1, 3); hoja.translate(0, .55, 0); { const hp = hoja.attributes.position; for (let k = 0; k < hp.count; k++) { const y = hp.getY(k); hp.setX(k, hp.getX(k) * (1 - y / 1.2)); hp.setZ(k, y * y * .18) } hoja.computeVertexNormals() }
