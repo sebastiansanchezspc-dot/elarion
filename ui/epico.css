@@ -118,7 +118,7 @@ html:root:root body #prog .hb-m em{background:rgba(10,14,36,.85)!important;color
 html:root:root body #prog .hb-nn{color:#eef2ff!important;-webkit-text-stroke:0!important;text-shadow:0 1px 2px rgba(0,0,0,.7)}
 html:root:root body #prog .hb-c{border-radius:50%!important;background:radial-gradient(circle at 50% 36%,rgba(58,74,138,.8),rgba(12,16,40,.9) 72%)!important;border:1.5px solid rgba(255,214,140,.6)!important;overflow:hidden}
 html:root:root body #prog .hb-d .hb-db button:not(.hb-re){background:linear-gradient(180deg,#f3c868,#c98d2c)!important;color:#2a1a04!important;border:1px solid #ffe3a0!important}
-html:root:root body #prog .hb-d .hb-db button:disabled{background:rgba(120,140,220,.2)!important;color:#aab4d8!important;border-color:rgba(255,214,140,.25)!important}
+html:root:root body #prog .hb-d .hb-db button.dis:not(.hb-re),html:root:root body #prog .hb-d .hb-db button:disabled{background:rgba(120,140,220,.2)!important;color:#aab4d8!important;border-color:rgba(255,214,140,.25)!important}
 html:root:root body #prog .hb-n.lk .hb-ic{filter:none!important}
 html:root:root body #prog .hb-n.lk .hb-ic .i3b{filter:saturate(.5) brightness(.78)!important}
 html:root:root body #prog .hb-n.lk .hb-ic{box-shadow:0 0 0 1.5px rgba(255,214,140,.4),0 0 0 4px rgba(16,20,48,.6)!important}

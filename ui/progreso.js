@@ -238,7 +238,7 @@ const PROG = (() => {
       ${L && L < n.mx ? `<h5>Nivel ${L + 1}</h5><p class="v nx">${esc(textoHab(nx) || n.s.fx || '—')}</p>` : ''}
       ${n.s.t === 'pasiva' ? '<p class="k">Pasiva: siempre activa</p>' : `<p class="k"><span>${sp} de maná</span><span>Recarga ${r.cd || 1} s</span>${r.cast ? `<span>Lanzar ${r.cast} s</span>` : ''}</p>`}
       ${motivo && e !== 'ok' ? `<p class="m">${esc(motivo)}</p>` : ''}</div>
-      <div class="hb-db">${e === 'max' ? '' : `<button data-a="learn" class="${e === 'ok' ? '' : 'dis'}">${L ? 'Subir a ' + (L + 1) : 'Aprender'}</button>`}${L && activa(n) ? `<button data-a="asig" class="sec${st.asig === n.id ? ' on' : ''}">${st.asig === n.id ? 'Elige casilla ↓' : 'A la barra'}</button>` : ''}</div>`;
+      <div class="hb-db">${e === 'max' ? '' : `<button data-a="learn" class="${e === 'ok' ? '' : 'dis'}">${e !== 'ok' && e !== 'pts' ? 'Bloqueada' : L ? 'Subir a ' + (L + 1) : 'Aprender'}</button>`}${L && activa(n) ? `<button data-a="asig" class="sec${st.asig === n.id ? ' on' : ''}">${st.asig === n.id ? 'Elige casilla ↓' : 'A la barra'}</button>` : ''}</div>`;
   }
 
   // ----- Mapa de la zona -----  (2026-12-17) una foto real del mundo desde arriba, con rótulos HTML nítidos; se arrastra, se acerca y se toca para caminar

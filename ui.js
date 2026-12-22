@@ -102,7 +102,7 @@ const PORT_VER = 2; // súbelo si cambia el cuerpo de las criaturas: las miniatu
 function savedPortraits() { try { const o = JSON.parse(localStorage.getItem('elarion_ports') || '{}'); if (o._v !== PORT_VER) return; delete o._v; Object.assign(PORT, o) } catch (e) {} }
 function keepPortraits() { return; try { const o = { _v: PORT_VER }; for (const k in PORT) if (k !== 'me' && MOBS[k]) o[k] = PORT[k]; const j = JSON.stringify(o); if (j.length < 15e5) localStorage.setItem('elarion_ports', j) /* tope: que nunca le quiten el espacio a la partida */ } catch (e) {} }
 // cada monstruo trae su retrato pintado de antemano (ia3d/caras.js): así no se sacan fotos en plena pelea. Los que no lo tengan usan la foto de siempre
-const CARA_VER = 1, ponCaras = () => { for (const k in MOBS) if (!MOBS[k].sinCara) PORT[k] = 'ui/ico/mob/' + k + '.webp?v=' + CARA_VER }; ponCaras();   // cartas.js la repite cuando ya cargaron todas las regiones
+const CARA_VER = 2, ponCaras = () => { for (const k in MOBS) if (!MOBS[k].sinCara) PORT[k] = 'ui/ico/mob/' + k + '.webp?v=' + CARA_VER }; ponCaras();   // cartas.js la repite cuando ya cargaron todas las regiones
 localStorage.removeItem('elarion_ports');
 
 // ---------------- marco del objetivo y ficha ----------------
