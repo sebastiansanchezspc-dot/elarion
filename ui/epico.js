@@ -49,7 +49,8 @@
       el.querySelector('.jb-t small').textContent = m.d.rare ? 'MVP' : m.d.boss === 2 ? 'JEFE DE MAZMORRA' : 'JEFE DE CAMPO';
       el.querySelector('.jb-g').innerHTML = `<span><i></i>${ELEM_N[x.e] || ''}</span><span>${RAZA_N[x.r] || ''}</span><span>${TAM_N[x.t] || ''}</span>`;
       el.querySelector('.jb-b s').style.transform = el.querySelector('.jb-b i').style.transform = 'scaleX(1)' }
+    const im2 = el.querySelector('img'); if (!im2.getAttribute('src')) { const p2 = (typeof PORT !== 'undefined' && PORT[m.k]) || mobPortrait(m); if (p2) { im2.src = p2; im2.style.visibility = '' } }
     const k = Math.max(0, m.hp / m.mhp); el.querySelector('.jb-b i').style.transform = el.querySelector('.jb-b s').style.transform = `scaleX(${k})`;
-    el.querySelector('.jb-b em').textContent = Math.ceil(m.hp).toLocaleString('es') + ' / ' + Math.round(m.mhp).toLocaleString('es') + ' · ' + (k * 100).toFixed(k < .1 ? 1 : 0) + '%';
+    el.querySelector('.jb-g').dataset.hp = Math.ceil(m.hp).toLocaleString('es') + ' / ' + Math.round(m.mhp).toLocaleString('es') + ' · ' + (k * 100).toFixed(k < .1 ? 1 : 0) + '%'; el.querySelector('.jb-b em').textContent = '';
     el.classList.add('on') } catch (e) { } }, 120);
 })();

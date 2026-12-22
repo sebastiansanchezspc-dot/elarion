@@ -783,7 +783,7 @@ function updTags() {
     let html, head = '', cls;
     if (e.kind === 'mob') { const sel = G.tgt === e, show = sel || e.hitT && G.t - e.hitT < 6 || e.d.boss, dl = e.d.lv - S.L;
       cls = 'tag ' + (e.d.boss ? 'boss' : 'mob' + (dl >= 8 ? ' vh' : dl >= 4 ? ' hi' : dl <= -10 ? ' gr' : '')) + (sel ? ' sel' : '');
-      html = `<span class="nm"><b class="lvc">${e.d.boss ? '☠ ' : ''}Nv ${e.d.lv}</b>${esc(e.name)}</span>` + (show ? `<div class="hb"><i style="width:${Math.max(0, e.hp / e.mhp * 100).toFixed(1)}%"></i><u style="--e:${(ELEM_C[mobX(e.k).e] || '#c9c4b8')}"></u></div>` : '') }
+      html = `<span class="nm" style="--e:${(ELEM_C[mobX(e.k).e] || '#c9c4b8')}"><b class="lvc">Nv ${e.d.lv}</b>${esc(e.name)}</span>` + (show ? `<div class="hb"><i style="width:${Math.max(0, e.hp / e.mhp * 100).toFixed(1)}%"></i></div>` : '') }
     else if (e.kind === 'npc') { cls = 'tag npc'; const mk = e.npc.id === 'ilsa' && q ? (S.qn >= q.n ? 'done' : 'new') : e.npc.id === 'oren' && S.L >= 10 && !ADV[S.cls] ? 'new' : '';
       head = mk ? `<span class="qm${mk === 'done' ? ' done' : ''}">${mk === 'done' ? '?' : '!'}</span>` : '';
       html = esc(e.name) + (e.npc.sub ? `<small>${esc(e.npc.sub)}</small>` : '') }
