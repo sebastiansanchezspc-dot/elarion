@@ -24,7 +24,7 @@ html:root:root body.enjuego #tgt .bar{height:8px!important;background:rgba(17,23
 html:root:root body.enjuego #mapbox{right:var(--de)!important;top:var(--ar)!important;transform:none!important;width:104px!important;gap:1px!important;opacity:1}
 html:root:root body.enjuego #mapbox .mmring{width:92px!important;height:92px!important;padding:0!important;background:none!important;box-shadow:0 0 0 1.5px rgba(255,255,255,.8),0 3px 10px rgba(10,14,30,.4)!important}
 html:root:root body.enjuego #mapbox #mm{box-shadow:none;opacity:.92}html:root:root body.enjuego #mapbox .mmring .n{display:none!important}
-html:root:root body.enjuego #mapname{order:2;margin:3px 0 0!important;font:700 12.5px/1.1 var(--f-tit)!important;text-shadow:var(--som)!important;white-space:nowrap}
+html:root:root body.enjuego #mapname{order:2;margin:3px 0 0!important;font:700 12.5px/1.1 var(--f-tit)!important;text-shadow:var(--som)!important;white-space:normal;text-align:center;max-width:150px;text-wrap:balance}
 html:root:root body.enjuego #coords{display:none!important}html:root:root body.enjuego #clock{font:600 11px/1.1 var(--f-num)!important;text-shadow:var(--som)!important;white-space:nowrap}
 
 /* ---- accesos: sólo el dibujo, sin medallones ---- */

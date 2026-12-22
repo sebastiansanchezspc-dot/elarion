@@ -3,7 +3,8 @@
   const { esf, petalo, peluda, cristal, faceta, REDON, CINTA } = FIG, { D, h } = BESTIAS, { toro, lados, malo, tierno, fiero } = h;
   const ORO = ['#a06c1c', '#f0c050', '#fff0c0'], MAR = ['#a8a4b8', '#ece8f0', '#ffffff'], AZU = ['#1c3478', '#4a7ad0', '#b8d8ff'], NOC = ['#141c48', '#2c3f8c', '#6a86d8'], CIE = ['#3a8ae0', '#a8e4ff', '#ffffff'], NUB = ['#7aa4e4', '#d4e4fc', '#ffffff'];
   // la misma criatura con otra paleta: M cambia un color (o lista de colores) por otro, k renombra la cara y pinta la reemplaza
-  const otra = (z, M, k, pinta) => { const c = q => M[String(q)] || q, y = { R: z.R, B: z.B, P(b, g, t, q, ...r) { z.P(b, g, t, c(q), ...r); return y }, L(b, p, r, t, q, o) { z.L(b, p, r, t, c(q), o); return y }, f(g, t, q, d) { z.f(g, t, c(q), d); return y }, pata: z.pata, polvo(b, q, ...r) { z.polvo(b, c(q), ...r); return y }, cara(b, r, p, a, f) { z.cara(b, r, p, a, pinta || f, k); return y } }; return y };
+  const otra = (z, M, k, pinta) => { const c = q => M[String(q)] || q, y = { R: z.R, B: z.B, P(b, g, t, q, ...r) { z.P(b, g, t, c(q), ...r); return y }, L(b, p, r, t, q, o) { z.L(b, p, r, t, c(q), o); return y }, f(g, t, q, d) { z.f(g, t, c(q), d); return y }, pata(b, q, r, t, k, o) { z.pata(b, q, r, t, c(k), o && o.cp ? Object.assign({}, o, { cp: c(o.cp) }) : o); return y }, polvo(b, q, ...r) { z.polvo(b, c(q), ...r); return y }, cara(b, r, p, a, f) { z.cara(b, r, p, a, pinta || f, k); return y } }; return y };
+  h.otra = otra;
   // esfera armilar: aros de oro alrededor de un centro
   const aros = (z, b, p, r, g = .03, n = 3) => { for (let i = 0; i < n; i++) z.P(b, toro(r * (1 - i * .13), g * (1 - i * .15), 40), 'oro', i % 2 ? AZU : ORO, p, [[1.3, 0, .25], [.35, .5, 0], [.2, -1.0, .3]][i]) };
   const estrella = (z, b, p, r, rot = [0, 0, 0]) => { for (let i = 0; i < 4; i++) z.P(b, cristal(r * (i % 2 ? .62 : 1), r * .16, 4), 'oro', ORO, p, [rot[0], rot[1], rot[2] + i * Math.PI / 4], [1, 1, .5]) };

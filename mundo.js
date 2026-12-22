@@ -206,7 +206,7 @@ function hojasTex() {
 }
 
 // ---------- piezas de Blender ----------
-const KIT_VER = 46;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
+const KIT_VER = 48;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
 const KIT = (() => {
   const kits = {}, parts = {}, boxes = {}, tints = {}, WIND = { value: 0 };
   const loader = new T.GLTFLoader(), draco = new T.DRACOLoader(); draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.1/'); loader.setDRACOLoader(draco);
@@ -770,7 +770,7 @@ float nn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); re
 }
 function buildMap(id) {
   const mp = MAPAS[id], R0 = rng(mp.seed), g = new T.Group(), obs = [], tags = [];
-  const W = mp.w, Hh = mp.h, amp = mp.amp, desierto = mp.estilo === 'desierto' || id === 'dunas';
+  const W = mp.w, Hh = mp.h, amp = mp.amp, desierto = mp.estilo === 'desierto' || id === 'dunas' || mp.dunas;
   const near = (x, z, d) => mp.portales.some(p => Math.hypot(p.x - x, p.z - z) < d) || Math.hypot(mp.spawn[0] - x, mp.spawn[1] - z) < d;
   const noise = (x, z) => Math.sin(x * .045 + mp.seed) * Math.cos(z * .052 - mp.seed * .7) + .55 * Math.sin(x * .11 + z * .083 + mp.seed * 1.3) + .25 * Math.sin(x * .23 - z * .19);
   const dune = (x, z) => desierto ? Math.pow(Math.abs(Math.sin(x * .035 + Math.sin(z * .02) * 2 + mp.seed)), 1.5) * 1.6 - .5 : 0;
