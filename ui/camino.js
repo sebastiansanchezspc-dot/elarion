@@ -13,6 +13,7 @@ const CAMINO = (() => {
     { n: 'El Herrero Legendario', m: ['picos', 'fortaleza'], arte: 8, j: ['lyra_hielo', 1, 'Vence a'], t: ['espalda', 'angel'], a: 'escarcha', l: 'Hierro de las cumbres, runas vivas y un nombre que ya se recuerda.' },
     { n: 'El Soberano Umbrío', m: ['ceniza'], arte: 4, j: ['golem_magma', 25, 'Derriba a'], t: ['espalda', 'demonio'], x: ['full', 'soberano'], a: 'sombra', l: 'Las sombras no te siguen: te obedecen.' },
     { n: 'El Dragón Estelar', m: ['forja'], arte: 4, j: ['dragon', 1, 'Vence a'], t: ['espalda', 'dragon_alas'], x: ['mascota', 'dragoncito'], a: 'draconica', l: 'Donde nacen las estrellas hay un yunque que lleva tu nombre.' },
+    { n: 'El Rey Ahogado', m: ['marisma', 'catacumbas'], arte: 5, j: ['rey_ahogado', 1, 'Vence a'], t: ['mascota', 'slime'], a: 'vacio', l: 'Bajo el agua negra, una corona sigue esperando a quien la merezca.' },
   ];
   const dato = (c, k) => (c === 'full' ? TRAJE_FULL : c === 'aura' ? AURAS : TRAJES[c].items)[k] || { n: k };
   // S.cam[etapa][ranura] = refinado más alto que tuvo esa pieza, más 1 (lo anota forja.js)

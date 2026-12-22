@@ -1,5 +1,5 @@
 // forja.js — equipo por etapas y los grandes herreros de Elarion (se carga después de juego.js y jugo.js).
-//  · 8 etapas de material: Bronce → Hierro → Acero → Mithril → Adamantio → Rúnico → Abisal → Astral.
+//  · 8 etapas de material: Bronce → Hierro → Acero → Mithril → Adamantio → Rúnico → Abisal → Astral → Ónix (desde el 50, la primera de las tierras nuevas).
 //  · 8 ranuras: arma, cabeza, cuerpo, manos, pies, espalda, anillo y colgante. Cada pieza de una etapa se forja
 //    con la pieza de la etapa anterior + materiales de esa región + zeny (salvo el Bronce, que nace de materiales).
 //  · Gran Maestro Torvald (forja), Mara (refinado hasta +15), Selene de los Grimorios (encantamientos) y el Mercader Pim.
@@ -13,9 +13,10 @@ const FORJA = (() => {
     { id: 'adamantio', n: 'Adamantio', suf: 'de Adamantio', lv: 24, c: '#b993ff', p: 6.2, z: 1800, rar: 2, mats: ['lodo', 'escama', 'ancas', 'coral', 'veneno'],    key: 'corazon_cienaga',          set: 'de la Marea Profunda',  d: 'Metal del templo sumergido. Sólo se dobla bajo presión abisal.' },
     { id: 'runico',    n: 'Rúnico',    suf: 'de Runas',     lv: 32, c: '#5fd2ff', p: 8.4, z: 3200, rar: 2, mats: ['colmillo_hielo', 'pelo_yeti', 'escarcha'],       key: 'corazon_hielo',  set: 'del Herrero Legendario', d: 'Hierro de las cumbres grabado con runas vivas. Un herrero legendario forjó así su primera obra.' },
     { id: 'abisal',    n: 'Abisal',    suf: 'del Abismo',   lv: 40, c: '#ff5b82', p: 11,  z: 5500, rar: 3, mats: ['ascua', 'cuerno_diablo', 'esencia'],            key: 'corazon_hielo',  set: 'del Soberano Umbrío',   d: 'Templado en ascuas que no se apagan. Dicen que las sombras obedecen a quien lo viste.' },
-    { id: 'astral',    n: 'Astral',    suf: 'Astral',       lv: 48, c: '#ffe27a', p: 14,  z: 9000, rar: 3, mats: ['escama_dragon', 'ascua', 'estrella', 'cuerno_diablo'],   key: 'corazon_dragon', set: 'del Espadachín Estelar', d: 'Polvo de estrella fundido en el corazón de un dragón. La cima de la forja.' },
+    { id: 'astral',    n: 'Astral',    suf: 'Astral',       lv: 48, c: '#ffe27a', p: 14,  z: 9000, rar: 3, mats: ['escama_dragon', 'ascua', 'estrella', 'cuerno_diablo'],   key: 'corazon_dragon', set: 'del Espadachín Estelar', d: 'Polvo de estrella fundido en el corazón de un dragón. La cima de la forja antigua.' },
+    { id: 'onix',      n: 'Ónix',      suf: 'de Ónix',      lv: 52, c: '#5ae0c0', p: 18,  z: 14000, rar: 3, mats: ['onix_bruto', 'perla_negra', 'vena_jade', 'ectoplasma'], key: 'lagrima_rey', set: 'del Rey Ahogado', d: 'Ónix sacado del fondo de las marismas, con vetas de jade y perlas negras. Lo templan las lágrimas de un rey que nunca dejó de reinar bajo el agua.' },
   ];
-  const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+  const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
   const SLOT_K = ['arma', 'cabeza', 'cuerpo', 'manos', 'pies', 'espalda', 'anillo', 'colgante'];
   const SLOT_N = { arma: 'Arma', cabeza: 'Cabeza', cuerpo: 'Cuerpo', manos: 'Manos', pies: 'Pies', espalda: 'Espalda', anillo: 'Anillo', colgante: 'Colgante' };
   const PIEZA = {
@@ -72,25 +73,25 @@ const FORJA = (() => {
     v = a[1] < 1 ? Math.round(v * 1000) / 1000 : Math.max(1, Math.round(v)); return [k, v] }
   // cada arma tiene nombre propio en cada etapa; la armadura toma el nombre del juego de su etapa
   const ARMA_NOM = {
-    espada: ['Espada Corta', 'Espada Larga', 'Mordida del Osario', 'Sol Errante', 'Cortamareas', 'Escarcha Rúnica', 'Colmillo del Abismo', 'Ala del Dragón Estelar'],
-    pesada: ['Hacha de Leñador', 'Hacha de Guerra', 'Segadora de Huesos', 'Medialuna Solar', 'Hacha del Kraken', 'Mordisco Glacial', 'Cuerno del Soberano', 'Ira del Dragón Astral'],
-    dagas: ['Dagas Cortas', 'Dagas Gemelas', 'Aguijones de la Cripta', 'Destellos de la Duna', 'Aletas de Coral', 'Agujas de Escarcha', 'Garras Umbrías', 'Colmillos del Dragón Estelar'],
-    arco: ['Arco Corto', 'Arco Largo', 'Arco de Costillas', 'Arco del Sol Errante', 'Arco de la Marea', 'Arco Rúnico del Norte', 'Arco del Abismo', 'Arco Ala de Dragón'],
-    baculo: ['Vara de Fresno', 'Báculo de Vigía', 'Cetro del Osario', 'Báculo Solar', 'Tridente de las Mareas', 'Báculo de Escarcha Eterna', 'Báculo del Ojo Abisal', 'Báculo de la Estrella Dragón'],
-    escudo: ['Maza y Rodela', 'Martillo y Escudo', 'Lucero del Osario', 'Maza del Sol', 'Maza Coralina', 'Martillo de Runas', 'Maza del Soberano Umbrío', 'Juicio del Dragón Astral'],
-    punos: ['Nudillos de Bronce', 'Puños de Hierro', 'Nudillos de Hueso', 'Garras del Sol', 'Puños de la Marea', 'Puños de Escarcha', 'Garras del Abismo', 'Zarpas del Dragón Estelar'],
+    espada: ['Espada Corta', 'Espada Larga', 'Mordida del Osario', 'Sol Errante', 'Cortamareas', 'Escarcha Rúnica', 'Colmillo del Abismo', 'Ala del Dragón Estelar', 'Hoja de la Marea Negra'],
+    pesada: ['Hacha de Leñador', 'Hacha de Guerra', 'Segadora de Huesos', 'Medialuna Solar', 'Hacha del Kraken', 'Mordisco Glacial', 'Cuerno del Soberano', 'Ira del Dragón Astral', 'Hacha del Rey Ahogado'],
+    dagas: ['Dagas Cortas', 'Dagas Gemelas', 'Aguijones de la Cripta', 'Destellos de la Duna', 'Aletas de Coral', 'Agujas de Escarcha', 'Garras Umbrías', 'Colmillos del Dragón Estelar', 'Colmillos de Coral Negro'],
+    arco: ['Arco Corto', 'Arco Largo', 'Arco de Costillas', 'Arco del Sol Errante', 'Arco de la Marea', 'Arco Rúnico del Norte', 'Arco del Abismo', 'Arco Ala de Dragón', 'Arco de la Marisma Ónix'],
+    baculo: ['Vara de Fresno', 'Báculo de Vigía', 'Cetro del Osario', 'Báculo Solar', 'Tridente de las Mareas', 'Báculo de Escarcha Eterna', 'Báculo del Ojo Abisal', 'Báculo de la Estrella Dragón', 'Tridente del Rey Ahogado'],
+    escudo: ['Maza y Rodela', 'Martillo y Escudo', 'Lucero del Osario', 'Maza del Sol', 'Maza Coralina', 'Martillo de Runas', 'Maza del Soberano Umbrío', 'Juicio del Dragón Astral', 'Maza y Pavés de Ónix'],
+    punos: ['Nudillos de Bronce', 'Puños de Hierro', 'Nudillos de Hueso', 'Garras del Sol', 'Puños de la Marea', 'Puños de Escarcha', 'Garras del Abismo', 'Zarpas del Dragón Estelar', 'Puños de Coral Negro'],
   };
   // Armaduras y accesorios con nombre propio: cada etapa sigue el tema de sus armas
   // (Osario: calaveras · Sol Errante: soles · Marea: conchas · Escarcha: cristales · Soberano: cuernos · Dragón Estelar: alas).
   const EQ_NOM = {
-    cabeza:   ['Casco de Bronce', 'Yelmo de Centinela', 'Yelmo de la Calavera', 'Corona del Sol Errante', 'Yelmo del Leviatán', 'Corona de Escarcha', 'Cuernos del Soberano', 'Yelmo del Dragón Alado'],
-    cuerpo:   ['Peto de Bronce', 'Coraza de Centinela', 'Coraza de Costillas', 'Coraza del Sol Errante', 'Coraza del Leviatán', 'Coraza de la Ventisca', 'Coraza del Soberano Umbrío', 'Coraza del Dragón Alado'],
-    tunica:   ['Túnica de Lino', 'Túnica de Vigía', 'Sudario del Osario', 'Túnica del Sol Errante', 'Túnica de la Marea', 'Túnica de Escarcha Eterna', 'Túnica del Eclipse', 'Túnica de las Constelaciones'],
-    manos:    ['Guantes de Bronce', 'Guanteletes de Centinela', 'Garras del Osario', 'Manos del Sol Errante', 'Guanteletes de Coral', 'Guanteletes de la Ventisca', 'Zarpas del Soberano', 'Guanteletes del Dragón Alado'],
-    pies:     ['Botas de Bronce', 'Grebas de Centinela', 'Grebas del Osario', 'Botas Aladas del Sol', 'Grebas de la Marea', 'Botas de la Ventisca', 'Grebas del Abismo', 'Botas Aladas del Dragón'],
-    espalda:  ['Capa de Viaje', 'Capa de Centinela', 'Mortaja del Osario', 'Manto del Sol Errante', 'Capa de la Marea Profunda', 'Manto de la Ventisca', 'Alas del Soberano Umbrío', 'Alas del Dragón Estelar'],
-    anillo:   ['Anillo de Cobre', 'Sello del Centinela', 'Anillo de la Calavera', 'Anillo del Sol', 'Anillo de la Marea', 'Anillo de Escarcha', 'Anillo del Eclipse', 'Anillo del Ala Estelar'],
-    colgante: ['Medalla del Aprendiz', 'Medalla del Centinela', 'Relicario del Osario', 'Amuleto del Sol Errante', 'Caracola de la Marea', 'Lágrima de Escarcha', 'Corazón del Abismo', 'Relicario del Dragón Alado'],
+    cabeza:   ['Casco de Bronce', 'Yelmo de Centinela', 'Yelmo de la Calavera', 'Corona del Sol Errante', 'Yelmo del Leviatán', 'Corona de Escarcha', 'Cuernos del Soberano', 'Yelmo del Dragón Alado', 'Corona del Rey Ahogado'],
+    cuerpo:   ['Peto de Bronce', 'Coraza de Centinela', 'Coraza de Costillas', 'Coraza del Sol Errante', 'Coraza del Leviatán', 'Coraza de la Ventisca', 'Coraza del Soberano Umbrío', 'Coraza del Dragón Alado', 'Coraza de Ónix Ahogado'],
+    tunica:   ['Túnica de Lino', 'Túnica de Vigía', 'Sudario del Osario', 'Túnica del Sol Errante', 'Túnica de la Marea', 'Túnica de Escarcha Eterna', 'Túnica del Eclipse', 'Túnica de las Constelaciones', 'Túnica de la Marea Negra'],
+    manos:    ['Guantes de Bronce', 'Guanteletes de Centinela', 'Garras del Osario', 'Manos del Sol Errante', 'Guanteletes de Coral', 'Guanteletes de la Ventisca', 'Zarpas del Soberano', 'Guanteletes del Dragón Alado', 'Guanteletes de Coral Negro'],
+    pies:     ['Botas de Bronce', 'Grebas de Centinela', 'Grebas del Osario', 'Botas Aladas del Sol', 'Grebas de la Marea', 'Botas de la Ventisca', 'Grebas del Abismo', 'Botas Aladas del Dragón', 'Grebas de la Marisma'],
+    espalda:  ['Capa de Viaje', 'Capa de Centinela', 'Mortaja del Osario', 'Manto del Sol Errante', 'Capa de la Marea Profunda', 'Manto de la Ventisca', 'Alas del Soberano Umbrío', 'Alas del Dragón Estelar', 'Manto del Rey Ahogado'],
+    anillo:   ['Anillo de Cobre', 'Sello del Centinela', 'Anillo de la Calavera', 'Anillo del Sol', 'Anillo de la Marea', 'Anillo de Escarcha', 'Anillo del Eclipse', 'Anillo del Ala Estelar', 'Anillo de Perla Negra'],
+    colgante: ['Medalla del Aprendiz', 'Medalla del Centinela', 'Relicario del Osario', 'Amuleto del Sol Errante', 'Caracola de la Marea', 'Lágrima de Escarcha', 'Corazón del Abismo', 'Relicario del Dragón Alado', 'Relicario de Perla Negra'],
   };
   const ARMA_EQ = { espada: 'espada', pesada: 'hacha', dagas: 'dagas', arco: 'arco', baculo: 'baculo', escudo: 'maza', punos: 'nudillos' };
   function nombre(it) { if (it.nm) return it.nm; const E = ETAPAS[it.t];   // nm: pieza con nombre propio (Aguja del Alba, temporadas)
@@ -130,7 +131,7 @@ const FORJA = (() => {
   }
   function total(it) { const o = Object.assign({}, base(it)); const add = (k, v) => o[k] = Math.round(((o[k] || 0) + v) * 1000) / 1000;
     for (const [k, v] of it.a) add(k, v); for (const e of it.e) if (e) add(e[0], e[1]); return o }
-  const ranuras = it => [1, 1, 2, 2, 2, 3, 3, 3][it.t];
+  const ranuras = it => [1, 1, 2, 2, 2, 3, 3, 3, 3][it.t] || 3;
   const precio = it => Math.round(ETAPAS[it.t].z * .3 * (1 + it.q * .7) * (1 + it.r * .2)) + 5;
   const brilla = it => it.r >= 7 || it.q >= 3;
 
@@ -370,7 +371,7 @@ const FORJA = (() => {
   const frase = id => { const L = LINEAS[id] || ['']; return L[Math.floor(Math.random() * L.length)] };
   const _talk = talk; talk = function (id) {
     if (!S.eq) init(); const n = NPCS.find(n => n.id === id); ui.res = null;
-    if (id === 'torvald') return dlg(n.n, frase(id), [{ t: 'Abrir la forja', s: '8 etapas · 8 piezas', f: () => forja() }, { t: '¿Cómo funcionan las etapas?', s: 'la ruta del herrero', f: () => dlg(n.n, ETAPAS.map((e, i) => `<span style="color:${e.c}">${ROM[i]} ${e.n}</span> (Nv ${e.lv})`).join(' ➜ ') + '<br><small>Cada pieza se forja con la de la etapa anterior: conserva la mitad del refinado. Los conjuntos de 3, 5 y 8 piezas dan bonos.</small>', [{ t: 'Abrir la forja', f: () => forja() }]) }]);
+    if (id === 'torvald') return dlg(n.n, frase(id), [{ t: 'Abrir la forja', s: '9 etapas · 8 piezas', f: () => forja() }, { t: '¿Cómo funcionan las etapas?', s: 'la ruta del herrero', f: () => dlg(n.n, ETAPAS.map((e, i) => `<span style="color:${e.c}">${ROM[i]} ${e.n}</span> (Nv ${e.lv})`).join(' ➜ ') + '<br><small>Cada pieza se forja con la de la etapa anterior: conserva la mitad del refinado. Los conjuntos de 3, 5 y 8 piezas dan bonos.</small>', [{ t: 'Abrir la forja', f: () => forja() }]) }]);
     if (id === 'mara') return dlg(n.n, 'Desde +7 empieza a brillar, y a +9 echa chispas: eso no se compra, se gana en la forja. Ahora refino cualquier pieza, no sólo el arma.', [{ t: 'Refinar equipo', s: 'Piedra de Temple + zeny', f: () => refina() }]);
     if (id === 'selene') return dlg(n.n, frase(id), [{ t: 'Abrir el grimorio', s: 'Polvo Arcano + zeny', f: () => encanta() }]);
     if (id === 'pim') return dlg(n.n, frase(id), [{ t: 'Ver la tienda', s: 'comprar y vender', f: () => tienda() }]);

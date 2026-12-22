@@ -10,6 +10,7 @@ const ARTE_E = [
   { n: 'runico',  hoja: '#83a9cb', oro: '#d3e6f2', banda: '#22406a', m1: '#64809f', m2: '#47566e', tela: '#2f4f7c', c: '#7fdcff', em: .5 },
   { n: 'abisal',  hoja: '#46394c', oro: '#b23a50', banda: '#1d1420', m1: '#54404a', m2: '#4a222c', tela: '#531a28', c: '#ff3b5c', em: .5 },
   { n: 'astral',  hoja: '#e2d8bf', oro: '#d7a03a', banda: '#24336c', m1: '#d7a03a', m2: '#3d4c8a', tela: '#2b3d80', c: '#a9c8ff', em: .55 },
+  { n: 'onix',    hoja: '#353146', oro: '#6cc4a8', banda: '#14121e', m1: '#4e7e70', m2: '#2a2838', tela: '#0e3236', c: '#4affd8', cor: '#b03e52', perla: '#2a2638', em: .5 },
 ];
 const dEt = t => ARTE_E[t];
 // nombres: directos al principio, con historia al final
@@ -25,8 +26,10 @@ Object.assign(MOTIVO, {
   e5(g, w, h) { for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI + Math.PI / 2, x = Math.cos(a), y = Math.sin(a), r = w * .34; g.beginPath(); g.moveTo(-x * r, -y * r); g.lineTo(x * r, y * r); g.stroke(); for (const s of [-1, 1]) for (const b of [-.6, .6]) { const px = x * r * .62 * s, py = y * r * .62 * s; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(a + b) * r * .3 * s, py + Math.sin(a + b) * r * .3 * s); g.stroke() } } },
   e6(g, w, h) { g.beginPath(); g.moveTo(-w * .26, 0); g.quadraticCurveTo(0, -h * .2, w * .26, 0); g.quadraticCurveTo(0, h * .2, -w * .26, 0); g.stroke(); g.beginPath(); g.ellipse(0, 0, w * .045, h * .085, 0, 0, 7); g.fill(); for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * w * .1, -h * .14); g.quadraticCurveTo(s * w * .34, -h * .18, s * w * .24, -h * .42); g.stroke(); hojita(g, s * w * .06, h * .18, w * .3, Math.PI / 2 - s * .35) } },
   e7(g, w, h) { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) hojita(g, s * w * .04, h * (.16 - i * .05), w * (.4 - i * .06), (s > 0 ? -.15 : Math.PI + .15) - s * i * .36); g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAUC - Math.PI / 2, r = i % 2 ? w * .045 : w * .15; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, h * .3 + Math.sin(a) * r) } g.closePath(); g.fill() },
+  e8(g, w, h) { const rama = (x, y, a, L, k) => { const x2 = x + Math.cos(a) * L, y2 = y + Math.sin(a) * L; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + .4) * L * .5, y + Math.sin(a + .4) * L * .5, x2, y2); g.stroke(); if (k) { rama(x2, y2, a - .55, L * .62, k - 1); rama(x2, y2, a + .5, L * .55, k - 1) } };
+    rama(0, h * .34, -Math.PI / 2, h * .26, 2); g.beginPath(); g.arc(0, h * .02, w * .085, 0, 7); g.fill(); g.beginPath(); g.arc(0, h * .02, w * .13, 0, 7); g.stroke(); for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * w * .3, h * .38); g.quadraticCurveTo(s * w * .16, h * .3, s * w * .2, h * .2); g.quadraticCurveTo(s * w * .26, h * .1, s * w * .14, h * .02); g.stroke() } },
 });
-for (let t = 0; t < 8; t++) SELLOS['e' + t] = g => { g.lineWidth = 11; MOTIVO['e' + t](g, 250, 280) };
+for (let t = 0; t < 9; t++) SELLOS['e' + t] = g => { g.lineWidth = 11; MOTIVO['e' + t](g, 250, 280) };
 
 // ---------- piezas comunes ----------
 const acE = t => pintado(dEt(t).hoja, 'acero'), m1E = t => pintado(dEt(t).m1, /2|3|7/.test(t) ? (t === 2 ? 'madera' : 'oro') : 'acero'), cuE = t => pintado(dEt(t).m2, 'cuero'), maE = () => pintado('#8a5c36', 'madera');
@@ -37,6 +40,7 @@ function perfilEt(t, y0, L, W, curva) { const F = [], n = t === 5 ? 9 : 30; for 
     else if (t === 4) { if (!curva) o += Math.sin(u * Math.PI) * W * .9 - u * W * .7; l *= .82; r *= .95 + .22 * Math.sin(u * 4.5 * TAUC) * (1 - u * .4) }
     else if (t === 5) { const z = i % 2 ? 1.2 : .82; l *= z * (1.06 - .22 * u); r *= (i % 2 ? .86 : 1.16) * (1.06 - .22 * u) }
     else if (t === 6) { if (!curva) o -= Math.sin(u * Math.PI) * W * .75; const p = c => Math.max(0, 1 - Math.abs(u - c) / .045); l *= .86 + .95 * p(.09); r *= .95 + .85 * p(.13) + .7 * p(.36) }
+    else if (t === 8) { const q = 1.08 - .3 * u; l *= q * (1 + .16 * Math.sin(u * 5.5 * TAUC) * (u > .18 ? 1 - u * .6 : 0)); r *= q * (1 + .55 * Math.exp(-Math.pow((u - .12) / .05, 2)) + .3 * Math.exp(-Math.pow((u - .3) / .04, 2))) }
     else { const q = 1.22 - .42 * u + .5 * Math.exp(-Math.pow(u / .1, 2)); l *= q; r *= q }
     F.push([y0 + u * L, o + l * tip, o + r * tip, W * .25 * Math.max(.12, tip), u]) } return F }
 const hojaEt = (w, t, y0, L, W, o = {}) => w.p(filo(perfilEt(t, y0, L, W, o.curva)), lamina('e' + t, 'hoja'), o.pos, o.rot, o.scl);
@@ -52,6 +56,7 @@ function guardaEt(w, t, y, s) { const m = m1E(t), D = dEt(t), B_ = (a, b, c) => 
     else if (t === 4) { w.p(cuerno([[0, y, 0], [x * .1 * s, y + .03 * s, 0], [x * .17 * s, y - .01 * s, 0], [x * .13 * s, y - .06 * s, 0]], .021 * s, { e: .5 }), m); w.p(bola(.015 * s), pintado(D.cor, 'acero'), [x * .085 * s, y + .032 * s, .016 * s]) }
     else if (t === 5) for (let i = 0; i < 2; i++) w.p(gema(.036 * s), i ? joya(D.c) : m, [x * (.06 + i * .06) * s, y + i * .012 * s, 0], [0, 0, -x * (1.1 + i * .2)], [.55, 2 - i * .5, .55]);
     else if (t === 6) { w.p(cuerno([[0, y, 0], [x * .11 * s, y - .01 * s, 0], [x * .19 * s, y + .04 * s, 0], [x * .18 * s, y + .13 * s, 0]], .027 * s, { aros: 3 }), m) }
+    else if (t === 8) { const co = pintado(D.cor, 'acero'); w.p(cuerno([[x * .02 * s, y, 0], [x * .1 * s, y + .02 * s, 0], [x * .16 * s, y + .07 * s, 0], [x * .15 * s, y + .12 * s, 0]], .02 * s, { e: .5 }), co); w.p(cuerno([[x * .1 * s, y + .02 * s, 0], [x * .15 * s, y - .01 * s, 0], [x * .19 * s, y + .02 * s, 0]], .013 * s, { e: .5 }), co); w.p(bola(.019 * s), joya(D.perla), [x * .15 * s, y + .125 * s, 0], undefined, undefined, false) }
     else { for (let i = 0; i < 3; i++) w.p(pluma((.2 - i * .035) * s, .042 * s, .01 * s), i === 1 ? pintado('#efe6cf', 'acero') : m, [x * .012 * s, y - .006 * s, (i - 1) * .011 * s], [0, 0, -x * (.95 + i * .3)]) } }
   emblemaEt(w, t, [0, y, 0], .62 * s) }
 // adorno central, quieto: calavera, sol, concha, cristal, ojo o estrella
@@ -62,10 +67,11 @@ function emblemaEt(w, t, p, s) { const m = m1E(t), D = dEt(t), q = (x, y, z) => 
   else if (t === 4) { for (let i = 0; i < 5; i++) w.p(pluma(.1 * s, .02 * s, .022 * s), i % 2 ? pintado(D.cor, 'acero') : m, q(0, -.03, 0), [0, 0, (i - 2) * .42]); w.p(bola(.03 * s), joya(D.c), q(0, -.01, 0), undefined, [1, 1, 1.2], false) }
   else if (t === 5) { w.p(gema(.055 * s), joya(D.c), p, undefined, [.75, 1.35, .75]); for (const x of [-1, 1]) w.p(gema(.034 * s), m, q(x * .045, -.02, 0), [0, 0, -x * .5], [.7, 1.5, .7]) }
   else if (t === 6) { w.p(bola(.055 * s), m, p, undefined, [1, 1, .85]).p(gema(.034 * s), joya(D.c), p, undefined, [.6, 1.15, 1.75], false) }
+  else if (t === 8) { w.p(toro(.05 * s, .011 * s, 20), m, p); w.p(bola(.036 * s), joya(D.perla), p, undefined, [1, 1, .9], false); for (const x of [-1, 0, 1]) w.p(cuerno([[x * .03 * s, .04 * s, 0], [x * .05 * s, .08 * s, 0], [x * .03 * s, .115 * s, 0]].map(v => [p[0] + v[0], p[1] + v[1], p[2] + v[2]]), .01 * s, { e: .5 }), pintado(D.cor, 'acero')); w.p(gema(.016 * s), joya(D.c), [p[0], p[1] - .062 * s, p[2]], undefined, [.8, 1.3, .8], false) }
   else w.p(estrella4(.085 * s, .05 * s, .4), m, p).p(estrella4(.06 * s, .04 * s, .4), m, p, [0, 0, Math.PI / 4]).p(gema(.03 * s), joya(D.c), p, undefined, [1, 1, 1.4], false) }
 
 // ---------- las ocho formas. y=0 es el centro del puño ----------
-const ALIAS_L = ['', '', 'nihil', 'aurora', 'eclipse', 'voragine', 'carmesi', 'aurora'];
+const ALIAS_L = ['', '', 'nihil', 'aurora', 'eclipse', 'voragine', 'carmesi', 'aurora', 'voragine'];
 // guantelete de verdad: palma, placas que se montan en el dorso, dedos cerrados con dos falanges, pulgar y puño acampanado.
 // +y es hacia los nudillos y -z el dorso de la mano
 function guantelete(w, { m, ac, cu, puas = 0, alas = false, capas = 3 }) {
@@ -80,7 +86,7 @@ function guantelete(w, { m, ac, cu, puas = 0, alas = false, capas = 3 }) {
   if (alas) for (const x of [-1, 1]) for (let i = 0; i < 3; i++) w.p(P(.13 - i * .025, .022, { copa: .3, curva: .5, th: .005 }), i % 2 ? ac : m, [x * .062, -.09 - i * .016, -.015], [-.25, 0, -x * (1.9 + i * .28)])
 }
 const FORMA_ET = {
-  espada(t) { const G = new T.Group(), w = taller(); mangoEt(w, t, -.115, .1, .0205); guardaEt(w, t, .118, 1); hojaEt(w, t, .132, [.64, .76, .78, .8, .82, .86, .9, .95][t], [.05, .05, .054, .05, .056, .06, .062, .062][t]); w.a(G); return G },
+  espada(t) { const G = new T.Group(), w = taller(); mangoEt(w, t, -.115, .1, .0205); guardaEt(w, t, .118, 1); hojaEt(w, t, .132, [.64, .76, .78, .8, .82, .86, .9, .95, .96][t], [.05, .05, .054, .05, .056, .06, .062, .062, .06][t]); w.a(G); return G },
   daga(t) { const G = new T.Group(), w = taller(); mangoEt(w, t, -.075, .06, .0165); guardaEt(w, t, .072, .6); hojaEt(w, t, .08, .28 + t * .022, .032 + t * .0012); w.a(G); return G },
   hacha(t) { const G = new T.Group(), w = taller(), R_ = .25 + t * .016, y = .6, dos = t > 1 && t !== 6, m = m1E(t); mangoEt(w, t, -.36, .76, .0225, 1);
     for (const x of dos ? [1, -1] : [1]) w.p(lunaOc(ALIAS_L[t], R_ * (t === 6 ? 1.2 : 1), t < 2 ? .78 : .95, .03), lamina('e' + t, 'luna'), [x * .012, y, 0], [0, x > 0 ? 0 : Math.PI, 0]);
@@ -100,12 +106,14 @@ const FORMA_ET = {
     else if (t === 4) { for (const x of [-1, 0, 1]) { w.p(x ? cuerno([[0, .95, 0], [x * .13, 1.0, 0], [x * .15, 1.14, 0], [x * .13, 1.3, 0]], .024, { e: .4 }) : cil(.022, .012, .3), m, x ? undefined : [0, 1.1, 0]); w.p(filo([[0, -.012, .012, .012], [.03, -.04, .04, .014], [.14, 0, .002, .003]]), lamina('e4', 'hoja'), [x * .13, x ? 1.27 : 1.22, 0]) } emblemaEt(w, 4, [0, 1.02, 0], .95) }
     else if (t === 5) { for (const [x, h, r, z] of [[0, 1.9, 0, 0], [-.055, 1.3, .35, .01], [.06, 1.45, -.3, -.01], [.02, 1.1, -.12, .05], [-.02, 1, .15, -.05]]) w.p(gema(.085), joya(D.c), [x, 1.08 + h * .045, z], [0, 0, r], [.5, h, .5]); w.p(toro(.07, .014), m, [0, 1.02, 0], [Math.PI / 2, 0, 0]); for (const x of [-1, 1]) w.p(cuerno([[x * .02, .95, 0], [x * .14, 1.02, 0], [x * .15, 1.18, 0]], .02, { s: 4 }), m) }
     else if (t === 6) { for (const x of [-1, 1]) w.p(cuerno([[x * .01, .94, 0], [x * .2, 1.0, 0], [x * .24, 1.24, 0], [x * .09, 1.42, 0]], .034, { aros: 5 }), m); w.p(bola(.075), joya(D.c), [0, y, 0]).p(bola(.03), luz('#18080c'), [0, y, .055], undefined, [.45, 1.3, .8], false).p(bola(.03), luz('#18080c'), [0, y, -.055], undefined, [.45, 1.3, .8], false) }
+    else if (t === 8) { const co = pintado(D.cor, 'acero'); w.p(toro(.09, .013, 24), m, [0, 1.0, 0], [Math.PI / 2, 0, 0]); for (const x of [-1, 0, 1]) { w.p(cuerno([[x * .05, .98, 0], [x * .13, 1.08, 0], [x * .12, 1.24, 0], [x * .1, x ? 1.34 : 1.42, 0]], x ? .022 : .026, { e: .45 }), m); w.p(filo([[0, -.016, .016, .012], [.03, -.03, .03, .012], [.11, 0, .002, .003]]), lamina('e8', 'hoja'), [x * .1, x ? 1.34 : 1.42, 0]) }
+      for (const x of [-1, 1]) w.p(cuerno([[x * .05, 1.0, .02], [x * .19, 1.06, .03], [x * .22, 1.16, .02], [x * .27, 1.18, 0]], .014, { e: .5 }), co); w.p(bola(.058), joya(D.perla), [0, 1.13, 0]).p(gema(.03), joya(D.c), [0, 1.13, .05], undefined, [.8, 1.2, .6], false); for (let i = 0; i < 5; i++) { const a = i / 5 * TAUC; w.p(bola(.012), joya(D.perla), [Math.cos(a) * .09, 1.0, Math.sin(a) * .09], undefined, undefined, false) } }
     else { w.p(estrella4(.17, .04, .34), m, [0, y + .04, 0]).p(estrella4(.11, .05, .4), m, [0, y + .04, 0], [0, 0, Math.PI / 4]).p(gema(.05), joya(D.c), [0, y + .04, 0], undefined, [1, 1, 1], false); for (const x of [-1, 1]) for (let i = 0; i < 4; i++) w.p(pluma(.28 - i * .045, .045, .012), i % 2 ? m : pintado('#efe6cf', 'acero'), [x * .02, .98, (i - 1.5) * .012], [0, 0, -x * (.5 + i * .33)]) }
     w.a(G); return G },
   maza(t) { const G = new T.Group(), w = taller(), m = m1E(t), y = .44; mangoEt(w, t, -.2, .36, .0215, 1);
     if (t === 0) { w.p(cil(.035, .062, .2), maE(), [0, y, 0]); for (const k of [-.05, .07]) w.p(cil(.058 + k * .12, .061 + k * .12, .03), m, [0, y + k, 0]) }
     else if (t === 1 || t === 5) { w.p(cil(.066, .066, .2, 8), acE(t), [0, y, 0], [0, 0, Math.PI / 2]); for (const x of [-1, 1]) { w.p(cil(.074, .066, .022, 8), m, [x * .11, y, 0], [0, 0, -x * Math.PI / 2]); w.p(new T.SphereGeometry(.064, 16, 8, 0, TAUC, 0, Math.PI / 2), m, [x * .121, y, 0], [0, 0, -x * Math.PI / 2], [1, .32, 1]); w.p(toro(.07, .009, 8), m, [x * .055, y, 0], [0, Math.PI / 2, Math.PI / 8]); for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * TAUC; w.p(bola(.008), m, [x * .055, y + Math.sin(a) * .074, Math.cos(a) * .074]) } } w.p(cil(.034, .034, .18), m, [0, y, 0]); if (t === 5) { emblemaEt(w, 5, [0, y, .07], .7); emblemaEt(w, 5, [0, y, -.07], .7); w.p(gema(.045), joya(dEt(5).c), [0, y + .13, 0], undefined, [.6, 1.5, .6]) } }
-    else { w.p(new T.IcosahedronGeometry(.082, 1), acE(t), [0, y, 0]); for (let i = 0; i < 6; i++) { const a = i / 6 * TAUC, q = [Math.sin(a) * .07, y, Math.cos(a) * .07]; w.p(t === 2 || t === 6 ? cuerno([[0, 0, 0], [0, .015, .07], [0, t === 6 ? .06 : 0, .12]], .026) : t === 7 ? pluma(.17, .05, .014) : filo([[-.11, -.004, .004, .004], [-.02, -.012, .062, .012], [.05, -.012, .066, .012], [.13, -.004, .004, .002]]), m, t === 7 ? [q[0], y - .08, q[2]] : q, t === 2 || t === 6 ? [0, a, 0] : t === 7 ? [.28, a, 0] : [0, a - Math.PI / 2, 0]) } if (t !== 2) w.p(gema(.04), joya(dEt(t).c), [0, y + .11, 0], undefined, [.7, 1.4, .7]); else w.p(espina(.026, .09), m, [0, y + .11, 0]) }
+    else { w.p(new T.IcosahedronGeometry(.082, 1), acE(t), [0, y, 0]); for (let i = 0; i < 6; i++) { const a = i / 6 * TAUC, q = [Math.sin(a) * .07, y, Math.cos(a) * .07]; w.p(t === 8 ? cuerno([[0, 0, 0], [0, .03, .07], [0, .07, .1], [0, .1, .13]], .022, { e: .5 }) : t === 2 || t === 6 ? cuerno([[0, 0, 0], [0, .015, .07], [0, t === 6 ? .06 : 0, .12]], .026) : t === 7 ? pluma(.17, .05, .014) : filo([[-.11, -.004, .004, .004], [-.02, -.012, .062, .012], [.05, -.012, .066, .012], [.13, -.004, .004, .002]]), t === 8 ? pintado(dEt(8).cor, 'acero') : m, t === 7 ? [q[0], y - .08, q[2]] : q, t === 2 || t === 6 || t === 8 ? [0, a, 0] : t === 7 ? [.28, a, 0] : [0, a - Math.PI / 2, 0]) } if (t !== 2) w.p(gema(.04), joya(dEt(t).c), [0, y + .11, 0], undefined, [.7, 1.4, .7]); else w.p(espina(.026, .09), m, [0, y + .11, 0]) }
     w.a(G); return G },
   escudo(t) { const G = new T.Group(), w = taller(), D = dEt(t), m = m1E(t), ext = (s, gr) => { const g = new T.ExtrudeGeometry(s, { depth: gr, bevelEnabled: false, curveSegments: 18 }); g.translate(0, 0, -gr / 2); return g };
     const forma = e => { const s = new T.Shape(); if (t === 0 || t === 1 || t === 3) { s.absarc(0, -.04, (t ? .31 : .285) + e, 0, TAUC, false) } else if (t === 4) { for (let i = 0; i <= 60; i++) { const a = -Math.PI / 2 + i / 60 * TAUC, q = Math.abs(i / 30 - 1), r = (.36 - .1 * q) * (1 + .035 * Math.cos(i / 60 * TAUC * 9)) + e; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r * .92, -.02 + Math.sin(a) * r * 1.05) } } else if (t === 5) { const P = [[0, .4], [.2, .27], [.28, .02], [.16, -.28], [0, -.48]]; const k = 1 + e * 3.2; [...P, ...P.slice(1, 4).reverse().map(([x, y]) => [-x, y])].forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x * k, (y + .03) * k - .03)) }
@@ -113,7 +121,8 @@ const FORMA_ET = {
     w.p(ext(forma(.016), .034), m).p(uvEsc(ext(forma(-.016), .048)), lamina('e' + t, 'escudo')); w.p(new T.SphereGeometry(.07, 18, 10), t > 1 ? m : acE(t), [0, -.04, -.02], undefined, [1, 1, .62]); if (t > 1) emblemaEt(w, t, [0, -.04, -.065], .9);
     if (t < 2) for (let i = 0; i < 8; i++) { const a = i / 8 * TAUC; w.p(bola(.013), acE(t), [Math.cos(a) * .268, -.04 + Math.sin(a) * .268, -.022]) }
     if (t === 3) for (let i = 0; i < 12; i++) { const a = i / 12 * TAUC; w.p(espina(.024, .08), m, [Math.cos(a) * .36, -.04 + Math.sin(a) * .36, 0], [0, 0, a - Math.PI / 2], [1, 1, .5]) }
-    if (t === 2) for (const x of [-1, 1]) w.p(cuerno([[x * .22, .28, 0], [x * .32, .34, 0], [x * .33, .46, 0]], .026, { aros: 3 }), m); if (t === 6) for (const x of [-1, 1]) w.p(cuerno([[x * .2, .3, 0], [x * .36, .36, 0], [x * .38, .56, 0]], .034, { aros: 4 }), m); if (t === 7) for (const x of [-1, 1]) for (let i = 0; i < 4; i++) w.p(pluma(.3 - i * .04, .05, .012), i % 2 ? pintado('#efe6cf', 'acero') : m, [x * .2, .12 - i * .07, 0], [0, 0, -x * (.35 + i * .2)]);
+    if (t === 2) for (const x of [-1, 1]) w.p(cuerno([[x * .22, .28, 0], [x * .32, .34, 0], [x * .33, .46, 0]], .026, { aros: 3 }), m); if (t === 6) for (const x of [-1, 1]) w.p(cuerno([[x * .2, .3, 0], [x * .36, .36, 0], [x * .38, .56, 0]], .034, { aros: 4 }), m); if (t === 8) { const co = pintado(D.cor, 'acero'); for (const x of [-1, 1]) { w.p(cuerno([[x * .2, .26, 0], [x * .3, .34, 0], [x * .3, .46, 0], [x * .36, .52, 0]], .022, { e: .5 }), co); w.p(cuerno([[x * .3, .36, 0], [x * .4, .38, 0], [x * .43, .45, 0]], .015, { e: .5 }), co) } for (let i = 0; i < 9; i++) { const a = -Math.PI * .1 - i / 8 * Math.PI * .8; w.p(bola(.017), joya(D.perla), [Math.cos(a) * .28, -.06 + Math.sin(a) * .36, -.03], undefined, undefined, false) } }
+    if (t === 7) for (const x of [-1, 1]) for (let i = 0; i < 4; i++) w.p(pluma(.3 - i * .04, .05, .012), i % 2 ? pintado('#efe6cf', 'acero') : m, [x * .2, .12 - i * .07, 0], [0, 0, -x * (.35 + i * .2)]);
     w.a(G); return G },
   garra(t) { const G = new T.Group(), w = taller(), m = m1E(t); guantelete(w, { m, ac: acE(t), cu: cuE(t), puas: t === 2 ? .05 : t > 4 ? .035 : 0, alas: t > 3, capas: t < 1 ? 2 : 3 });
     if (t < 3) for (let i = 0; i < 4; i++) w.p(t === 2 ? cuerno([[0, 0, 0], [0, .05, -.006], [0, .1, .012]], .017, { aros: 2 }) : FIG.faceta(.02, 1.25), t === 2 ? pintado('#efe2c4', 'acero') : m, [(i - 1.5) * .036, .066, -.012]);
@@ -133,7 +142,7 @@ function centroMango(w) { if (w.userData.mango != null) return w.userData.mango;
 const TELA_C = { guardian: '#7c4a38', arcanista: '#4b4474', rastreador: '#4f6336', clerigo: '#5c7c90', luchador: '#9a5240', paladin: '#2b4f9c', berserker: '#861f1c', runico: '#17545c', elemental: '#a63d26', brujo: '#43315a', crono: '#3d6892', franco: '#2b3c5c', sombra: '#8a2026',
   bestias: '#3f5c42', sumo: '#9a2c36', oraculo: '#272f6c', monje: '#b0682a', campeon: '#98221f', danzante: '#26837a', dragon: '#1d548e' };
 // metal oscuro y gastado como el de los héroes; la etapa pone el metal, el ribete y el emblema, y la clase pone la tela
-const _DC = {}; function dCl(t, id) { const k = t + id; return _DC[k] || (_DC[k] = (() => { const D = Object.assign({}, dEt(t)), c = TELA_C[id] || D.tela; D.tela = c; D.banda = shade(c, .52); D.m2 = ['#6f4e31', '#5c4632', '#4d3b34', '#70452a'][t] || shade(c, .6); D.met = shade(D.hoja, t === 7 ? .84 : t === 6 ? 1 : .74); D.k = k; return D })()) }
+const _DC = {}; function dCl(t, id) { const k = t + id; return _DC[k] || (_DC[k] = (() => { const D = Object.assign({}, dEt(t)), c = TELA_C[id] || D.tela; D.tela = c; D.banda = shade(c, .52); D.m2 = ['#6f4e31', '#5c4632', '#4d3b34', '#70452a'][t] || shade(c, .6); D.met = shade(D.hoja, t === 8 ? 1.05 : t === 7 ? .84 : t === 6 ? 1 : .74); D.k = k; return D })()) }
 const tipoDe = id => { const c = CL[BASE_OF(id)] || CL[id] || {}; return c.robe ? 'tela' : c.wpn === 'nudillos' ? 'gi' : c.dexMain ? 'cuero' : 'placas' };
 const ZONA_E = { cuerpo: /C_(Spine|Chest|UpperChest)|_Shoulder/, manos: /_(LowerArm|Hand|Middle1)$/, pies: /_(LowerLeg|Foot)$/ }, _PZ = {};
 // recorta la zona del cuerpo, la infla un poco y le da coordenadas propias: x = cuánto rodea (0 al frente o por fuera, 1 atrás), y = altura
@@ -189,6 +198,7 @@ function hombreras(t, tipo, cl) { const D = dCl(t, cl), m = m1E(t), met = tipo =
     else if (t === 4) for (let i = 0; i < 4; i++) w.p(pluma(.105 - i * .012, .03, .012), i % 2 ? pintado(D.cor, 'acero') : m, P(.5, .06, (i - 1.5) * .032), [(i - 1.5) * .3, Math.PI / 2, -s * .0]);
     else if (t === 5) for (const [z, h] of [[-.035, 1.6], [.01, 2.3], [.045, 1.4]]) w.p(gema(.03), z === .01 ? joya(D.c) : m, P(.55, .1, z), [0, 0, -s * .5], [.55, h, .55]);
     else if (t === 6) { w.p(cuerno([P(.8, .06), P(.95, .13), P(.7, .2), P(.4, .25)], .028, { aros: 4 }), m); w.p(cuerno([P(.7, .06, .035), P(.85, .11, .05), P(.7, .15, .06)], .017), m) }
+    else if (t === 8) { const co = pintado(D.cor, 'acero'); w.p(cuerno([P(.55, .07), P(.62, .12), P(.5, .17), P(.58, .22)], .02, { e: .5 }), co); w.p(cuerno([P(.62, .12), P(.8, .15), P(.86, .2)], .013, { e: .5 }), co); for (let i = 0; i < 3; i++) w.p(bola(.013), joya(D.perla), P(.3 + i * .2, .094, .03), undefined, undefined, false); w.p(gema(.016), joya(D.c), P(.6, .09, .035), undefined, [.8, 1.3, .8], false) }
     else if (t === 7) { for (let i = 0; i < 4; i++) w.p(pluma(.2 - i * .028, .036, .01), i % 2 ? pintado('#efe6cf', 'acero') : m, P(.45, .05, -.02 - i * .012), [-.35, 0, -s * (.35 + i * .33)], [s, 1, 1]); w.p(gema(.018), joya(D.c), P(.6, .09, .03)) }
     w.a(OB(n, [0, .004, 0])) } }
 
@@ -220,13 +230,14 @@ function tocadoE(P, t, tipo, cl) { const D = dCl(t, cl), m = m1E(t), w = taller(
     else if (t === 4) for (let i = 0; i < 3; i++) w.p(pluma((.17 - i * .03) * k, .04 * k, .012), i % 2 ? pintado(D.cor, 'acero') : m, U_(0, -.01 - i * .015, -.01 - i * .012), [-.5, s * .6, -s * (.55 + i * .35)], [s, 1, 1]);
     else if (t === 5) for (let i = 0; i < 3; i++) w.p(gema(.032 * k), i === 1 ? joya(D.c) : m, lat(s * (.5 + i * .4), .165 - i * .012, .012), [0, 0, -s * (.25 + i * .25)], [.5, 2.1 - i * .35, .5]);
     else if (t === 6) w.p(cuerno([U_(0, 0, 0), U_(.08, .02, 0), U_(.13, .1, .02), U_(.1, .21, .06)], .034 * k, { aros: 5 }), m);
+    else if (t === 8) { const co = pintado(D.cor, 'acero'); for (let i = 0; i < 3; i++) w.p(cuerno([lat(s * (.35 + i * .45), .15 - i * .012, .004), lat(s * (.35 + i * .45), .2 - i * .02, .02), lat(s * (.45 + i * .45), .25 - i * .03, .03), lat(s * (.42 + i * .45), .29 - i * .04, .04)], (.018 - i * .003) * k, { e: .5 }), co); w.p(bola(.012 * k), joya(D.perla), lat(s * .25, .135, .004), undefined, undefined, false) }
     else if (t === 7) for (let i = 0; i < 4; i++) w.p(pluma((.24 - i * .038) * k, .04 * k, .01), i % 2 ? pintado('#efe6cf', 'acero') : m, U_(0, -.005 - i * .013, -.012 - i * .012), [-.4, s * .6, -s * (.32 + i * .33)], [s, 1, 1]) }
   w.a(H) }
 
 // ---------- espalda ----------
-function espaldaE(P, g, t, tipo, cl) { const D = dCl(t, cl), w = taller(); if (t < 6 || tipo === 'gi') { for (const s of [-1, 1]) w.p(bola(.02), m1E(t), [s * .098, .062, .055], undefined, [1, 1, .55]); w.a(OB('upperChest')) }
-  const L = [.44, .52, .56, .6, .62, .64, .6, .62][t]; capa(P, { l: L, w1: .2 + t * .006, roto: t === 0 ? .05 : t === 2 ? .09 : t === 6 ? .08 : 0, tex: texCapa(D.tela, t ? { borde: D.oro, sello: 'e' + t, sy: .5, ex: .8, ey: .8 } : {}), c: D.tela, dentro: shade(D.tela, .55) });
-  if (t > 5) alasE(P, g, t, D) }
+function espaldaE(P, g, t, tipo, cl) { const D = dCl(t, cl), w = taller(); if ((t < 6 || tipo === 'gi') && t !== 8) { for (const s of [-1, 1]) w.p(bola(.02), m1E(t), [s * .098, .062, .055], undefined, [1, 1, .55]); w.a(OB('upperChest')) }
+  const L = [.44, .52, .56, .6, .62, .64, .6, .62, .66][t]; capa(P, { l: L, w1: .2 + t * .006, roto: t === 0 ? .05 : t === 2 ? .09 : t === 6 ? .08 : t === 8 ? .07 : 0, tex: texCapa(D.tela, t ? { borde: D.oro, sello: 'e' + t, sy: .5, ex: .8, ey: .8 } : {}), c: D.tela, dentro: shade(D.tela, .55) });
+  if (t === 6 || t === 7) alasE(P, g, t, D); if (t === 8) { const w2 = taller(); for (const s of [-1, 1]) { w2.p(bola(.024), joya(D.perla), [s * .098, .062, .06], undefined, [1, 1, .7]); w2.p(toro(.026, .006, 14), m1E(t), [s * .098, .062, .058]) } w2.a(OB('upperChest')) } }
 // alas de las dos últimas etapas: pintadas, se abren al moverte y respiran en reposo
 function alasE(P, g, t) { ALAS.pon(P, t === 7 ? 'alas_estelar' : 'alas_soberano') }
 

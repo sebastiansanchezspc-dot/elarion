@@ -32,7 +32,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vigila); else vigila();
 })();
-// barra épica de jefes y MVP: retrato, nivel, título, elemento, raza y tamaño; con rastro de daño
+// barra de cristal del objetivo: jefes y MVP en grande; cualquier otro monstruo marcado, en su versión compacta (reemplaza al cuadro viejo #tgt)
 (() => {
   let el = null, cur = null;
   // recorta el retrato al contorno del monstruo y lo centra, para que llene el círculo entero
@@ -42,15 +42,15 @@
       let x0 = W, y0 = H, x1 = 0, y1 = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
       if (x1 <= x0) { img.src = src; return } const lado = Math.max(x1 - x0, y1 - y0) * 1.05, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, o = document.createElement('canvas'); o.width = o.height = 200;
       const h = o.getContext('2d'); h.imageSmoothingQuality = 'high'; h.drawImage(b, cx - lado / 2, cy - lado / 2, lado, lado, 0, 0, 200, 200); RC[src] = o.toDataURL('image/png'); if (img._src === src) img.src = RC[src] } catch (e) { img.src = src } }; img._src = src; b.src = src }
-  const arma = () => { el = document.createElement('div'); el.id = 'jefeBar'; el.innerHTML = '<div class="jb-p"><img alt=""></div><div class="jb-c"><div class="jb-t"><b class="jb-lv"></b><b class="jb-n"></b><small></small></div><div class="jb-b"><s></s><i></i><em></em></div><div class="jb-g"></div></div>'; document.body.appendChild(el) };
-  function elige() { if (typeof G === 'undefined' || !G.mobs || !G.me) return null; const t = G.tgt; if (t && !t.dead && t.d && (t.d.boss || t.d.rare)) return t;
+  const arma = () => { el = document.createElement('div'); el.id = 'jefeBar'; el.innerHTML = '<div class="jb-p"><img alt=""></div><div class="jb-c"><div class="jb-t"><b class="jb-lv"></b><b class="jb-n"></b><small></small></div><div class="jb-b"><s></s><i></i><em></em></div><div class="jb-g"></div></div>'; document.body.appendChild(el); el.querySelector('.jb-c').onclick = el.querySelector('.jb-p').onclick = () => cur && typeof fichaMob === 'function' && fichaMob(cur.k) };
+  function elige() { if (typeof G === 'undefined' || !G.mobs || !G.me) return null; const t = G.tgt; if (t && !t.dead && t.d) return t;
     let b = null; for (const m of G.mobs) if (!m.dead && m.d && (m.d.boss || m.d.rare) && (m.aggro || m.hitT && G.t - m.hitT < 10) && dist(m, G.me) < 34) b = m; return b }
   setInterval(() => { try {
     const m = document.body.classList.contains('jb-no') ? null : elige(); if (!el) arma(); document.body.classList.toggle('jefe', !!m); if (!m) { el.classList.remove('on'); cur = null; return }
     const x = mobX(m.k), ec = ELEM_C[x.e] || '#c9c4b8';
-    if (cur !== m) { cur = m; el.style.setProperty('--e', ec); const im = el.querySelector('img'), p = (typeof PORT !== 'undefined' && PORT[m.k]) || mobPortrait(m); im.removeAttribute('src'); encuadra(p, im); el.classList.toggle('mvp', !!m.d.rare); im.style.visibility = p ? '' : 'hidden';
+    if (cur !== m) { cur = m; el.style.setProperty('--e', ec); const im = el.querySelector('img'), p = (typeof PORT !== 'undefined' && PORT[m.k]) || mobPortrait(m); im.removeAttribute('src'); encuadra(p, im); el.classList.toggle('mvp', !!m.d.rare); const jf = !!(m.d.boss || m.d.rare); el.classList.toggle('nor', !jf); el.classList.toggle('eli', !jf && m.d.tier === 'elite'); im.style.visibility = p ? '' : 'hidden';
       el.querySelector('.jb-lv').textContent = 'Nv ' + m.d.lv; el.querySelector('.jb-n').textContent = m.d.n;
-      el.querySelector('.jb-t small').textContent = m.d.rare ? 'MVP' : m.d.boss === 2 ? 'JEFE DE MAZMORRA' : 'JEFE DE CAMPO';
+      el.querySelector('.jb-t small').textContent = m.d.rare ? 'MVP' : m.d.boss === 2 ? 'JEFE DE MAZMORRA' : m.d.boss ? 'JEFE DE CAMPO' : m.d.tier === 'elite' ? 'ÉLITE' : '';
       el.querySelector('.jb-g').innerHTML = `<span><i></i>${ELEM_N[x.e] || ''}</span><span>${RAZA_N[x.r] || ''}</span><span>${TAM_N[x.t] || ''}</span>`;
       el.querySelector('.jb-b s').style.transform = el.querySelector('.jb-b i').style.transform = 'scaleX(1)' }
     const im2 = el.querySelector('img'); if (!im2.getAttribute('src')) { const p2 = (typeof PORT !== 'undefined' && PORT[m.k]) || mobPortrait(m); if (p2 && im2._src !== p2) { encuadra(p2, im2); im2.style.visibility = '' } }
@@ -66,6 +66,6 @@
       if (choca && qu) { el.style.left = qu.left + 'px'; el.style.top = (qu.bottom + 8) + 'px' } return }
     const qu = R('#quest'), mb = R('#mapbox'), mn = R('#menu'), me = R('#me'), W = innerWidth;
     const izq = Math.max(qu ? qu.right : 0, me ? me.right : 0) + 12, der = Math.min(mb ? mb.left : W, W) - 12, arriba = Math.max(mn ? mn.bottom : 0, 8) + 8;
-    let w = Math.min(560, der - izq); if (w < 240) { w = Math.min(560, W - 24 - (mb ? W - mb.left : 0)); el.style.left = Math.max(12, (W - w) / 2) + 'px' } else el.style.left = (izq + (der - izq - w) / 2) + 'px';
+    const tope = el.classList.contains('nor') ? 400 : 560; let w = Math.min(tope, der - izq); if (w < 240) { w = Math.min(tope, W - 24 - (mb ? W - mb.left : 0)); el.style.left = Math.max(12, (W - w) / 2) + 'px' } else el.style.left = (izq + (der - izq - w) / 2) + 'px';
     el.style.width = w + 'px'; el.style.top = arriba + 'px' }
 })();

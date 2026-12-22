@@ -396,3 +396,16 @@ body.jefe #tgt{display:none!important}
 #win .cr button[disabled]{opacity:.4}
 #win .cr-n{margin:0;font-size:13px;opacity:.8}
 @media (max-height:520px){#win .cr-v{width:76px;height:76px}}
+
+/* monstruo común marcado: la misma barra de cristal, compacta; se toca para ver su ficha */
+#jefeBar .jb-p,#jefeBar .jb-c{pointer-events:auto;cursor:pointer}
+#jefeBar .jb-t small:empty{display:none}
+#jefeBar.nor .jb-p{width:58px;height:58px}
+#jefeBar.nor .jb-c{margin-left:-20px;padding:7px 14px 7px 28px;border-radius:0 18px 18px 0}
+#jefeBar.nor .jb-n{font-size:14px;letter-spacing:.9px}
+#jefeBar.nor .jb-b{height:9px;margin:5px 0 4px}
+#jefeBar.nor .jb-b::after{display:none}
+#jefeBar.nor .jb-g span{font-size:10.5px;padding:1px 7px}
+#jefeBar.nor .jb-g::after{content:attr(data-pc);font-size:12px}
+#jefeBar.eli .jb-t small{color:#0c2a24;background:linear-gradient(180deg,#d4fff2,#6fd8b8)}
+@media (max-width:900px),(max-height:520px){#jefeBar.nor .jb-p{width:48px;height:48px}#jefeBar.nor .jb-c{margin-left:-16px;padding:5px 10px 5px 22px}#jefeBar.nor .jb-n{font-size:12.5px;letter-spacing:.5px}#jefeBar.nor .jb-b{height:7px;margin:4px 0 3px}#jefeBar.nor .jb-g span:not(:first-child){display:none}}

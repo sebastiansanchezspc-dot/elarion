@@ -43,7 +43,7 @@
   // ---------- mapas ----------
   MAPAS.marisma = { n: 'Marismas de Ónix', tipo: 'campo', w: 240, h: 240, seed: 89, amp: .6, lv: '50–58',
     cielo: ['#3a3a5e', '#8aa0a0'], niebla: ['#4a5e5a', 20, 120], sol: .74,
-    suelo: ['#28362f', '#3a4a3e'], camino: '#4e4838',
+    suelo: ['#2c3a33', '#36463b'], sueloTipo: 'musgo', camino: '#4e4838',
     caminos: [[[-120, 0], [-50, 8], [0, -6], [10, -60], [0, -120]], [[0, -6], [60, 30], [84, 76]]],
     claro: { x: 84, z: 76, r: 22 }, lago: { x: -40, z: 60, r: 22, c: '#1c3a3e' }, orilla: '#2a2a26',
     portales: [{ x: -116, z: 0, a: 'ceniza', tx: 108, tz: 60, n: 'Tierras de Ceniza' }, { x: 0, z: -116, a: 'catacumbas', tx: 0, tz: 64, n: 'Catacumbas del Rey Ahogado' }],
@@ -75,7 +75,7 @@
     uniforms: Object.assign({ uT: { value: 0 }, uR: { value: r }, uA: { value: new T.Color('#0c1a1e').convertSRGBToLinear() }, uB: { value: new T.Color('#5a7a86').convertSRGBToLinear() } }, T.UniformsLib.fog),
     vertexShader: 'varying vec2 vP; varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){ vP = position.xy; vW = (modelMatrix * vec4(position, 1.)).xyz; vec4 mvPosition = viewMatrix * vec4(vW, 1.); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
     fragmentShader: 'uniform float uT, uR; uniform vec3 uA, uB; varying vec2 vP; varying vec3 vW;\n#include <fog_pars_fragment>\nvoid main(){ float d = length(vP) / uR; float n = sin(vP.x * 1.7 + uT * .6 + sin(vP.y * 1.3 + uT * .3)) * .5 + .5; float o = sin(vW.x * .9 + vW.z * .7 + uT * .8) * .5 + .5;\n vec3 c = mix(uA, uB, smoothstep(.15, 1., 1. - d) * .25 + n * .12 + pow(o, 8.) * .18); float a = smoothstep(1., .72, d) * .9; gl_FragColor = vec4(c, a);\n#include <fog_fragment>\n}' });
-    m.userData.done = 1; return m };
+    m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; m.userData.done = 1; return m };
   const base = buildMap;
   buildMap = function (id) {
     const W = base(id), mp = W.mp; if (!mp.pozas) return W;
@@ -85,9 +85,10 @@
     for (let i = 0; i < 400 && n < mp.pozas; i++) {
       const x = (R() - .5) * (mp.w - 30), z = (R() - .5) * (mp.h - 30), r = 2.2 + R() * 3.8;
       if (!lejos(x, z) || hechas.some(q => Math.hypot(x - q.x, z - q.z) < q.r + r + 4)) continue;
-      // a ras del punto más bajo: el pasto y la tierra asoman por los bordes
-      let y = W.H(x, z), y1 = y; for (let a = 0; a < 10; a++) { const h = W.H(x + Math.cos(a * .63) * r * .8, z + Math.sin(a * .63) * r * .8); y = Math.min(y, h); y1 = Math.max(y1, h) } if (y1 - y > .6) continue; y = (y + y1) / 2 + .03;
-      const m = poza(r); const w = new T.Mesh(new T.CircleGeometry(r, 36), m); w.rotation.x = -Math.PI / 2; w.position.set(x, y, z); w.renderOrder = 1; W.g.add(w);
+      // la poza se pega al terreno (malla que copia su altura): nunca queda flotando ni cortada por una loma
+      let y = W.H(x, z), y1 = y; for (let a = 0; a < 10; a++) { const h = W.H(x + Math.cos(a * .63) * r * .8, z + Math.sin(a * .63) * r * .8); y = Math.min(y, h); y1 = Math.max(y1, h) } if (y1 - y > 1.2) continue;
+      const gq = new T.PlaneGeometry(r * 2, r * 2, 20, 20), pq = gq.attributes.position; for (let k = 0; k < pq.count; k++) pq.setZ(k, W.H(x + pq.getX(k), z - pq.getY(k)) + .06 - y); pq.needsUpdate = true;
+      const m = poza(r); const w = new T.Mesh(gq, m); w.rotation.x = -Math.PI / 2; w.position.set(x, y, z); w.renderOrder = 1; W.g.add(w);
       ticks.push(t => m.uniforms.uT.value = t);
       if (n % 3 === 0) { const f = grp(W.g, [x, y + .3, z]); emitter(f, { n: 6, color: '#7affe0', size: .09, area: r, h: 1.6, sp: .25, sway: .5 }); glow(W.g, new T.Color('#4affd8').convertSRGBToLinear(), r * 1.3, [x, y + .4, z], .14) }
       hechas.push({ x, z, r }); n++;

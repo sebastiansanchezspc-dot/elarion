@@ -227,6 +227,13 @@ function sueloTex(kind) {
           g.lineCap = 'round'; g.lineWidth = w0 + rnd() * w0 * .6; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * .5, (rnd() - .5) * 6, L, (rnd() - .5) * 4); g.stroke() }) }
     g.filter = 'blur(2.2px)'; g.drawImage(c, 0, 0); g.filter = 'none';
     for (let i = 0; i < 70; i++) { const x = rnd() * S, y = rnd() * S; at(x, y, 6, () => { g.fillStyle = gray(200 + rnd() * 40); for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(Math.cos(k * 1.57) * 1.6, Math.sin(k * 1.57) * 1.6, 1.4, 0, 7); g.fill() } }) }
+  } else if (kind === 'musgo') { // musgo de marisma: manchones grandes muy suaves, mechones cortos de bajo contraste y charquitos; nada de piedritas ni grano
+    for (let i = 0; i < 120; i++) { const x = rnd() * S, y = rnd() * S, r = 40 + rnd() * 110, v = rnd() < .5 ? 104 + rnd() * 12 : 132 + rnd() * 14;
+      at(x, y, r, () => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${v | 0},${v | 0},${v | 0},.4)`); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2) }) }
+    for (const [cnt, v0, dv, al] of [[900, 104, 14, .22], [1300, 128, 14, .22], [600, 150, 16, .2]])
+      for (let i = 0; i < cnt; i++) { const x = rnd() * S, y = rnd() * S, r = 3 + rnd() * 6, v = v0 + rnd() * dv;
+        at(x, y, r, () => { g.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},${al})`; g.beginPath(); g.ellipse(0, 0, r, r * (.55 + rnd() * .3), rnd() * 3, 0, 7); g.fill() }) }
+    g.filter = 'blur(2.6px)'; g.drawImage(c, 0, 0); g.filter = 'none';
   } else if (kind === 'arena') {
     for (let y = 0; y < S; y += 2) for (let x = 0; x < S; x += 2) { const w = Math.sin((x * .045 + Math.sin(y * .02) * 2.2) * 6.283 / 2.2 + y * .012); if (w > .55) { g.fillStyle = `rgba(255,255,255,${(w - .55) * .35})`; g.fillRect(x, y, 2, 2) } else if (w < -.6) { g.fillStyle = `rgba(0,0,0,${(-w - .6) * .3})`; g.fillRect(x, y, 2, 2) } }
     for (let i = 0; i < 7000; i++) { g.fillStyle = gray(105 + rnd() * 60); g.fillRect(rnd() * S, rnd() * S, 1, 1) }
@@ -257,6 +264,7 @@ function sueloTex(kind) {
   return SUELO_TEX[kind] = t;
 }
 function sueloTipo(mp, id) {
+  if (mp.sueloTipo) return mp.sueloTipo;
   if (mp.estilo === 'desierto' || id === 'dunas') return 'arena';
   if (mp.nieve > .6) return 'nieve';
   const h = {}; new T.Color(mp.suelo[0]).getHSL(h); return h.h > .16 && h.h < .45 && h.s > .2 ? 'pasto' : 'tierra';
@@ -264,7 +272,7 @@ function sueloTipo(mp, id) {
 function TERRENO(mp, kind) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, map: sueloTex(kind) });
   if (kind === 'pasto') m.color.setRGB(.68, .74, .46);   // verde de pradera de RO NW (no lima, no oliva sucio)   // ARTE.md §5: oliva, nunca lima
-  const sc = { pasto: .11, arena: .3, nieve: .22, tierra: .36 }[kind] || .36, bump = { pasto: .1, arena: .4, nieve: .35, tierra: .75 }[kind] || .6;   // relieve suave: desde la cámara alta el suelo debe verse pintado, no granulado
+  const sc = { pasto: .11, arena: .3, nieve: .22, tierra: .36, musgo: .09 }[kind] || .36, bump = { pasto: .1, arena: .4, nieve: .35, tierra: .75, musgo: .08 }[kind] || .6;   // relieve suave: desde la cámara alta el suelo debe verse pintado, no granulado
   m.onBeforeCompile = s => {
     s.uniforms.tCam = { value: sueloTex('camino') };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTW; attribute float aCam; varying float vCam;').replace('#include <project_vertex>', '#include <project_vertex>\nvTW = (modelMatrix * vec4(transformed, 1.0)).xyz; vCam = aCam;');
@@ -276,7 +284,7 @@ float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   vec2 q = vTW.xz; float tM1 = tn1(q * .045) * .6 + tn1(q * .17) * .4;
   vec3 a = texture2D(map, q * ${sc.toFixed(3)}).rgb, b = texture2D(map, mat2(.8, -.6, .6, .8) * q * ${(sc * .37).toFixed(3)} + .37).rgb;
   vec3 tx = mix(a, b, .3 + .4 * tM1); tH = dot(tx, vec3(.333));
-  diffuseColor.rgb *= tx * ${({ pasto: '1.3', nieve: '1.5', arena: '1.8' })[kind] || '2.05'} * (.86 + .28 * tM1);${kind === 'pasto' ? `
+  diffuseColor.rgb *= tx * ${({ pasto: '1.3', nieve: '1.5', arena: '1.8', musgo: '1.95' })[kind] || '2.05'} * (${kind === 'musgo' ? '.92 + .16' : '.86 + .28'} * tM1);${kind === 'pasto' ? `
   { float tV = tn1(q * .05 + 7.3) * .65 + tn1(q * .16 + 3.1) * .35;   // pasto de varios tonos: seco, verde y musgo
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, 1.16, .66), smoothstep(.55, .82, tV) * .6);   /* manchas de sol */
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.66, .84, .74), smoothstep(.44, .18, tV) * .6);
