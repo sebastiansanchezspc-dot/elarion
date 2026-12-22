@@ -2,7 +2,7 @@
    El glifo es blanco; la ficha lleva el color: cristal oscuro teñido + aro de luz. */.ic.gl{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 1.5px 1.5px rgba(0,0,0,.55))}
 
 /* habilidades: cristal oscuro teñido por el elemento */.sk .face{--ec:#8fb4ff;padding:11px!important;
-  background:radial-gradient(circle at 50% 24%,color-mix(in srgb,var(--ec) 75%,#fff 10%) 0%,color-mix(in srgb,var(--ec) 45%,#0c1226) 50%,#0a0f1e 100%)!important;
+  background:radial-gradient(circle at 50% 24%,color-mix(in srgb,var(--ec) 75%,#2b387f 10%) 0%,color-mix(in srgb,var(--ec) 45%,#0c1226) 50%,#0a0f1e 100%)!important;
   box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 0 0 1.5px rgba(255,255,255,.28),inset 0 -8px 14px rgba(0,0,0,.45)!important}
 .sk .face::before{display:none!important}
 #atk .face{padding:20px!important;background:radial-gradient(circle at 50% 26%,#ff8a5a 0%,#b2301e 48%,#3a0a08 100%)!important}
@@ -23,7 +23,7 @@
 /* aro: un filo de luz blanca fino, no metal */.sk::after,#auto::after,#potB::after{padding:1.2px!important;
   background:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,.12) 45%,rgba(255,255,255,.05) 60%,rgba(255,255,255,.4))!important}
 #atk::after{content:"";position:absolute;inset:-1px;border-radius:50%;padding:1.4px;pointer-events:none;z-index:6;
-  background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(255,255,255,.14) 45%,rgba(255,255,255,.05) 60%,rgba(255,255,255,.45));
+  background:linear-gradient(160deg,rgba(24,32,84,0.86),rgba(255,255,255,.14) 45%,rgba(255,255,255,.05) 60%,rgba(255,255,255,.45));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 #atk .runa{display:none!important}
 #atk .face{background:linear-gradient(180deg,rgba(255,120,110,.92),rgba(196,46,52,.92) 55%,rgba(120,18,30,.95))!important;
@@ -89,5 +89,5 @@
 }
 /* Celular vertical: el juego es apaisado; se pide girar (sin bloquear menús del inicio) */#gira{display:none}
 @media (orientation:portrait) and (max-width:600px){
-  body.enjuego #gira{display:grid;position:fixed;inset:0;z-index:200;place-items:center;background:rgba(6,10,20,.9);color:#fff;font:700 18px var(--f-tit);text-align:center;}
+  body.enjuego #gira{display:grid;position:fixed;inset:0;z-index:400;place-items:center;background:rgba(9,13,44,.96);color:#fff;font:700 18px var(--f-tit);text-align:center;}
 }

@@ -1,0 +1,3 @@
+// ui/noche.js — piel «Corte de Zafiro»: cada ventana rápida abre con una escena del mundo detrás del título.
+{ const CAB = { 'Aguja del Alba': 'aguja', Ajustes: 'ajustes', Bestiario: 'bestiario', Bolsa: 'bolsa', 'Calendario de entrada': 'calendario', Eventos: 'eventos', 'Mapa del mundo': 'mapa', Misiones: 'misiones', Rostro: 'rostro', Sonido: 'sonido', 'Títulos': 'titulos', 'Cómo se juega': 'ayuda', 'Vestidor de Lía': 'vestidor' };
+  const w0 = win; win = function (t) { const r = w0.apply(this, arguments), n = CAB[t] || (/bazar|tienda|comprar|vender/i.test(t) ? 'bazar' : 'otro'); $i('win').style.setProperty('--cab', `url("../arte/cab/${n}.webp?v=1")`); return r } }

@@ -26,7 +26,7 @@
   #equipo .hx-chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14.5px}#equipo .hx-chk input{width:24px;height:24px;margin:0}
   #equipo .hx-fbt{min-height:44px;left:0;bottom:0}#equipo .hx-fbt i{width:60px;height:38px}
   /* Equipar / Refinar / Encantar siempre a la vista, sin tener que bajar */
-  #equipo .hx-acts{position:sticky;bottom:-12px;z-index:3;margin:10px -12px -12px;padding:9px 10px;background:linear-gradient(rgba(240,243,255,.9),#f7f9ff 30%);box-shadow:0 -6px 12px rgba(60,74,150,.14)}#equipo .hx-acts .hx-btn{padding:6px 8px;white-space:nowrap}#equipo .hx-acts .hx-btn,#equipo .hx-acts .hx-btn:first-child{flex:1 1 0}
+  #equipo .hx-acts{position:sticky;bottom:-12px;z-index:3;margin:10px -12px -12px;padding:9px 10px;background:linear-gradient(rgba(24,32,84,0.91),#2b387f 30%);box-shadow:0 -6px 12px rgba(60,74,150,.14)}#equipo .hx-acts .hx-btn{padding:6px 8px;white-space:nowrap}#equipo .hx-acts .hx-btn,#equipo .hx-acts .hx-btn:first-child{flex:1 1 0}
   #equipo .hx-fx{bottom:50px}#equipo .hx-fx small{font-size:14px}#equipo .hx-fx b{font-size:19px;-webkit-text-stroke-width:4px}
   #salon .sl-main{inset:calc(54px + var(--st)) var(--de) var(--ab) var(--iz);grid-template-columns:156px minmax(120px,1fr) clamp(240px,34vw,300px);gap:10px}
   #salon .sl-sl,#salon .sl-sl .hx-ic{width:64px}#salon .sl-sl .hx-ic{height:clamp(44px,calc(var(--alto)/4 - 24px),64px)}#salon .sl-sl .hx-ic .i3{inset:3px}
@@ -56,4 +56,4 @@
   html .pg-mc{display:block;overflow-y:auto;touch-action:pan-y;border-radius:12px}html .pg-mw{width:100%;height:auto}html .pg-mi{width:190px}html .pg-mi>small{display:block;font-size:13.5px}html .pg-sel button{min-height:44px}
 }
 /* títulos crema que sobre el panel claro no se leían */
-.ev b,.vj-f b{color:#34406e!important}.ev small,.vj-f small{color:#5c6896!important;font-size:13px!important}.ev .tm{color:#b4560a!important;font-size:13px!important}.ev .tm.on{color:#1f8a50!important}
+.ev b,.vj-f b{color:#dbe3ff!important}.ev small,.vj-f small{color:#bccaf5!important;font-size:13px!important}.ev .tm{color:#ffc87a!important;font-size:13px!important}.ev .tm.on{color:#7ff0b0!important}

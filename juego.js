@@ -62,6 +62,7 @@ const OV = $i('ov');
 
 // Poses propias del juego: caminar/correr, sentarse a vender, caer.
 const SIT = { fk: [1, 0, 0], s: [.15, 0, 0], hd: [.15, 0, 0], ulL: [-1.5, -.5, .5], llL: [2.3, 0, 0], ulR: [-1.5, .5, -.5], llR: [2.3, 0, 0], uaL: [-.4, 0, .12], laL: [-1, 0, 0], uaR: [-.4, 0, -.12], laR: [-1, 0, 0], root: [0, -.36, 0] };
+const RIDE = { fk: [1, 0, 0], s: [.06, 0, 0], ulL: [-1.05, -.35, .62], llL: [1.25, 0, 0], ulR: [-1.05, .35, -.62], llR: [1.25, 0, 0], uaL: [-.62, 0, .16], laL: [-.75, 0, 0], uaR: [-.5, 0, -.2], laR: [-.7, 0, 0], root: [0, -.02, 0] };   // a caballo
 const DEAD = { fk: [1, 0, 0], s: [.6, 0, 0], c: [.3, 0, 0], hd: [.5, 0, 0], ulL: [-1.6, 0, .2], llL: [2.4, 0, 0], ulR: [-1.6, 0, -.2], llR: [2.4, 0, 0], uaL: [-.1, 0, .25], uaR: [-.1, 0, -.25], root: [0, -.36, .05] };
 // caminar, correr, golpes y pies clavados: ver anima.js
 // Reposo vivo: respira con el pecho y los hombros, carga el peso en una pierna (la otra suelta, cadera ladeada),
@@ -114,6 +115,7 @@ function charTick(e, t, dt) {
   if (e.act) { const A = e.act; pose = golpeTick(e, dt); if (pose) { modo = A; if (golpe) pose = addPose(pose, golpe) } }
   if (!pose) {
     if (e.dead) { modo = 'caido'; const k = Math.min(1, (e.deadT = (e.deadT || 0) + dt) * 2.2); pose = mixPose(st0, DEAD, k * k) }
+    else if (e.monta) { modo = 'montado'; const q = Math.sin(t * 11) * .05 * (e.mv || 0); pose = addPose(RIDE, { hd: idle.hd, c: [idle.c[0] + q, idle.c[1], idle.c[2]], s: [q + .1 * (e.mv || 0), 0, 0] }); pose.fk = RIDE.fk }
     else if (e.sit) { modo = 'sentado'; pose = addPose(SIT, { hd: idle.hd, c: idle.c }) }
     else { pose = addPose(st0, idle); if (e.mv > .01) pose = mixPose(pose, walkPose(e.walkPh, P.style, e.run !== false), Math.min(1, e.mv)); if (golpe) pose = addPose(pose, golpe); if (Math.abs(e._inc) > .003) pose = addPose(pose, { h: [e._inc * .5, 0, 0], s: [e._inc * .5, 0, 0], hd: [-e._inc * .5, 0, 0] }) }
   }
@@ -556,9 +558,11 @@ function cieloDomo(mp, abierto) {
 }
 function changeMap(id, x, z) {
   const mp = MAPAS[id]; if (!Number.isFinite(x) || !Number.isFinite(z)) [x, z] = mp.spawn; G.map = id; S.map = id; closeDlg();
-  for (const e of G.ents) { if (e === G.me) continue; e.o.parent && e.o.parent.remove(e.o); e.tag.remove(); e.hd && e.hd.remove() }
+  for (const e of G.ents) { if (e === G.me) continue; e.o.parent && e.o.parent.remove(e.o); e.tag.remove(); e.hd && e.hd.remove();
+    // se devuelve la memoria gráfica de la gente y los monstruos que quedaron atrás (antes se acumulaba con cada viaje)
+    e.tok = (e.tok || 0) + 1; if (e.P) sueltaChar(e.P.g); else if (e.anim && e.anim.P) sueltaChar(e.anim.P.g); e.o.traverse(n => n.skeleton && n.skeleton.dispose()) }
   G.ents = [G.me]; G.mobs = []; G.tgt = null; G.me.dest = null; G.me.attacking = false; G.me.act = null;
-  if (G.W) { root.remove(G.W.g); G.W.g.traverse(n => { n.geometry && !n.geometry.userData.kit && n.geometry.dispose() }) }
+  if (G.W) { root.remove(G.W.g); G.W.g.traverse(n => { n.geometry && !n.geometry.userData.kit && n.geometry.dispose(); n.isInstancedMesh && n.dispose && n.dispose() }); KIT.recicla() }
   FXL.forEach(f => f.o.parent && f.o.parent.remove(f.o)); FXL.length = 0; AVISOS.forEach(a => root.remove(a.g)); AVISOS.length = 0;
   ticks = []; G.W = buildMap(id); G.wticks = ticks; ticks = []; root.add(G.W.g);
   G.camCol = []; const _ws = new T.Vector3(); G.W.g.updateMatrixWorld(true);
@@ -980,7 +984,7 @@ function loop(now) {
     e.o.visible = near && !(G.cine && e !== G.me) && _frus.intersectsSphere(_frS) && !(e.kind === 'mob' && e.dead && e.deadT > (e.glb ? 2.2 : .7));
     // sombras sólo de quien está cerca (cada sombra es otro dibujo de todo el personaje)
     const sh = de < 26; if (e._sh !== sh && e.o.visible) { e._sh = sh; e.o.traverse(n => { if (n.isMesh) n.castShadow = sh }) }
-    if (e.kind === 'mob') { if (near || e.dead) { mobTickAI(e, dt, t); if (!e.dead && near) { separar(e, dt); placeEnt(e) } } } else { if (e.kind === 'fake') fakeTick(e, dt, t); placeEnt(e); if (near) charTick(e, t, dt) } }
+    if (e.kind === 'mob') { if (near || e.dead) { mobTickAI(e, dt, t); if (!e.dead && near) { separar(e, dt); placeEnt(e) } } } else { if (e.kind === 'fake') fakeTick(e, dt, t); else if (e.tick) e.tick(dt, t); placeEnt(e); if (near) charTick(e, t, dt) } }
   fxTick(dt); chatter(dt);
   if (mk && mk.userData.t > 0) { mk.userData.t -= dt * 1.4; mk.material.opacity = Math.max(0, mk.userData.t); mk.scale.setScalar(1 + (1 - mk.userData.t) * .6) }
   if (G.dlgNpc && G.dlgNpc !== 'x') { const n = G.ents.find(e => e.kind === 'npc' && e.name === G.dlgNpc.split(' · ')[0]); if (n && dist(n, me) > 7) closeDlg() }

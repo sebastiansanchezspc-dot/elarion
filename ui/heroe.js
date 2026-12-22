@@ -7,7 +7,7 @@ const HEROE = (() => {
   const CAT = { full: { n: 'Traje', ico: 'tunica' }, arma: { n: 'Arma', ico: 'espada' }, cuerpo: { n: 'Cuerpo', ico: 'armadura' }, manos: { n: 'Manos', ico: 'guantelete' }, pies: { n: 'Pies', ico: 'bota' }, cabeza: { n: 'Cabeza', ico: 'yelmo' }, cara: { n: 'Cara', ico: 'gema' }, boca: { n: 'Boca', ico: 'sello' },
     espalda: { n: 'Espalda', ico: 'alas' }, cola: { n: 'Cola', ico: 'espiritu' }, mascota: { n: 'Mascota', ico: 'garra' }, aura: { n: 'Aura', ico: 'halo' } };
   const AL = ['cabeza', 'cuerpo', 'manos', 'pies'], AR = ['arma', 'espalda', 'full', 'aura'], AX = ['full', 'arma', 'cabeza', 'cuerpo', 'manos', 'pies', 'espalda', 'cola', 'cara', 'boca', 'mascota', 'aura'], ANC = { full: 'Sets', arma: 'Armas', cuerpo: 'Coraza', espalda: 'Alas' };
-  const SRC = { tienda: 'Tienda', evento: 'Evento', mazmorra: 'Mazmorra', logro: 'Logro', clase: 'Clase', oculta: 'Arma oculta', forja: 'Forja', pronto: 'Próximamente' };
+  const SRC = { tienda: 'Tienda', evento: 'Evento', mazmorra: 'Mazmorra', logro: 'Logro', clase: 'Clase', oculta: 'Arma oculta', forja: 'Forja', pronto: 'Próximamente', calendario: 'Calendario', arena: 'Arena' };
   const CY = '#e6c27a';
   const st = { on: false, modo: 'eq', tab: 'bag', bf: 'eq', flt: null, sel: null, op: null, res: null, enc: null, busy: false, cat: 'cuerpo', prev: null, pw: null };
   let H = null;
@@ -102,7 +102,7 @@ const HEROE = (() => {
     h += ficha(it, cmp);
     h += `<div class="hx-acts">${x.eq ? `<button class="hx-btn sec" data-a="quitar" data-v="${it.s}">Quitar</button>` : `<button class="hx-btn" data-a="equip" data-v="${it.u}">Equipar</button>`}
       <button class="hx-btn sec" data-a="salon" data-v="refino">${F.ico('martillo', '#ffd34a')} Refinar</button>
-      <button class="hx-btn sec" data-a="salon" data-v="grimorio">${F.ico('pergamino', '#d59bff')} Encantar</button></div>`;
+      <button class="hx-btn sec" data-a="salon" data-v="grimorio">${F.ico('pergamino', '#d59bff')} Encantar</button>${COMPARTIR.vale(it) ? `<button class="hx-btn sec" data-a="comp" data-v="${it.u}">Compartir</button>` : ''}</div>`;
     return h;
   }
   function pApariencia() {
@@ -193,6 +193,7 @@ const HEROE = (() => {
     else if (a === 'ord') S.inv.sort((x, y) => y.t - x.t || y.q - x.q || F.SLOT_K.indexOf(x.s) - F.SLOT_K.indexOf(y.s) || y.r - x.r);
     else if (a === 'equip') { const it = S.inv.find(i => i.u === v); F.equipar(v); modelo(); if (it) { st.sel = it.u; pose(it.s); escanear(RAR[it.q].c); fx = ['<small>Equipado</small><b>' + esc2(corto(it)) + '</b>', 'eq', RAR[it.q].c] } }
     else if (a === 'quitar') { F.quitar(v); modelo(); st.sel = null }
+    else if (a === 'comp') { const x = F.find(v); return x && COMPARTIR.abrir(x.it) }
     else if (a === 'salon') return SALON.abrir(v, st.sel);
     else if (a === 'ob') st.ob = v;
     else if (a === 'pot') drink();

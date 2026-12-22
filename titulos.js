@@ -23,6 +23,8 @@ window.TITULOS = (() => {
     ['a150', 'Más Allá del Cielo', 'mat/lagrima_sol', '#a8e8ff', 'Llega al piso 150 de la Aguja del Alba.', piso, 150],
     ['m10', 'Cazacampeones', 'mat/laurel_campeon', '#8ae0b0', 'Derrota a 10 Campeones del mundo.', () => S.camps || 0, 10],
     ['r10', 'Voz del Último Consejo', 'mat/fragmento_corona', '#ffcf5a', 'Supera 10 asaltos.', () => S.asaltos || 0, 10],
+    ['ar1', 'Espada de la Arena', 'mat/laurel_campeon', '#ffc88a', 'Gana 25 combates en la Arena.', () => (S.arena && S.arena.tot) || 0, 25],
+    ['ar2', 'Filo de Zafiro', 'mat/lente_astral', '#9fc8ff', 'Llega a la liga Zafiro de la Arena.', () => (S.arena && S.arena.zaf) || 0, 1],
     ['inv', 'Rey del Deshielo', 'mat/lagrima_hielo', '#bfe6ff', 'Vence a Hrodvar en el Palacio de Escarcha Eterna.', () => kills('hrodvar'), 1],
     ['pri', 'Quien Despertó a las Hadas', 'mat/petalo_lunar', '#ffb4d8', 'Vence a Ninfea en el Jardín de las Hadas Dormidas.', () => kills('ninfea'), 1],
     ['ver', 'Sol en la Mano', 'mat/brasa_solar', '#ffa860', 'Vence a Kharos en la Fortaleza del Sol Rojo.', () => kills('kharos'), 1],

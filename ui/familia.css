@@ -17,7 +17,7 @@ html.fam body:has(#salon:not([hidden])) #fam, html.fam body:has(#equipo:not([hid
 #fam .f-nom { display: flex; gap: 7px; align-items: baseline; white-space: nowrap } #fam .f-nom b { font-weight: 700; font-size: 15px } #fam .f-nom small { font-size: 12px; color: color-mix(in srgb, var(--cc) 55%, #fff); font-weight: 600 }
 #fam .f-bar { position: relative; height: 12px; border-radius: 7px; background: rgba(10, 14, 36, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); overflow: hidden }
 #fam .f-bar i { position: absolute; inset: 0; transform-origin: 0 50%; border-radius: inherit; transition: transform .25s }
-#fam .f-bar.hp i { background: linear-gradient(#ff8a7a, #e0303a 60%, #b0182a) } #fam .f-bar.sp { height: 7px } #fam .f-bar.sp i { background: linear-gradient(#9fd8ff, #3a8cf0) }
+#fam .f-bar.hp i { background: linear-gradient(#ff8a7a, #e0303a 60%, #b0182a) } #fam .f-bar.sp { height: 7px } #fam .f-bar.sp i { background: linear-gradient(#3d4c9c, #3a8cf0) }
 #fam .f-bar span { position: absolute; inset: 0; font: 700 10px/12px var(--ff, 'Barlow'); text-align: center; letter-spacing: .2px }
 #fam .f-buf { display: flex; gap: 4px; min-height: 0 } #fam .f-buf b { font-size: 11px; padding: 0 4px; border-radius: 6px; background: rgba(10, 14, 36, .6); border: 1px solid }
 /* misiones: vidrio oscuro, una línea de color a la izquierda, sin tapar el centro */
@@ -29,7 +29,7 @@ html.fam body:has(#salon:not([hidden])) #fam, html.fam body:has(#equipo:not([hid
 #fam .f-orbs { display: flex; gap: 16px; padding-top: 4px }
 #fam .f-orb { width: 46px; height: 46px; display: grid; place-items: center; --c: #ffd27a }
 #fam .f-orb img { width: 40px; height: 40px; transform: scale(1.14) } #fam .f-orb span { position: absolute; top: 100%; margin-top: 5px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 700; letter-spacing: -.1px; white-space: nowrap; text-shadow: 0 1px 3px #0a0e24, 0 0 6px #0a0e24 }
-#fam .f-ham { display: grid; gap: 4px } #fam .f-ham b { display: block; width: 20px; height: 3px; border-radius: 2px; background: #fff; box-shadow: 0 0 6px var(--c) }
+#fam .f-ham { display: grid; gap: 4px } #fam .f-ham b { display: block; width: 20px; height: 3px; border-radius: 2px; background: #2b387f; box-shadow: 0 0 6px var(--c) }
 #fam .f-mapa { position: relative; width: 112px; height: 112px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .8), 0 0 0 4px color-mix(in srgb, var(--cc) 50%, transparent), 0 0 18px color-mix(in srgb, var(--cc) 55%, transparent), 0 6px 14px rgba(6, 10, 30, .5); background: #1a2448 }
 #fam .f-mapa canvas { width: 100%; height: 100%; border-radius: 50% } #fam .f-mapa b { position: absolute; top: 100%; margin-top: 6px; right: 0; white-space: nowrap; font-size: 12.5px; font-weight: 700; text-shadow: 0 1px 3px #0a0e24, 0 0 6px #0a0e24 }
 /* Menú: tarjeta chica con todo, íconos pintados en discos */

@@ -92,7 +92,7 @@ const SALON = (() => {
     if (q === 3) { // silencio antes de lo legendario: se apaga el salón, late una luz y todo estalla
       H.classList.add('cine'); E.rayM = 0; await paso(.45, k => E.oscuro = k * .88); if (!sigue()) return; E.zoomA = .72; await paso(.95, k => { const l = Math.abs(Math.sin(k * 9.42)); E.L.carga = .6 + l * 1.4 * k; E.halo.scale.setScalar(.8 + l * 2.6 * (.4 + k)) }); E.L.carga = 0; if (!sigue()) return }
     else if (q === 2) { H.classList.add('cine'); E.zoomA = .8; await paso(.32, k => E.oscuro = k * .55); if (!sigue()) return }
-    muestra(o.it); E.item.visible = true; if (E.mod) E.mod.userData.nace = 0; E.oscuro = 0; fogonazo([.35, .6, 1, 1.5][q], c); sacude([0, .04, .13, .24][q]); destello(q, c);
+    SONIDO.toca(['exito', 'exito', 'epico', 'legendario'][q]); muestra(o.it); E.item.visible = true; if (E.mod) E.mod.userData.nace = 0; E.oscuro = 0; fogonazo([.35, .6, 1, 1.5][q], c); sacude([0, .04, .13, .24][q]); destello(q, c);
     onda(c, [2, 2.8, 4, 6][q], [.5, .6, .8, 1][q]); chispas(c, [10, 22, 34, 48][q], y, [3, 4, 5, 6.5][q]); E.spin = [2.5, 4, 6, 8][q];
     if (q) { pilar(c, -Math.PI / 2, .9, 7, 1.5); onda('#ffffff', 2.2, .5, y) }
     if (q > 1) { E.rayM = q === 3 ? .95 : .62; E.rayC.copy(lin(c)); if (q === 2) erupcion('#8a3ff0', 11, 5.5); lluvia(c, GFX.movil ? 50 : 110, 6); const X = E; X.lenta = quieto ? 1 : .35; setTimeout(() => X.lenta = 1, 650); E.zoomA = q === 3 ? 1.04 : .96 }
@@ -111,7 +111,7 @@ const SALON = (() => {
     E.item.visible = false; L.carga = .01; L.golpea = true; L.lingote.scale.set(1, 1, 1); const hierro = c => L.lingote.material.color.copy(lin(c)).multiplyScalar(1.8); hierro('#ffb45a'); E.zoomA = .86;
     for (let i = 0; i < N; i++) {
       const niv = i < 2 ? 0 : Math.min(q, i - 1), c = niv ? COL[niv] : '#ffb45a', y0 = m.y; await paso(.3, k => m.y = y0 + (5.6 - y0) * EZ.o(k)); if (!sigue()) return; await paso(.12, k => m.y = 5.6 - EZ.i(k) * 3.98); if (!sigue()) return;
-      hierro(c); L.lingote.scale.set(1 + i * .16, 1 - i * .12, 1 + i * .1); L.carga = (i + 1) / N; fogonazo(.3 + i * .1, c); sacude(.07 + i * .025); chispas(c, 24 + i * 8, 1.65, 4 + i * .7); onda(c, 1.8 + i * .5, .45, 1.6); tinte(c); destello(0, c);
+      SONIDO.toca('martillo'); hierro(c); L.lingote.scale.set(1 + i * .16, 1 - i * .12, 1 + i * .1); L.carga = (i + 1) / N; fogonazo(.3 + i * .1, c); sacude(.07 + i * .025); chispas(c, 24 + i * 8, 1.65, 4 + i * .7); onda(c, 1.8 + i * .5, .45, 1.6); tinte(c); destello(0, c);
       await paso(.2, k => m.y = 1.62 + EZ.o(k) * 2.2); if (!sigue()) return }
     paso(.6, k => m.y = 3.82 + EZ.io(k) * 1.38).then(() => L.golpea = false); if (r.oc) return oculta(it, tk);
     await celebra(q, COL[q], { it, titulo: TIT[q] || RAR[q].n, sub: F.nombre(it) + (it.r ? ' +' + it.r : ''), linea: it.a.map(([k, v]) => F.NOMK(k) + ' ' + F.fmtK(k, v)).join(' · ') }); if (sigue()) acaba({ t: 'forja', it, q });
@@ -119,22 +119,22 @@ const SALON = (() => {
   // arma oculta: se apaga la forja y despierta afuera, con su propia ceremonia
   async function oculta(it, tk) {
     const D = OCULTAS[it.x], sale = cerrar; H.classList.add('cine'); E.L.lingote.visible = false; await paso(.5, k => E.oscuro = k * .97); if (tk !== st.tok) return;
-    for (let i = 0; i < 3; i++) { fogonazo(.5 + i * .3, D.c); sacude(.13 + i * .06); onda(D.c, 3 + i, .5, 1.2); destello(1, D.c); await espera(.42); if (tk !== st.tok) return }
-    muestra(it); E.item.visible = true; tinte(D.c); E.rayC.copy(lin(D.c)); E.rayM = .9; E.oscuro = .6; letrero(3, D.c, { titulo: '¿¿¿ ???', sub: 'Algo despierta en la forja' }); await espera(2); if (tk === st.tok) sale();
+    for (let i = 0; i < 3; i++) { SONIDO.toca('martillo'); fogonazo(.5 + i * .3, D.c); sacude(.13 + i * .06); onda(D.c, 3 + i, .5, 1.2); destello(1, D.c); await espera(.42); if (tk !== st.tok) return }
+    SONIDO.toca('legendario'); muestra(it); E.item.visible = true; tinte(D.c); E.rayC.copy(lin(D.c)); E.rayM = .9; E.oscuro = .6; letrero(3, D.c, { titulo: '¿¿¿ ???', sub: 'Algo despierta en la forja' }); await espera(2); if (tk === st.tok) sale();
   }
   // ---------- refinar: las piedras entran una a una, un instante de silencio, y se sabe ----------
   async function refinar() {
     const x = F.find(st.u); if (st.busy || !x) return; const it = x.it, c0 = F.refCosto(it), r0 = it.r, r = F.refinarPieza(it); if (!r) return; const tk = empieza(), L = E.L, nv = it.r, q = !r.ok ? 0 : nv >= 10 ? 3 : nv >= 7 ? 2 : nv >= 4 ? 1 : 0, rap = r0 < 4 ? .6 : 1, sigue = () => tk === st.tok;
-    E.zoomA = .86; paso(1.5 * rap, k => L.carga = k * .9 + .1); for (let i = 0; i < 8; i++) { const u = L.piedras[i].userData; paso(.3, k => { u.r = 1 - EZ.i(k); if (k === 1) { fogonazo(.2, '#a8ecff'); chispas('#a8ecff', 5, 2.3, 2.4); sacude(.02 + i * .005) } }); await espera(.17 * rap); if (!sigue()) return }
+    E.zoomA = .86; paso(1.5 * rap, k => L.carga = k * .9 + .1); for (let i = 0; i < 8; i++) { const u = L.piedras[i].userData; paso(.3, k => { u.r = 1 - EZ.i(k); if (k === 1) { SONIDO.toca('piedra'); fogonazo(.2, '#a8ecff'); chispas('#a8ecff', 5, 2.3, 2.4); sacude(.02 + i * .005) } }); await espera(.17 * rap); if (!sigue()) return }
     await espera(.25); await paso(.35, k => E.oscuro = k * .55); await espera(r0 >= 6 ? .6 : .12); if (!sigue()) return;
     if (r.ok) await celebra(q, ['#bfeaff', ...COL.slice(1)][q], { it, titulo: '+' + nv, sub: F.nombre(it), linea: nv >= 10 ? 'Todo Elarion verá ese brillo' : nv === 7 ? 'Desde ahora tu pieza brilla' : 'Quedó más fuerte' });
-    else { E.oscuro = .35; L.carga = 0; tinte('#7f8aa8'); sacude(.05); chispas('#8f9ab8', 12, 2.3, 2); L.piedras.forEach((p, i) => { const u = p.userData; u.m.color.copy(lin('#66708c')); u.m.emissiveIntensity = .05; u.b.material.opacity = .05; u.r = 1; paso(.7 + i * .03, k => u.cae = k * k * 2.05) }); letrero(0, '#aab6d8', { titulo: 'No resultó', sub: 'La pieza sigue igual', linea: `Fervor +${Math.round(c0.base * 50)} % para el próximo intento` }); await espera(1.1) }
+    else { SONIDO.toca('fallo'); E.oscuro = .35; L.carga = 0; tinte('#7f8aa8'); sacude(.05); chispas('#8f9ab8', 12, 2.3, 2); L.piedras.forEach((p, i) => { const u = p.userData; u.m.color.copy(lin('#66708c')); u.m.emissiveIntensity = .05; u.b.material.opacity = .05; u.r = 1; paso(.7 + i * .03, k => u.cae = k * k * 2.05) }); letrero(0, '#aab6d8', { titulo: 'No resultó', sub: 'La pieza sigue igual', linea: `Fervor +${Math.round(c0.base * 50)} % para el próximo intento` }); await espera(1.1) }
     if (sigue()) acaba({ t: 'refino', it, q, ok: r.ok });
   }
   // ---------- encantar: los glifos salen del libro y cada uno aclara el grado ----------
   async function encantar() {
     const x = F.find(st.u), i = st.i; if (st.busy || st.enc || !x) return; const it = x.it, r = F.encantarPieza(it, i); if (!r) return; const tk = empieza(), L = E.L, g = r.nuevo[2], C = ['#cfe6ff', ...COL.slice(1)]; E.zoomA = .86; paso(1.2, k => L.carga = k * .9 + .1);
-    for (let n = 0; n <= Math.min(3, g + 1); n++) { const c = C[Math.min(g, n)], gl = new T.Mesh(plano(1), runaMat(c, 1)); fx(E.fxg, gl, .75, u => { gl.position.set(Math.sin(u * 7 + n) * .9 * (1 - u), 1.2 + EZ.io(u) * 1.35, .5 * (1 - u)); gl.rotation.z = u * 6; gl.scale.setScalar(.3 + Math.sin(u * Math.PI) * 1.5); gl.material.opacity = Math.sin(u * Math.PI) }); await espera(.42); if (tk !== st.tok) return; tinte(c); fogonazo(.25 + n * .12, c); chispas(c, 14, 2.5, 3); sacude(.015 + n * .02) }
+    for (let n = 0; n <= Math.min(3, g + 1); n++) { const c = C[Math.min(g, n)], gl = new T.Mesh(plano(1), runaMat(c, 1)); fx(E.fxg, gl, .75, u => { gl.position.set(Math.sin(u * 7 + n) * .9 * (1 - u), 1.2 + EZ.io(u) * 1.35, .5 * (1 - u)); gl.rotation.z = u * 6; gl.scale.setScalar(.3 + Math.sin(u * Math.PI) * 1.5); gl.material.opacity = Math.sin(u * Math.PI) }); await espera(.42); if (tk !== st.tok) return; SONIDO.toca('libro'); tinte(c); fogonazo(.25 + n * .12, c); chispas(c, 14, 2.5, 3); sacude(.015 + n * .02) }
     await espera(.2); if (tk !== st.tok) return; await celebra(g, C[g], { it, titulo: F.GRADO[g].n, sub: F.NOMK(r.nuevo[0]) + ' ' + F.fmtK(r.nuevo[0], r.nuevo[1]), linea: es(F.nombre(it)) }); if (tk !== st.tok) return; if (r.old) st.enc = { u: it.u, i, old: r.old, nuevo: r.nuevo }; acaba({ t: 'grimorio', it, q: g });
   }
 
@@ -167,7 +167,7 @@ const SALON = (() => {
   function pintar() {
     if (!H || !st.on) return; const Z = SAL[st.k], RS = st.res, x = st.k === 'forja' ? null : escogida(); let P;
     if (st.k === 'forja') P = pForja(); else { P = x ? (st.k === 'refino' ? pRefino : pGrimorio)(x.it) : { der: '<p class="hx-p">No tienes equipo todavía.</p>', pie: '' }; P.izq = `<div class="sl-lista">${F.todos().map(tile).join('')}</div>`; P.cen = '' }
-    const acc = RS && !st.enc ? `<div class="sl-acc">${RS.t === 'forja' ? `${S.inv.includes(RS.it) ? `<button class="hx-btn" data-a="equip" data-v="${RS.it.u}">Equipar</button>` : ''}<button class="hx-btn sec" data-a="aref" data-v="${RS.it.u}">Refinarla</button>` : ''}<button class="hx-btn sec" data-a="ya">Listo</button></div>` : '';
+    const acc = RS && !st.enc ? `<div class="sl-acc">${RS.t === 'forja' ? `${S.inv.includes(RS.it) ? `<button class="hx-btn" data-a="equip" data-v="${RS.it.u}">Equipar</button>` : ''}<button class="hx-btn sec" data-a="aref" data-v="${RS.it.u}">Refinarla</button>` : ''}${RS.it && COMPARTIR.vale(RS.it) ? `<button class="hx-btn sec" data-a="comp" data-v="${RS.it.u}">Compartir</button>` : ''}<button class="hx-btn sec" data-a="ya">Listo</button></div>` : '';
     pintaEn($('.hx-top'), `<div class="hx-brand"><span class="hx-logo">${F.ico(Z.ico, '#fff')}</span><div><b>${Z.n}</b></div></div><div class="hx-modos">${Object.entries(SAL).map(([k, v]) => `<button class="${k === st.k ? 'on' : ''}" data-a="ir" data-v="${k}">${v.b}</button>`).join('')}</div>
       <div class="hx-cur"><span>${F.ico('moneda', '#ffd34a')}<b>${nf(S.z)}</b></span><span>${F.orb('temple')}<b>${F.has('temple')}</b></span><span>${F.orb('polvo')}<b>${F.has('polvo')}</b></span></div><button class="hx-x" data-a="x" aria-label="Cerrar"><i>×</i></button>`);
     const li = $('.sl-izq'), bd = $('.hx-body'), s1 = li.scrollTop, s2 = bd.scrollTop, mk = st.k + st.u + st.s + st.t; H.dataset.k = st.k; pintaEn(li, P.izq); pintaEn($('.sl-cen'), P.cen + acc); { const f = $('.sl-et'), b = f && f.querySelector('.on'); if (b && f.scrollWidth > f.clientWidth) f.scrollLeft = b.offsetLeft - f.offsetLeft - f.clientWidth / 2 + 23 } pintaEn(bd, P.der); pintaEn($('.sl-pie'), P.pie); li.scrollTop = pintar.s === st.k ? s1 : 0; bd.scrollTop = mk === pintar.k ? s2 : 0; pintar.k = mk; pintar.s = st.k;
@@ -175,6 +175,7 @@ const SALON = (() => {
   }
   function clic(ev) {
     const b = ev.target.closest('[data-a]'), a = b && b.dataset.a, v = b && b.dataset.v; if (a === 'x') return cerrar(); if (st.busy) { V = 3.5; return } if (!b) return;
+    if (a === 'comp') { const x = F.find(v); return x && COMPARTIR.abrir(x.it) }
     if (a === 'hacer') { if (!b.classList.contains('dis')) ({ forja: forjar, refino: refinar, grimorio: encantar })[st.k](); return }
     if (a === 'encold' || a === 'encnew') { const P = st.enc, x = P && F.find(P.u); if (x && a === 'encold') F.revertirEnc(x.it, P.i, P.old); st.enc = null }
     else if (st.enc) return toast('Primero elige con cuál te quedas.');

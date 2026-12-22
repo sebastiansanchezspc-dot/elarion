@@ -55,8 +55,8 @@ const CUMBRE = (() => {
   function prepara() { const A = ASALTOS[enA.i]; for (const m of G.mobs) { const q = A.j.indexOf(m.k); if (q < 0 || m.asa) continue; m.asa = 1; m.dead = false; m.deadT = 0; m.o.visible = true; const r = BAL.mob(120, 'mazmorra', [VIDA[q], 1.05 + q * .1]), t = MOBS.elarion;
       m.d = Object.assign({}, m.d, { lv: 120, hp: r.hp, atk: r.atk, xp: Math.round(t.xp * (.35 + q * .25)), g: t.g.map(x => Math.round(x * .5)), respawn: 1e9, agg: 160, drops: [], neq: q === 2 ? 2 : 1 }); m.hp = m.mhp = m.d.hp; if (m.tag) m.tag._h = null } }
   function cofreAsalto() { const A = ASALTOS[enA.i], W = semana(), pri = !W.h[A.id]; W.h[A.id] = (W.h[A.id] || 0) + 1; S.asaltos = (S.asaltos || 0) + 1; const n = pri ? 6 : 1, P = []; S.mats.fragmento_corona = (S.mats.fragmento_corona || 0) + n;
-    if (pri) { S.cris = (S.cris || 0) + 150; const it = F.nuevo(F.SLOT_K[Math.floor(Math.random() * 8)], etapaMia(), 3); S.inv.push(it); P.push(it) } save();
-    const mapa = G.map; setTimeout(() => G.map === mapa && panelFin(`<b>${A.n}, superado</b><small>${pri ? 'Cofre de la semana: ' : ''}+${n} ${n > 1 ? 'Fragmentos' : 'Fragmento'} de la Corona Rota${pri ? ' · +150 cristales · ' + esc(F.nombre(P[0])) + ' (' + F.RAR_N(P[0].q) + ')' : ' · el cofre grande vuelve el lunes'}</small>`, [['Volver a Lumen', () => travel('lumen')]]), 900) }
+    let rie = ''; if (pri) { rie = MONTURA.rienda(A.id) || ''; S.cris = (S.cris || 0) + 150; const it = F.nuevo(F.SLOT_K[Math.floor(Math.random() * 8)], etapaMia(), 3); S.inv.push(it); P.push(it) } save();
+    const mapa = G.map; setTimeout(() => G.map === mapa && panelFin(`<b>${A.n}, superado</b><small>${pri ? 'Cofre de la semana: ' : ''}+${n} ${n > 1 ? 'Fragmentos' : 'Fragmento'} de la Corona Rota${pri ? ' · +150 cristales · ' + esc(F.nombre(P[0])) + ' (' + F.RAR_N(P[0].q) + ')' + (rie ? ' · ' + rie : '') : ' · el cofre grande vuelve el lunes'}</small>`, [['Volver a Lumen', () => travel('lumen')]]), 900) }
   function panelFin(h, bs) { quitaFin(); const d = document.createElement('div'); d.id = 'torreFin'; d.className = 'cumb'; d.innerHTML = h + '<div>' + bs.map((b, i) => `<button class="gbtn" data-i="${i}">${b[0]}</button>`).join('') + '</div>'; d.onclick = e => { const b = e.target.closest('[data-i]'); if (b) { quitaFin(); bs[+b.dataset.i][1]() } }; document.body.appendChild(d) }
   const quitaFin = () => { const d = document.querySelector('#torreFin.cumb'); if (d) d.remove() };
   const etapaMia = () => { let t = 0; F.ETAPAS.forEach((e, i) => { if (e.lv <= S.L) t = i }); return t };
@@ -117,6 +117,7 @@ const CUMBRE = (() => {
   };
   const CARTASn = x => String(Math.round(x * 10) / 10).replace('.', ','), corta = t => (t || 'Se gana en el Camino').replace(/^Camino, capítulo (\w+):.*/, 'Capítulo $1 del Camino').split('.')[0];
   const premioSem = () => { const w = sem(), t = S.torre && S.torre.sem; if (!t || t.w !== w) return { n: 0 }; const n = Math.floor(t.m / 10), c = t.c || 0, d = n - c; let s = 0; for (let i = c + 1; i <= n; i++) s += 10 + i * 3; return { n: Math.max(0, d), s, c: d * 15 } };
+  const AC = {};   // acciones que agregan otros archivos (arena, monturas)
   let nota = '';
   const faltan = j => CARTAS.lista().filter(k => !CARTAS.cuantas(k) && !!MOBS[k].boss === j && MOBS[k].lv <= S.L && !MOBS[k].est);
   const alAzar = L => L[Math.floor(Math.random() * L.length)], llena = () => S.inv.length >= F.BAG;
@@ -138,7 +139,7 @@ const CUMBRE = (() => {
     const p = (s, y) => { const e = H.querySelector(s); if (e) e.scrollTop = y }; p('.cu-de', y1); p('.cu-gr', y2); p('.cu-iz', y3); if (tab === 'jefes') reloj();
   }
   function clic(e) { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, v = b.dataset.v;
-    if (a === 'x') return cerrar(); if (a === 'tab') { tab = v; nota = ''; return pintar(true) } if (a === 'car') { selC = selC === v ? null : v; return pintar() } if (a === 'fil') { filtro = v; return pintar() }
+    if (a === 'x') return cerrar(); if (AC[a]) return AC[a](v); if (a === 'tab') { tab = v; nota = ''; return pintar(true) } if (a === 'car') { selC = selC === v ? null : v; return pintar() } if (a === 'fil') { filtro = v; return pintar() }
     if (a === 'poner') { CARTAS.equipar(v); return pintar() }
     if (a === 'tal') { const M = mae(); if (ptos() > 0 && (M.t[v] || 0) < TMAX) { M.t[v] = (M.t[v] || 0) + 1; save() } return pintar() }
     if (a === 'dev') { mae().t = {}; save(); return pintar() }
@@ -151,5 +152,5 @@ const CUMBRE = (() => {
   // accesos: el cajón del menú y Eventos
   CAJON[1][1].splice(3, 0, ['cum', 'Cumbre', 'Menú Cumbre', () => abrir()]);
   const ev0 = eventos; eventos = function () { const r = ev0.apply(this, arguments); try { const b = document.getElementById('wb'); if (b && !b.querySelector('.ev.cumb')) { const c = campeon(), a = activo() && !c.ok, d = document.createElement('div'); d.className = 'ev cumb' + (a ? ' live' : ''); d.innerHTML = `<div class="eico">${svgI('skull', 1.8)}</div><div><b>Campeón: ${esc(MOBS[c.k].n)}</b><small>Cada dos horas despierta un jefe en ${esc(MAPAS[casa(c.k)].n)}. Da Laureles y cartas.</small></div><div class="tm${a ? ' on' : ''}">${a ? 'DESPIERTO' : c.ok && activo() ? 'Vencido ✔' : 'En ' + hora(faltaMs())}<br><button class="gbtn" style="margin-top:4px">Ver</button></div>`; d.addEventListener('click', e => { if (!e.target.closest('button')) return; e.stopPropagation(); abrir('jefes') }); b.prepend(d) } } catch (e) { } return r };
-  return { abrir, cerrar, asaltar, campeon, activo, mae, ptos, TAL, ASALTOS, corona, premioSem, get asalto() { return enA } };
+  return { V, TABS, FONDO, AC, B, I, barra, pintar, panelFin, abrir, cerrar, asaltar, campeon, activo, mae, ptos, TAL, ASALTOS, corona, premioSem, get asalto() { return enA } };
 })();

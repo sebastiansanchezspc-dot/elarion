@@ -1,0 +1,57 @@
+/* ui/noche.css — «Corte de Zafiro», la piel épica de los menús. Va al final de todo.
+   Azul noche profundo, filo de oro fino con remates en las esquinas y una escena del mundo en cada cabecera. Nada de cuero, carbón, crema ni marcos dorados gruesos. */
+:root{--oro:#e9c27a;--oroc:#ffe3a6;--nx1:#1c2768;--nx2:#0d1238;
+ --rem:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' fill='none' stroke='%23e9c27a' stroke-width='1.4'%3E%3Cpath d='M1 33V9L9 1h24'/%3E%3Cpath d='M5.500 27V11.500L11.500 5.500H27' opacity='.55'/%3E%3Cpath d='M9 12.500 12.500 9 16 12.500 12.500 16z' fill='%23ffe3a6' stroke='none'/%3E%3C/svg%3E")}
+/* ventana rápida */
+html:root:root :is(#win.pan,#win.pan.fw,#win.pan.ms-win){background:linear-gradient(180deg,rgba(28,39,104,.97),rgba(13,18,56,.98))!important;border-radius:9px!important;box-shadow:inset 0 0 0 1px rgba(233,194,122,.55),0 14px 40px rgba(4,6,28,.6)!important}
+html:root:root #win.pan header{position:relative;min-height:62px!important;align-items:flex-end!important;padding:0 52px 9px 16px!important;border-radius:9px 9px 0 0!important;background:linear-gradient(90deg,rgba(13,18,56,.86) 0,rgba(13,18,56,.42) 46%,rgba(13,18,56,0) 78%),linear-gradient(0deg,rgba(26,36,98,1) 0,rgba(26,36,98,0) 58%),var(--cab,none) 50% 32%/cover no-repeat!important}
+html:root:root #win.pan header::after{content:"";position:absolute;left:16px;right:16px;bottom:0;height:1px;background:linear-gradient(90deg,var(--oro),rgba(233,194,122,.12))}
+html:root:root #win header h3{font-size:20px!important;color:#fff!important;text-shadow:0 1px 3px rgba(4,6,28,.9)!important}
+html:root:root #win.pan::before,html:root:root #win.pan::after{content:""!important;display:block!important;position:absolute!important;inset:3px!important;pointer-events:none;z-index:3;border:0!important;background:var(--rem) 0 0/26px 26px no-repeat!important;transform:none!important;opacity:1!important}
+html:root:root #win.pan::after{transform:rotate(180deg)!important}
+html:root:root #win .body{scrollbar-color:rgba(233,194,122,.55) transparent;scrollbar-width:thin}
+html:root:root #win #wx{color:#fff!important;text-shadow:0 1px 4px #04061c;z-index:4}
+/* lo elegido y lo que se toca */
+html:root:root :is(.pg-tabs,.fj-tabs,.vj-seg,.pg-jt) button.on{color:var(--oroc)!important;box-shadow:inset 0 -2px 0 var(--oro)!important}
+/* pantallas completas: el mundo detrás y paneles de noche con filo de oro */
+:root{--pnl:linear-gradient(180deg,rgba(26,37,102,.95),rgba(12,17,54,.95));--filo:inset 0 0 0 1px rgba(233,194,122,.42),0 10px 34px rgba(4,6,28,.5)}
+html:root:root #prog .pg-body,html:root:root #cumbre .cu-cu>section,html:root:root #camino :is(.cm-izq,.cm-d),html:root:root #cajon .cj,html:root:root :is(#equipo,#salon) .hx-body{background:var(--pnl)!important;border:0!important;border-radius:9px!important;box-shadow:var(--filo)!important}
+html:root:root #prog .pg-body:has(.mu-v){box-shadow:inset 0 0 0 1px rgba(233,194,122,.6),0 10px 34px rgba(4,6,28,.5)!important}
+html:root:root #prog .pg-tabs button.on{color:var(--oroc)!important;box-shadow:inset 0 -2px 0 var(--oro)!important}
+html:root:root :is(#equipo,#salon) .hx-modos button.on{color:var(--oroc)!important}html:root:root :is(#equipo,#salon) .hx-modos button.on::after{background:var(--oro)!important;height:2px!important}
+html:root:root #cajon .cj{background:linear-gradient(180deg,rgba(13,18,56,.25),rgba(22,32,92,.97) 96px,rgba(12,17,54,.98)),url(../arte/cab/eventos.webp?v=1) 50% 0/auto 130px no-repeat,#0d1238!important}
+/* botones: zafiro con filo claro; el paso importante va en oro */
+html:root:root :is(.fj-btn,.big,.ms .ms-go,#prog .pg-btns button,.pg-db button,.vj-ay,#win .gbtn,#cumbre .cu-b,#camino .cm-go,#salon .sl-pie button):not(.sec):not(:disabled):not(.dis):not(.no){background:linear-gradient(180deg,#5b72ea,#3344ad)!important;color:#fff!important;border-radius:7px!important;box-shadow:inset 0 0 0 1px rgba(255,227,166,.6),inset 0 1px 0 1px rgba(255,255,255,.22),0 3px 10px rgba(4,6,28,.45)!important}
+html:root:root #win .cal-f .gbtn:not(.sec),html:root:root #salon .sl-pie>button:not(.sec):not(:disabled):not(.dis):not(.no),html:root:root #camino .cm-go:not(.no),html:root:root #win .ms-go{background:linear-gradient(180deg,#ffe09a,#dd9f3e)!important;color:#2c1c05!important;text-shadow:none!important;box-shadow:inset 0 0 0 1px #fff0c8,0 3px 12px rgba(4,6,28,.5)!important}
+html:root:root :is(#cumbre .cu-b.sec,#win .gbtn.sec,.fj-btn.sec){border-radius:7px!important;background:rgba(120,140,230,.2)!important;color:#dbe3ff!important;box-shadow:inset 0 0 0 1px rgba(176,194,255,.34)!important}
+@media (hover:hover){html:root:root :is(.fj-btn,.ms-go,.gbtn,.cu-b,.cm-go):not(:disabled):hover{filter:brightness(1.1)}}
+html:root:root :is(button,a,input):focus-visible{outline:2px solid var(--oroc)!important;outline-offset:2px}
+/* charla con la gente de Elarion */
+html:root:root #dlg.pan{background:var(--pnl)!important;border:0!important;border-radius:9px!important;box-shadow:inset 0 0 0 1px rgba(233,194,122,.55),0 14px 40px rgba(4,6,28,.6)!important}
+html:root:root #dlg h4{background:linear-gradient(180deg,#ffe09a,#dd9f3e)!important;color:#2c1c05!important;border:0!important;border-radius:6px!important;-webkit-text-stroke:0!important}
+html:root:root #dlg p{color:#f4f6ff!important}html:root:root #dlg p b{color:var(--oroc)!important}
+html:root:root #dlg .opt{background:rgba(120,140,230,.18)!important;border:0!important;border-radius:7px!important;box-shadow:inset 0 0 0 1px rgba(176,194,255,.3)!important;color:#f4f6ff!important}html:root:root #dlg .opt span{color:#f4f6ff!important}html:root:root #dlg .opt small{color:#bccaf5!important}
+html:root:root :is(#equipo,#salon) .hx-x i::before,html:root:root :is(#equipo,#salon) .hx-x i::after{background:#fff!important}
+/* equipo y los tres salones: mismas piezas, de noche */
+html:root:root :is(#equipo,#salon){--tx:#f4f6ff;--tx2:#bccaf5;--th:#ffe3a6;--num:#ffe3a6;--ac:#e9c27a;--acx:#2c1c05;--r:7px;--bc:1px solid rgba(233,194,122,.4);--vac:rgba(90,110,200,.22);--rp:9px;--panel:var(--pnl);--bp:0;--sp:var(--filo);--cab:rgba(120,140,230,.18);--fila:rgba(120,140,230,.16);--fino:#8494d8;--pista:rgba(150,168,240,.24);--prx:#ffe3a6;--ok:#6fe8a4;--mal:#ff9fb0;--rb:7px;--bot:linear-gradient(180deg,#5b72ea,#3344ad);--bot2:rgba(120,140,230,.24);--botx2:#e6ebff}
+html:root:root :is(#equipo,#salon) .hx-btn{border:0!important;border-radius:7px!important;box-shadow:inset 0 0 0 1px rgba(255,227,166,.55),0 3px 10px rgba(4,6,28,.45)!important}
+html:root:root :is(#equipo,#salon) .hx-btn.sec{box-shadow:inset 0 0 0 1px rgba(176,194,255,.36)!important}
+html:root:root #salon .sl-pie .hx-btn:not(.dis):not(.sec){background:linear-gradient(180deg,#ffe09a,#dd9f3e)!important;color:#2c1c05!important;text-shadow:none!important;-webkit-text-stroke:0!important;box-shadow:inset 0 0 0 1px #fff0c8,0 3px 14px rgba(4,6,28,.55)!important}
+html:root:root :is(#equipo,#salon) :is(.sl-eq,.ic-eq){color:#fff!important;background:#2c3c9e!important}
+html:root:root :is(#equipo,#salon) .hx-x i{color:#fff!important}
+html:root:root:root:root:root:root:root:root #win :is(.cal-f .gbtn:not(.sec),.ms-go),html:root:root:root:root:root:root:root:root #cumbre .cu-b:is([data-a="arcob"],[data-a="rkcob"],[data-a="duelo"][data-v="1"]):not(:disabled){background:linear-gradient(180deg,#ffe09a,#dd9f3e)!important;color:#2c1c05!important;text-shadow:none!important;box-shadow:inset 0 0 0 1px #fff0c8,0 3px 12px rgba(4,6,28,.5)!important}
+/* sobre el mundo, los rotulitos blancos siguen con letra oscura */
+html:root:root :is(.vend,#act .sk>span,#act .lbl,.fj-ref){color:#2b3566!important}
+html:root:root #win .fj-z{top:auto;color:#ffe3a6!important;text-shadow:0 1px 3px #04061c}
+/* app: instalar y pantalla completa */
+#appb{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));z-index:5;min-height:44px;padding:0 18px;border-radius:8px;background:rgba(13,18,56,.82);box-shadow:inset 0 0 0 1px rgba(233,194,122,.7);color:#ffe3a6;font:700 15px/1 var(--f-ui)}
+#appg{position:fixed;inset:0;z-index:500;display:grid;place-items:center;background:rgba(6,9,34,.78);padding:12px}
+#appg>div{width:min(420px,100%);max-height:100%;overflow:auto;padding:18px 22px;border-radius:9px;background:linear-gradient(180deg,#1c2768,#0d1238);box-shadow:inset 0 0 0 1px rgba(233,194,122,.6),0 20px 60px #04061c;color:#dbe3ff;font:500 15.5px/1.35 var(--f-ui);display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:center}
+#appg img{grid-row:span 2}#appg b{font:800 21px/1.1 var(--f-tit);color:#fff}#appg ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}#appg li{display:flex;gap:10px;align-items:center}#appg svg{width:26px;height:26px;flex:none;color:#ffe3a6}#appg p{grid-column:1/-1;margin:4px 0}
+#appg button{grid-column:1/-1;min-height:46px;border-radius:7px;background:linear-gradient(180deg,#ffe09a,#dd9f3e);color:#2c1c05;font:700 16px/1 var(--f-ui)}
+@media (max-width:740px){html:root:root #prog .hb-re{top:auto!important;bottom:4px!important}#cumbre .cu-top nav .i3{display:none!important}#cumbre .cu-top nav button{padding:0 10px!important}}
+html:root:root #prog .av-b{min-height:44px!important}
+html:root:root #torreFin.cumb{background:linear-gradient(180deg,rgba(28,39,104,.97),rgba(13,18,56,.98))!important;border:0!important;border-radius:9px!important;box-shadow:inset 0 0 0 1px rgba(233,194,122,.6),0 14px 44px rgba(4,6,28,.65)!important}
+html:root:root #torreFin .gbtn{background:linear-gradient(180deg,#5b72ea,#3344ad)!important;color:#fff!important;border:0!important;border-radius:7px!important;box-shadow:inset 0 0 0 1px rgba(255,227,166,.6),0 3px 10px rgba(4,6,28,.45)!important}
+html:root:root #torreFin .gbtn:first-child{background:linear-gradient(180deg,#ffe09a,#dd9f3e)!important;color:#2c1c05!important}
+html:root:root #salon .sl-pie .hx-btn.dis{background:#2b387f!important;color:#bccaf5!important;opacity:1!important;box-shadow:inset 0 0 0 1px rgba(176,194,255,.34)!important}

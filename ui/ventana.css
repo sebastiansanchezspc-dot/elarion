@@ -1,33 +1,33 @@
 /* ui/ventana.css — todas las ventanas hablan como el Camino: hoja lisa, título a la izquierda, × simple, un solo azul para lo que se toca.
    Se carga al final. Sin rombos, sin doble borde, sin contornos de letra, sin naranjo fuera del botín. */
-html:root:root :is(#win.pan,#dlg.pan,.pg-box){background:#eef2fe!important;border:0!important;border-radius:16px!important;box-shadow:0 18px 50px rgba(16,22,64,.45)!important}
+html:root:root :is(#win.pan,#dlg.pan,.pg-box){background:#263272!important;border:0!important;border-radius:16px!important;box-shadow:0 18px 50px rgba(16,22,64,.45)!important}
 html:root:root #win.pan header{background:none!important;justify-content:flex-start!important;padding:10px 64px 6px 20px!important;min-height:34px}
-html:root:root #win header h3{font:800 22px/1.1 var(--f-tit)!important;color:#2b3566!important;-webkit-text-stroke:0!important;text-shadow:none!important;filter:none!important}
+html:root:root #win header h3{font:800 22px/1.1 var(--f-tit)!important;color:#f4f6ff!important;-webkit-text-stroke:0!important;text-shadow:none!important;filter:none!important}
 html:root:root #win header :is(h3)::before,html:root:root #win header h3::after{display:none!important}
-html:root:root :is(#wx,.pg-x){width:46px!important;height:46px!important;background:none!important;border:0!important;border-radius:12px!important;color:#4b578a!important;font:400 32px/1 var(--f-ui)!important}
+html:root:root :is(#wx,.pg-x){width:46px!important;height:46px!important;background:none!important;border:0!important;border-radius:12px!important;color:#bccaf5!important;font:400 32px/1 var(--f-ui)!important}
 html:root:root #wx{right:8px!important;top:4px!important;margin:0!important}
-html:root:root :is(#wx,.pg-x):active{background:#d9e1f9!important}
-@media (hover:hover){html:root:root :is(#wx,.pg-x):hover{background:#dfe6fb!important;color:#2b3566!important}}
+html:root:root :is(#wx,.pg-x):active{background:#33418c!important}
+@media (hover:hover){html:root:root :is(#wx,.pg-x):hover{background:#263272!important;color:#f4f6ff!important}}
 html:root:root #win .body{background:none!important}
 
 /* pestañas: texto y una raya */
 html:root:root .pg-top{background:none!important;border:0!important;border-radius:0!important;padding:4px 8px 0 12px!important}
-html:root:root :is(.pg-tabs,.fj-tabs,.vj-seg,.pg-jt) button{background:none!important;border:0!important;box-shadow:none!important;outline-offset:-3px;color:#55618f!important;-webkit-text-stroke:0!important}
-html:root:root :is(.pg-tabs,.fj-tabs,.vj-seg,.pg-jt) button.on{color:#2b3566!important;box-shadow:inset 0 -3px 0 #5468d8!important}
+html:root:root :is(.pg-tabs,.fj-tabs,.vj-seg,.pg-jt) button{background:none!important;border:0!important;box-shadow:none!important;outline-offset:-3px;color:#bccaf5!important;-webkit-text-stroke:0!important}
+html:root:root :is(.pg-tabs,.fj-tabs,.vj-seg,.pg-jt) button.on{color:#f4f6ff!important;box-shadow:inset 0 -3px 0 #e9c27a!important}
 html:root:root .pg-tabs button{font-size:17px!important}
 
 /* botones: un azul, esquinas de 10 px, sin borde blanco */
 html:root:root :is(.fj-btn,.big,.ms .ms-go,#prog .pg-btns button,.pg-db button,.pg-sel button,.pg-zh .pg-lk,.vj-ay,#win .gbtn,#win .gbtn.oro,.pg-mas){background:linear-gradient(180deg,#6478e6,#4c5fcd)!important;color:#fff!important;border:0!important;border-radius:10px!important;box-shadow:0 2px 6px rgba(52,66,150,.28)!important;text-shadow:none!important;-webkit-text-stroke:0!important}
 html:root:root #start .big{border-radius:12px!important}
-html:root:root :is(#prog .pg-btns button.sec,#prog .pg-db button.sec,#prog .sec,.fj-btn.sec,.vj-n button,.pg-reset,#win .fj-mini){background:#d9e1f9!important;color:#34406e!important;border:0!important;border-radius:10px!important;box-shadow:none!important}
-html:root:root :is(.fj-btn.dis,.fj-btn:disabled,#prog button.dis){background:#d3dbf3!important;color:#4f5c8e!important;box-shadow:none!important}
+html:root:root :is(#prog .pg-btns button.sec,#prog .pg-db button.sec,#prog .sec,.fj-btn.sec,.vj-n button,.pg-reset,#win .fj-mini){background:#33418c!important;color:#dbe3ff!important;border:0!important;border-radius:10px!important;box-shadow:none!important}
+html:root:root :is(.fj-btn.dis,.fj-btn:disabled,#prog button.dis){background:#33418c!important;color:#bccaf5!important;box-shadow:none!important}
 
 /* tarjetas y filas */
-html:root:root #win :is(.ev,.fj-it){background:#fff!important;border:0!important;border-radius:12px!important;box-shadow:none!important}
-html:root:root #win .ev.live{box-shadow:inset 4px 0 0 #5468d8!important}
+html:root:root #win :is(.ev,.fj-it){background:#2b387f!important;border:0!important;border-radius:12px!important;box-shadow:none!important}
+html:root:root #win .ev.live{box-shadow:inset 4px 0 0 #e9c27a!important}
 html:root:root #win .ev{align-items:center}
 html:root:root #win .eico{background:radial-gradient(circle at 50% 35%,#3c4a86,#1f2850)!important;border:0!important;border-radius:50%!important;box-shadow:none!important}
-html:root:root #win .ev .tm{color:#4b578a!important;font:700 14px/1.3 var(--f-num)!important}html:root:root #win .ev .tm.on{color:#127a4a!important}
+html:root:root #win .ev .tm{color:#bccaf5!important;font:700 14px/1.3 var(--f-num)!important}html:root:root #win .ev .tm.on{color:#7ff0b0!important}
 html:root:root #win .ev .gbtn{margin-top:4px;min-width:64px;padding:0 14px!important}
 html:root:root #win .fj-card{border:0!important;box-shadow:none!important}
 
@@ -42,7 +42,7 @@ html:root:root #win .fj-card{border:0!important;box-shadow:none!important}
   html:root:root .pg-db button:only-child{grid-column:1/-1}
   html:root:root .pg-pips{margin:5px 0 4px}html:root:root :is(.pg-dd,.pg-ef p){font-size:14px!important;line-height:1.28!important;font-style:normal!important}html:root:root .pg-ef span{font-size:12px!important}
   html:root:root .pg-det{padding:9px 11px!important}html:root:root .pg-dh small{font-size:13px!important}html:root:root .pg-ms span{font-size:12.5px!important}
-  html:root:root .pg-n small{font-size:12px!important;color:#b0394c!important}html:root:root .pg-nl{font-size:12px!important}html:root:root .pg-nn{font-size:13.5px!important}html:root:root .pg-cam h4{font-size:15px!important}
+  html:root:root .pg-n small{font-size:12px!important;color:#ff9fb0!important}html:root:root .pg-nl{font-size:12px!important}html:root:root .pg-nn{font-size:13.5px!important}html:root:root .pg-cam h4{font-size:15px!important}
   html:root:root .pg-bar{padding:2px 8px;gap:8px}html:root:root .pg-bar>span{font-size:14px!important;white-space:normal;max-width:52px;line-height:1.05}
   html:root:root .pg-slot{width:46px;height:46px}html:root:root .pg-slot .pg-ic{width:40px!important;height:40px!important}html:root:root .pg-slot>b{width:17px;height:17px;font-size:12px!important;line-height:17px;left:-3px;top:-3px}
   html:root:root .pg-slot:not(.sel) .pg-q{display:none}
@@ -50,15 +50,15 @@ html:root:root #win .fj-card{border:0!important;box-shadow:none!important}
   html:root:root .pg-reset{min-height:44px!important;font-size:15px!important;padding:0 14px!important}
   /* atributos: las seis filas caben sin deslizar */
   html:root:root .pg-at{padding:0 2px!important;gap:6px;grid-template-columns:42px minmax(0,1fr) 52px 48px 46px 46px}html:root:root .pg-ac{font-size:12.5px!important}
-  html:root:root .pg-mas{font-size:22px!important;box-shadow:none!important;background:#d9e1f9!important;color:#3d4fb6!important}html:root:root .pg-mas.x5{font-size:16px!important}
+  html:root:root .pg-mas{font-size:22px!important;box-shadow:none!important;background:#33418c!important;color:#ffd98a!important}html:root:root .pg-mas.x5{font-size:16px!important}
   html:root:root .pg-dr{font-size:14px!important}html:root:root .pg-dr b{font-size:14.5px!important}html:root:root .pg-nota{font-size:13px!important}
   html:root:root .pg-mw b{font-size:12px!important}
 }
 html:root:root :is(.pg-tabs,.fj-tabs,.vj-seg,.pg-jt) button{border-image:none!important;outline:0!important}
-html:root:root #prog .pg-mas{background:#d9e1f9!important;color:#3d4fb6!important;box-shadow:inset 0 0 0 2px #fff!important}
+html:root:root #prog .pg-mas{background:#33418c!important;color:#ffd98a!important;box-shadow:inset 0 0 0 2px #fff!important}
 html:root:root #prog .pg-mas:active{background:#5468d8!important;color:#fff!important}
 /* equipo y salones: mismos encabezados y botones */
-html:root:root :is(#equipo,#salon) .hx-h{background:none!important;color:#2b3566;font:800 16px/1.2 var(--f-tit)!important;border-top:1px solid #d5ddf4}
+html:root:root :is(#equipo,#salon) .hx-h{background:none!important;color:#f4f6ff;font:800 16px/1.2 var(--f-tit)!important;border-top:1px solid rgba(176,194,255,.24)}
 html:root:root :is(#equipo,#salon) .hx-h::before{display:none!important}
 html:root:root :is(#equipo,#salon) .hx-body>.hx-h:first-child{border-top:0}
 html:root:root :is(#equipo,#salon) .hx-btn{border:0!important;border-radius:12px!important}

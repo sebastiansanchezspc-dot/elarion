@@ -123,7 +123,7 @@ function fichaMob(k) {
     <h4>Dónde vive</h4><p class="fm-p">${mapasDe(k).map(esc).join(', ') || (d.event ? 'Sólo durante su evento' : 'En ningún mapa por ahora')}.${deb.length ? ` Las habilidades de ${deb.map(e => ELEM_N[e]).join(' o ')} le hacen 50% más de daño.` : ''}${x.e === 'fantasma' ? ' Los ataques neutros le hacen la mitad.' : ''}${x.r === 'nomuerto' ? ' Lo sagrado le hace 60% más.' : ''}</p></div>`);
 }
 function bestiario() {
-  const ks = Object.keys(MOBS).sort((a, b) => MOBS[a].lv - MOBS[b].lv);
+  const ks = Object.keys(MOBS).filter(k => MOBS[k].est !== 'arena').sort((a, b) => MOBS[a].lv - MOBS[b].lv);
   win('Bestiario', `<p class="bt-p">${ks.filter(k => S.kills && S.kills[k]).length} de ${ks.length} descubiertos. Toca uno para ver su ficha.</p>
    <div class="bt-g">${ks.map(k => { const d = MOBS[k], seen = S.kills && S.kills[k];
      return `<button data-k="${k}" class="bt${d.boss ? ' jefe' : ''}${seen ? '' : ' no'}"><i>${PORT[k] ? `<img loading="lazy" src="${PORT[k]}" alt="">` : '<u>?</u>'}</i><b>${seen ? esc(d.n) : 'Nv ' + d.lv}</b></button>` }).join('')}</div>`,
@@ -146,12 +146,12 @@ function diaria() {
     S.daily = { d: hoy(), m: k, n: 0, need: 30, done: 0, login: 0 };
   } return S.daily;
 }
-function eventosPend() { const dd = diaria(); return !dd.login || (dd.n >= dd.need && !dd.done) }
+function eventosPend() { const dd = diaria(); return CALENDARIO.pend() || (dd.n >= dd.need && !dd.done) }
 function eventos() {
   const dd = diaria(), f = EV.feliz(), g = EV.dorada();
   const bosses = Object.keys(MOBS).filter(k => MOBS[k].boss && mapasDe(k).length);
   const row = (ico, t, d, tm, on, btn) => `<div class="ev${on ? ' live' : ''}"><div class="eico">${svgI(ico, 1.8)}</div><div><b>${t}</b><small>${d}</small></div><div class="tm${on ? ' on' : ''}">${tm}${btn ? '<br>' + btn : ''}</div></div>`;
-  win('Eventos', row('gift', 'Recompensa diaria', '500 zeny, 2 Plumas Errantes y 1 Pluma de Regreso.', dd.login ? 'Recogida ✔' : 'Disponible', !dd.login, dd.login ? '' : '<button class="gbtn" data-a="login" style="margin-top:4px">Recoger</button>')
+  win('Eventos', row('gift', 'Calendario de entrada', CALENDARIO.linea(), CALENDARIO.pend() ? 'Disponible' : 'Hoy, listo ✔', CALENDARIO.pend(), '<button class="gbtn" data-a="cal" style="margin-top:4px">' + (CALENDARIO.pend() ? 'Canjear' : 'Ver') + '</button>')
     + row('sun', 'Hora feliz', 'EXP ×1,5 los primeros 15 minutos de cada hora.', f ? 'ACTIVA · ' + mmss(EV.falta(15)) : 'En ' + mmss(EV.falta(0)), f)
     + row('coin', 'Invasión dorada', 'Brotines Dorados en las Praderas: siempre sueltan equipo Épico.', g ? 'ACTIVA · ' + mmss(EV.falta(35)) : 'En ' + mmss(EV.falta(30)), g, '<button class="gbtn" data-a="ir" data-m="pradera" style="margin-top:4px">Ir</button>')
     + row('skull', 'Caza diaria: ' + esc(MOBS[dd.m].n), `Caza ${dd.need} en ${esc(mapasDe(dd.m)[0] || '')}. Premio: ${S.L * 150} zeny, 5 pociones y 30 cristales.`, dd.done ? 'Completada ✔' : Math.min(dd.n, dd.need) + ' / ' + dd.need, dd.n >= dd.need && !dd.done,
@@ -160,7 +160,7 @@ function eventos() {
       return row('skull', esc(d.n), `Nivel ${d.lv} · ${esc(MAPAS[mid].n)} · ${d.boss === 2 ? 'jefe de mazmorra' : 'jefe de campo'}. Reaparece cada ${Math.round((d.respawn || 120) / 60 * 10) / 10} min.`,
         here ? (here.dead ? 'Muerto' : 'VIVO') : 'En su guarida', here && !here.dead, `<button class="gbtn" data-a="ir" data-m="${mid}" style="margin-top:4px">Ir</button>`) }).join(''),
     ev => { const b = ev.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
-      if (a === 'login') { dd.login = 1; S.z += 500; S.plE += 2; S.plR += 1; log('Recompensa diaria: +500 zeny, +2 Plumas Errantes, +1 Pluma de Regreso.', 'sys'); toast('¡Recompensa diaria recogida!') }
+      if (a === 'cal') return CALENDARIO.abrir();
       if (a === 'caza') { dd.done = 1; S.z += S.L * 150; S.pots += 5; S.cris += 30; log('Caza diaria cobrada: +' + S.L * 150 + ' zeny, +5 pociones, +30 cristales.', 'sys'); toast('¡Caza diaria completada!') }
       if (a === 'ir') { const m = MAPAS[b.dataset.m]; $i('win').hidden = true; goTo({ map: b.dataset.m, x: m.spawn[0], z: m.spawn[1] }); log('Caminando a ' + m.n + '…', 'sys'); return }
       save(); updHud(true); eventos() });

@@ -345,7 +345,11 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
       if (o.teja || o.tela || o.vc || o.cristal) { const ms = mats(n).map(m => /teja/.test(m.name) && o.teja ? tint(m, o.teja) : /tela/.test(m.name) && o.tela ? tint(m, o.tela) : /k_vc/.test(m.name) && o.vc ? tint(m, o.vc) : /cristal/.test(m.name) && o.cristal ? tint(m, o.cristal) : m); n.material = Array.isArray(n.material) ? ms : ms[0] } });
     p.add(c); return c;
   }
-  return { HUECO, hueco, load, falta, get, parts: partsOf, box, put, tint, WIND, SNOW, SNOWC, ready: () => NAMES.every(k => kits[k]) };
+  // cada grupo de piezas repetidas usa una envoltura liviana de la misma malla, con su propia esfera; al salir del mapa se guardan y se vuelven a usar
+  const usadas = [], libres = new Map();
+  function envuelve(geo) { const L = libres.get(geo); let g = L && L.pop(); if (!g) { g = new T.BufferGeometry(); for (const a in geo.attributes) g.setAttribute(a, geo.attributes[a]); g.setIndex(geo.index); g.groups = geo.groups; g.userData = geo.userData } if (geo.userData.kit) usadas.push([geo, g]); return g }
+  function recicla() { for (const [geo, g] of usadas) (libres.get(geo) || libres.set(geo, []).get(geo)).push(g); usadas.length = 0 }
+  return { envuelve, recicla, HUECO, hueco, load, falta, get, parts: partsOf, box, put, tint, WIND, SNOW, SNOWC, ready: () => NAMES.every(k => kits[k]) };
 })();
 
 // qué pieza usa cada tipo de decoración: [kit, piezas, radio de choque, escala [min,max], tinte, alto (se oculta si tapa al héroe), sombra]
@@ -547,7 +551,7 @@ function barrioLumen(g, obs, R0) {
   const inst = (geo, mat, ms, sombra, dep, lejos) => { const CEL = lejos ? 22 : 48, cel = {}; ms.forEach(m => { const k = Math.floor(m.elements[12] / CEL) + ',' + Math.floor(m.elements[14] / CEL); (cel[k] = cel[k] || []).push(m) });
     geo.boundingSphere || geo.computeBoundingSphere();
     for (const l of Object.values(cel)) { const c = new T.Vector3(), v = new T.Vector3(); l.forEach(m => c.add(v.setFromMatrixPosition(m))); c.multiplyScalar(1 / l.length); let r = 0; l.forEach(m => r = Math.max(r, v.setFromMatrixPosition(m).distanceTo(c)));
-      const g2 = new T.BufferGeometry(); for (const a in geo.attributes) g2.setAttribute(a, geo.attributes[a]); g2.setIndex(geo.index); g2.groups = geo.groups; g2.userData = geo.userData; g2.boundingSphere = new T.Sphere(c, r + geo.boundingSphere.radius * 1.6 + 1);
+      const g2 = KIT.envuelve(geo); g2.boundingSphere = new T.Sphere(c, r + geo.boundingSphere.radius * 1.6 + 1);
       const im = new T.InstancedMesh(g2, mat, l.length), tc = new T.Color(); l.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, tc.setScalar(.84 + (i * 7 % 11) * .028)) }); im.castShadow = sombra; im.receiveShadow = true; if (dep) im.customDepthMaterial = dep; if (lejos) { im.userData.cc = [c.x, c.z]; im.userData.far = lejos + r } g.add(im) } };
   const pm = new T.MeshStandardMaterial({ color: new T.Color('#c9bb9c').convertSRGBToLinear(), roughness: .9, metalness: 0 }); pm.userData.done = 1; pm.userData.lin = 1; detail(pm, 1.4, .22); inst(new T.BoxGeometry(1, 1, 1), pm, cajas, false);
   for (const k in lote) { const [kit, n] = k.split('/'); for (const [ge, mat, rel] of KIT.parts(kit, n)) inst(ge, mat, lote[k].map(m => m.clone().multiply(rel)), /roble|pino/.test(n), mat.userData.depth, /^flor/.test(n) ? 34 : /^(arbusto|roca)/.test(n) ? 52 : 0) }
@@ -877,7 +881,7 @@ function buildMap(id) {
       let rr = 0; for (const p of list) rr = Math.max(rr, Math.hypot(p.x - cx, p.z - cz));
       for (const [geo, mat0, rel] of KIT.parts(kit, nm)) { const own = tint && /cristal/.test(mat0.name); let mat = own ? KIT.tint(mat0, tint) : mat0;
         if (mp.estilo === 'gruta' && mp.tipo === 'mazmorra' && typeof MAZ !== 'undefined' && MAZ.roca && /k_vc/.test(mat.name) && !/cristal/.test(nm)) mat = MAZ.roca(mat, mp);
-        geo.boundingSphere || geo.computeBoundingSphere(); const g2 = new T.BufferGeometry(); for (const a in geo.attributes) g2.setAttribute(a, geo.attributes[a]); g2.setIndex(geo.index); g2.groups = geo.groups; g2.userData = geo.userData;
+        geo.boundingSphere || geo.computeBoundingSphere(); const g2 = KIT.envuelve(geo);
         g2.boundingSphere = new T.Sphere(new T.Vector3(cx, cy, cz), rr + geo.boundingSphere.radius * sr[1] * 1.3 + 2);
         const im = new T.InstancedMesh(g2, mat, list.length); if (tall) im.userData.items = []; im.userData.cc = [cx, cz]; im.userData.far = lejos ? lejos + rr : 0;
         list.forEach((p, i) => { tmpM.multiplyMatrices(p.m, rel); im.setMatrixAt(i, tmpM); im.setColorAt(i, own ? tc.setScalar(.85 + (i % 5) * .06) : p.c); if (tall) im.userData.items.push({ x: p.x, z: p.z, m: tmpM.clone(), hid: false }) });

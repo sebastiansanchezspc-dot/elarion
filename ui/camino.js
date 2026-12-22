@@ -144,16 +144,16 @@ const CAMINO = (() => {
 
   // ---------------- botín en pantalla ----------------
   let caja = null;
-  function chip(ic, n, d, c) {
+  function chip(ic, n, d, c, it) {   // it: pieza épica o legendaria, su aviso queda más rato y se puede compartir
     if (!caja) { caja = document.createElement('div'); caja.id = 'botin'; document.body.appendChild(caja) }
-    const e = document.createElement('div'); e.className = 'bt'; if (c) e.style.setProperty('--c', c); e.innerHTML = `${ic}<span><b>${n}</b><small>${d}</small></span>`; caja.appendChild(e);
-    while (caja.children.length > 3) caja.firstChild.remove(); setTimeout(() => e.classList.add('va'), 2300); setTimeout(() => e.remove(), 2700);
+    const e = document.createElement('div'); e.className = 'bt'; if (c) e.style.setProperty('--c', c); e.innerHTML = `${ic}<span><b>${n}</b><small>${d}</small></span>${it ? '<button class="bt-c">Compartir</button>' : ''}`; if (it) e.querySelector('button').onclick = () => { e.remove(); COMPARTIR.abrir(it) }; caja.appendChild(e);
+    while (caja.children.length > 3) (caja.querySelector('.bt:not(:has(.bt-c))') || caja.firstChild).remove(); const q = it ? 9000 : 2300; setTimeout(() => e.classList.add('va'), q); setTimeout(() => e.remove(), q + 400);
   }
   const _k = killMob; killMob = function (m) {
     const a = Object.assign({}, S.mats), inv = new Set(S.inv), o = S.eq && objetivo(), R = o && F.receta(o.s, o.t), antes = R && F.puede(R), r = _k.apply(this, arguments);
     try {
       for (const k in S.mats) if (S.mats[k] > (a[k] || 0)) { const q = R && R.m[k]; chip(F.orb(k), F.matN(k), q ? F.has(k) + '/' + q + (F.has(k) >= q ? ' ✔' : '') : 'Tienes ' + nf(F.has(k)), q ? F.ETAPAS[o.t].c : '') }
-      for (const it of S.inv || []) if (!inv.has(it)) chip(F.ico(F.icono(it), '#fff'), esc(F.nombre(it)), RAR[it.q].n, RAR[it.q].c);
+      for (const it of S.inv || []) if (!inv.has(it)) chip(F.ico(F.icono(it), '#fff'), esc(F.nombre(it)), RAR[it.q].n, RAR[it.q].c, COMPARTIR.vale(it) ? it : null);
       if (R && !antes && F.puede(R)) { const n = F.nombre(F.nuevo(o.s, o.t, 0)); toast('¡Ya puedes forjar ' + n + '!'); log('Tienes todo para forjar ' + n + '. Toca el Camino, bajo tu misión.', 'sys') } updQuest();
     } catch (e) { console.warn('botín', e) } return r;
   };

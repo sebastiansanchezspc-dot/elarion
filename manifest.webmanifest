@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Crónicas de Elarion",
+  "short_name": "Elarion",
+  "description": "Aventura de rol por un mundo vivo: caza jefes, forja tu equipo y llega al nivel 120.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0d1238",
+  "theme_color": "#0d1238",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "app/icono192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "app/icono512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "app/lleno192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "app/lleno512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "app/mundo.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Explora Elarion" },
+    { "src": "app/forja.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Forja tu equipo" }
+  ]
+}
