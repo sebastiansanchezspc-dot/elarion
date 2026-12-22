@@ -684,7 +684,7 @@ function buildMap(id) {
   const plan = mp.tipo === 'campo' && typeof PAISAJE !== 'undefined' ? PAISAJE.planear(id, mp) : [];
   // terreno con color por vértice (más fino que antes) y manchas de ruido en el sombreado
   const sx = Math.round(W / 1.5), sz = Math.round(Hh / 1.5), geo = new T.PlaneGeometry(W, Hh, sx, sz); geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), cam = new Float32Array(pos.count); const c0 = new T.Color(mp.suelo[0]), c1 = new T.Color(mp.suelo[1]), cp = new T.Color(mp.camino), cs = new T.Color('#d8c898'), tmp = new T.Color(), cdk = new T.Color(mp.suelo[0]).multiplyScalar(.75);
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), cam = new Float32Array(pos.count); const c0 = new T.Color(mp.suelo[0]), c1 = new T.Color(mp.suelo[1]), cp = new T.Color(mp.camino), cs = new T.Color(mp.orilla || '#d8c898'), tmp = new T.Color(), cdk = new T.Color(mp.suelo[0]).multiplyScalar(.75);
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); pos.setY(i, H(x, z)); const n = (noise(x * 2.3, z * 2.1) + 1.8) / 3.6;
     tmp.copy(c0).lerp(c1, Math.max(0, Math.min(1, n))); if (desierto) tmp.lerp(cdk, Math.max(0, -dune(x, z)) * .5);
     const dp = distCaminos(mp, x, z); cam[i] = mp.tipo === 'ciudad' ? 0 : Math.max(0, Math.min(1, (5.4 - dp) / 2.6)); for (const q of plan) if (q.tierra) { const d = Math.hypot(q.x - x, q.z - z); if (d < q.tierra) cam[i] = Math.max(cam[i], Math.min(.8, (q.tierra - d) / 2.2)) } if (dp < 4.4) tmp.lerp(cp, Math.min(1, (4.4 - dp) / 1.6) * (mp.tipo === 'ciudad' ? 0 : 1)); else if (dp < 6) tmp.lerp(cp, (6 - dp) / 1.6 * .25 * (mp.tipo === 'ciudad' ? 0 : 1));

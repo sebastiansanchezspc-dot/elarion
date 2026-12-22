@@ -45,7 +45,7 @@
     cielo: ['#3a3a5e', '#8aa0a0'], niebla: ['#4a5e5a', 20, 120], sol: .74,
     suelo: ['#28362f', '#3a4a3e'], camino: '#4e4838',
     caminos: [[[-120, 0], [-50, 8], [0, -6], [10, -60], [0, -120]], [[0, -6], [60, 30], [84, 76]]],
-    claro: { x: 84, z: 76, r: 22 }, lago: { x: -40, z: 60, r: 22, c: '#24464a' },
+    claro: { x: 84, z: 76, r: 22 }, lago: { x: -40, z: 60, r: 22, c: '#1c3a3e' }, orilla: '#2a2a26',
     portales: [{ x: -116, z: 0, a: 'ceniza', tx: 108, tz: 60, n: 'Tierras de Ceniza' }, { x: 0, z: -116, a: 'catacumbas', tx: 0, tz: 64, n: 'Catacumbas del Rey Ahogado' }],
     mobs: [['sapo_onix', 16], ['turbero', 12], ['fatuo', 10], ['guardia_ahogado', 8], ['golem_onix', 5], ['matriarca_onix', 1, { x: 84, z: 76 }]],
     deco: { roble_cien: 110, arbol_quemado: 70, arbusto_osc: 180, junco: 1100, hongo_cien: 260, tronco: 50, roca_ceniza: 70, pasto_osc: 900 },
@@ -63,9 +63,11 @@
     cristal_onix: ['gruta', ['cristal1', 'cristal2', 'cristal3'], .5, [.7, 1.8], '#2e2458', 0, 1],
     arbusto_onix: ['natura', ['arbusto1'], 0, [.5, 1], '#36584c', 0, 1],
     roca_onix: ['natura', ['roca1', 'roca2', 'roca3'], .6, [.35, 1.1], '#4a4658', 0, 1],
+    hongo_onix: ['natura', ['hongo'], 0, [.8, 2.2], '#3aa890', 0, 0],
+    arbol_onix: ['natura', ['pino_oscuro'], .4, [.55, .9], '#55605a', 1, 1],
     junco_onix: ['natura', ['pasto_oscuro'], 0, [1.4, 2.6], '#5a7a6a', 0, 0],
   });
-  MAPAS.marisma.deco = { roble_cien: 55, arbol_quemado: 95, arbusto_onix: 170, junco_onix: 900, junco: 300, hongo_cien: 220, tronco: 50, roca_onix: 80, cristal_onix: 45, pasto_osc: 900 };
+  MAPAS.marisma.deco = { roble_cien: 55, arbol_onix: 80, arbusto_onix: 170, junco_onix: 900, junco: 300, hongo_onix: 160, hongo_cien: 50, tronco: 50, roca_onix: 80, cristal_onix: 45, pasto_osc: 900 };
   // pozas: charcos de agua negra donde asoma el pasto por los bordes, con luciérnagas de jade encima
   MAPAS.marisma.pozas = 26;
   // agua quieta y negra: borde que se funde con el suelo, reflejo frío del cielo y ondas lentas
