@@ -206,7 +206,7 @@ function hojasTex() {
 }
 
 // ---------- piezas de Blender ----------
-const KIT_VER = 49;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
+const KIT_VER = 50;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
 const KIT = (() => {
   const kits = {}, parts = {}, boxes = {}, tints = {}, WIND = { value: 0 };
   const loader = new T.GLTFLoader(), draco = new T.DRACOLoader(); draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.1/'); loader.setDRACOLoader(draco);
@@ -851,7 +851,7 @@ function buildMap(id) {
   for (const [key, n] of Object.entries(DB)) {
     const spec = DECO[key]; if (!spec || !(n || (mp.tipo === 'campo' && (mp.borde || BORDE[id] || {})[key]))) continue; const [kit, names, collide, sr, tint0, tall, shadow] = spec, tint = tint0 || (mp.tintes && mp.tintes[key]); const per = names.map(() => []);
     let k = 0, tries = 0;
-    const campo = mp.tipo === 'campo', junta = tall || /arbusto|tronco/.test(key), nb = campo ? ((mp.borde || BORDE[id] || {})[key] || 0) : 0;
+    const campo = mp.tipo === 'campo', junta = tall || /arbusto|tronco|coralin|anemona/.test(key), nb = campo ? ((mp.borde || BORDE[id] || {})[key] || 0) : 0;
     while (k < n + nb && tries < (n + nb) * 14) { tries++; let x, z, s = sr[0] + R0() * (sr[1] - sr[0]);
       if (k < nb) {   // borde del mapa: una franja tupida sobre la loma final, así el mundo termina en bosque o roca y no en una loma pelada
         const lado = R0() * 4 | 0, u = (R0() - .5) * (lado % 2 ? Hh + 30 : W + 30), ins = -22 + R0() * 32;   // también sube por la falda (fuera del mapa)

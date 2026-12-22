@@ -261,6 +261,20 @@ function sueloTex(kind) {
     for (let i = 0; i < 46; i++) { const x = rnd() * S, y = rnd() * S, a0 = rnd() * 6.283, w = 1.6 + rnd() * 2.4, pts = [[0, 0]]; let a = a0, px = 0, py = 0; for (let k = 0; k < 9; k++) { a += (rnd() - .5) * 1.1; px += Math.cos(a) * 11; py += Math.sin(a) * 11; pts.push([px, py]) }
       at(x, y, 110, () => { for (const [dx, col, lw] of [[1.4, 'rgba(210,210,210,.35)', w], [0, 'rgba(38,38,38,.75)', w]]) { g.strokeStyle = col; g.lineWidth = lw; g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach(([u, v], k) => k ? g.lineTo(u + dx, v + dx) : g.moveTo(u + dx, v + dx)); g.stroke() } }) }
     for (let i = 0; i < 260; i++) { const x = rnd() * S, y = rnd() * S, r = 1.6 + rnd() * rnd() * 7, v = 105 + rnd() * 60, ro = rnd() * 3; at(x, y, r + 3, () => { g.rotate(ro); g.fillStyle = 'rgba(20,20,20,.35)'; g.beginPath(); g.ellipse(1.2, 1.6, r * 1.05, r * .75, 0, 0, 7); g.fill(); const gr = g.createRadialGradient(-r * .3, -r * .3, 0, 0, 0, r); gr.addColorStop(0, gray(v + 40)); gr.addColorStop(1, gray(v - 25)); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, r, r * .7, 0, 0, 7); g.fill() }) }
+  } else if (kind === 'hielo') { // mar helado: velos lechosos, burbujas presas y grietas largas con canto claro
+    for (let i = 0; i < 120; i++) { const x = rnd() * S, y = rnd() * S, r = 24 + rnd() * 80, v = rnd() < .5 ? 92 + rnd() * 16 : 138 + rnd() * 26;
+      at(x, y, r, () => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${v | 0},${v | 0},${v | 0},.45)`); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2) }) }
+    for (let i = 0; i < 60; i++) { const x = rnd() * S, y = rnd() * S, r = 2 + rnd() * 6; at(x, y, r + 2, () => { g.fillStyle = 'rgba(210,210,210,.12)'; g.beginPath(); g.ellipse(0, 0, r, r * .8, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(225,225,225,.28)'; g.lineWidth = 1; g.stroke() }) }
+    g.filter = 'blur(1.6px)'; g.drawImage(c, 0, 0); g.filter = 'none';
+    const gri = (x, y, a, n, w) => { const pts = [[0, 0]]; let px = 0, py = 0; for (let k = 0; k < n; k++) { a += (rnd() - .5) * .7; const L = 14 + rnd() * 18; px += Math.cos(a) * L; py += Math.sin(a) * L; pts.push([px, py]); if (w > 1.4 && rnd() < .28) gri(x + px, y + py, a + (rnd() < .5 ? 1 : -1) * (.6 + rnd() * .6), 3 + (rnd() * 3 | 0), w * .5) }
+      at(x, y, 260, () => { g.lineCap = g.lineJoin = 'round'; for (const [d, col, lw] of [[1.6, 'rgba(58,58,58,.3)', w * 1.5], [0, 'rgba(238,238,238,.6)', w]]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); pts.forEach(([u, v], k) => k ? g.lineTo(u + d, v + d) : g.moveTo(u + d, v + d)); g.stroke() } }) };
+    for (let i = 0; i < 5; i++) gri(rnd() * S, rnd() * S, rnd() * 6.283, 6 + (rnd() * 4 | 0), 1.4 + rnd());
+    // placas quebradas: celdas de canto recto, cada una de su tono, con el canal oscuro y un labio de escarcha
+    const N = 4, C = []; for (let i = 0; i < N * N; i++) C.push([.12 + rnd() * .76, .12 + rnd() * .76, (rnd() - .5) * 30, rnd()]);
+    const im = g.getImageData(0, 0, S, S), d = im.data; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S * N, v = y / S * N, I = Math.floor(u), J = Math.floor(v); let a = 9, b = 9, ax = 0, ay = 0, bx = 0, by = 0, k = null;
+      for (let q = -1; q < 2; q++) for (let w = -1; w < 2; w++) { const c1 = C[((J + q + N) % N) * N + (I + w + N) % N], px = I + w + c1[0] - u, py = J + q + c1[1] - v, m = px * px + py * py; if (m < a) { b = a; bx = ax; by = ay; a = m; ax = px; ay = py; k = c1 } else if (m < b) { b = m; bx = px; by = py } }
+      const l = Math.hypot(bx - ax, by - ay) || 1, e = ((ax + bx) * (bx - ax) + (ay + by) * (by - ay)) / (2 * l), an = .008 + .014 * k[3], ca = Math.max(0, 1 - e / an), la = e > an ? Math.max(0, 1 - (e - an) / .045) : 0, z = (y * S + x) * 4; for (let t = 0; t < 3; t++) d[z + t] = (d[z + t] + k[2]) * (1 - .72 * Math.min(1, ca * 2.2)) + 46 * la * la }
+    g.putImageData(im, 0, 0);
   } else if (kind === 'arena') {
     for (let y = 0; y < S; y += 2) for (let x = 0; x < S; x += 2) { const w = Math.sin((x * .045 + Math.sin(y * .02) * 2.2) * 6.283 / 2.2 + y * .012); if (w > .55) { g.fillStyle = `rgba(255,255,255,${(w - .55) * .35})`; g.fillRect(x, y, 2, 2) } else if (w < -.6) { g.fillStyle = `rgba(0,0,0,${(-w - .6) * .3})`; g.fillRect(x, y, 2, 2) } }
     for (let i = 0; i < 7000; i++) { g.fillStyle = gray(105 + rnd() * 60); g.fillRect(rnd() * S, rnd() * S, 1, 1) }
@@ -312,12 +326,12 @@ function TERRENO(mp, kind) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, map: sueloTex(kind) });
   if (kind === 'pasto') m.color.setRGB(...(mp.yerba || [.68, .74, .46]));   // mp.yerba = otro color de pasto (las Tierras del Eclipse son plateadas)
     // verde de pradera de RO NW (no lima, no oliva sucio)   // ARTE.md §5: oliva, nunca lima
-  const sc = { pasto: .11, arena: .13, nieve: .22, tierra: .36, musgo: .09, ceniza: .13 }[kind] || .36, bump = { pasto: .1, arena: .4, nieve: .35, tierra: .75, musgo: .08, ceniza: .35 }[kind] || .6;   // relieve suave: desde la cámara alta el suelo debe verse pintado, no granulado
+  const sc = { pasto: .11, arena: .13, nieve: .22, tierra: .36, musgo: .09, ceniza: .13, hielo: .085 }[kind] || .36, bump = { pasto: .1, arena: .4, nieve: .35, tierra: .75, musgo: .08, ceniza: .35, hielo: .07 }[kind] || .6;   // relieve suave: desde la cámara alta el suelo debe verse pintado, no granulado
   m.onBeforeCompile = s => {
     s.uniforms.tCam = { value: mp.via ? VIA_TEX(mp.via) : sueloTex('camino') }; s.uniforms.uVia = { value: mp.via ? new T.Vector3(1, 1, 1) : new T.Vector3(1.22, 1.1, .95) }; if (mp.risco) s.uniforms.uRisco = { value: new T.Color(mp.risco).convertSRGBToLinear() };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTW; attribute float aCam; varying float vCam; varying float vTN;').replace('#include <project_vertex>', '#include <project_vertex>\nvTW = (modelMatrix * vec4(transformed, 1.0)).xyz; vCam = aCam; vTN = normal.y;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vTW; varying float vCam; varying float vTN; uniform sampler2D tCam; uniform vec3 uVia, uRisco; float tH;
+varying vec3 vTW; varying float vCam; varying float vTN; uniform sampler2D tCam; uniform vec3 uVia, uRisco; float tH, tAs = 1.;
 float th1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(th1(i), th1(i + vec2(1, 0)), f.x), mix(th1(i + vec2(0, 1)), th1(i + vec2(1, 1)), f.x), f.y); }${mp.risco ? `
 vec3 rk1(vec2 p){ vec2 i = floor(p), f = fract(p), m = vec2(0); float a = 9., b = 9., id = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), h = vec2(th1(i + g), th1(i + g + 41.3)), r = g + .15 + h * .7 - f; float d = dot(r, r); if (d < a) { b = a; a = d; id = h.x; m = r; } else if (d < b) b = d; } return vec3(sqrt(b) - sqrt(a), id, -m.y); }   // borde, tono y luz de cada bloque` : ''}`)
@@ -333,7 +347,11 @@ vec3 rk1(vec2 p){ vec2 i = floor(p), f = fract(p), m = vec2(0); float a = 9., b 
   { float tV = tn1(q * .035 + 7.3) * .65 + tn1(q * .12 + 3.1) * .35;   // arena de varios tonos: ámbar tostado y arena clara
     diffuseColor.rgb *= mix(vec3(.8, .7, .58), vec3(.98, .95, .9), smoothstep(.25, .7, tV)); }` : kind === 'ceniza' ? `
   { float tV = tn1(q * .045 + 7.3) * .65 + tn1(q * .15 + 3.1) * .35;   // de basalto oscuro a ceniza gris clara
-    diffuseColor.rgb *= mix(vec3(.66, .62, .62), vec3(1.2, 1.2, 1.24), smoothstep(.28, .74, tV)); }` : ''}
+    diffuseColor.rgb *= mix(vec3(.66, .62, .62), vec3(1.2, 1.2, 1.24), smoothstep(.28, .74, tV)); }` : kind === 'hielo' ? `
+  { float n1 = tn1(q * .055 + 3.7) * .62 + tn1(q * .19 + 9.1) * .28 + tn1(q * .9) * .1; tAs = smoothstep(.5, .6, n1);   // bancos de ceniza posada sobre el hielo, con ondas de viento y borde de escarcha
+    float bo = smoothstep(.44, .5, n1) * (1. - smoothstep(.5, .57, n1)), on = sin(q.x * 1.5 + q.y * .7 + tn1(q * .3) * 7.);
+    vec3 hi = diffuseColor.rgb * mix(vec3(.17, .32, .4), vec3(.44, .56, .6), smoothstep(.12, .46, n1)), as = vec3(.3, .283, .29) * (.9 + .09 * on + .32 * (tn1(q * .4) - .5)) * (.8 + .4 * tH);
+    diffuseColor.rgb = mix(hi, as, tAs); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .54, .57), bo * .5); tH = mix(tH, .5 + on * .05, tAs); }` : ''}
   if (vCam > .001) { // camino: su propia textura, borde irregular y suave
     vec3 tc = texture2D(tCam, q * .16).rgb; float tv = vCam + (tn1(q * .35) - .5) * .45 + (tn1(q * 1.3) - .5) * .14, tw = smoothstep(.5, .58, tv);
     float trim = smoothstep(.42, .5, tv) * (1. - smoothstep(.58, .7, tv));   /* borde definido: filo un poco más oscuro, como tierra pisada junto al pasto */
@@ -346,7 +364,7 @@ vec3 rk1(vec2 p){ vec2 i = floor(p), f = fract(p), m = vec2(0); float a = 9., b 
       rk = mix(rk, uRisco * vec3(.72, .86, 1.12), smoothstep(-6., -21., vTW.y) * .7); rk *= mix(.74, 1., smoothstep(.0, -1.4, vTW.y));
       diffuseColor.rgb = mix(diffuseColor.rgb, rk, rS); tH = mix(tH, c, rS); } }` : ''}
 }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (.5 - tH) * .5, .35, 1.);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (.5 - tH) * .5, .35, 1.);' + (kind === 'hielo' ? '\nroughnessFactor = mix(.34, .95, max(tAs, smoothstep(.4, .6, vCam)));' : ''))
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { vec3 dqX = dFdx(-vViewPosition), dqY = dFdy(-vViewPosition); float dhX = dFdx(tH), dhY = dFdy(tH);
   vec3 tR1 = cross(dqY, normal), tR2 = cross(normal, dqX); float tDt = dot(dqX, tR1);
