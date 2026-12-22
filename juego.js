@@ -956,7 +956,7 @@ function think() {
     else me.attacking = true;
   }
   if ((G.auto || G.qauto) && me.hp < m.hp * .45) drink();
-  if (hunting && G.tgt && !me.act && dist(me, G.tgt) < 10) {
+  if (hunting && G.tgt && me.queued == null && dist(me, G.tgt) < 10) {   // con un golpe en curso la habilidad queda en cola: a velocidad alta casi nunca hay un hueco
     for (let i = 0; i < G.sks.length; i++) { const k = G.sks[i]; if (!k || S.L < k.un || G.cds[i] > G.t || me.sp < k.r.sp + 4) continue; const t = k.s.t;
       if (t === 'cura' && me.hp > m.hp * .6) continue; if (t === 'mov') continue; if ((t === 'area' || t === 'invoca') && dist(me, G.tgt) > 3.2) continue;
       if (['golpe', 'remate', 'carga'].includes(t) && dist(me, G.tgt) > Math.max(m.range, 2.6) + .5) continue; useSkill(i); break }
