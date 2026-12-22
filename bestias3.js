@@ -84,6 +84,14 @@
     boca: g => { mejilla(g, 44, 120, 30); mejilla(g, 212, 120, 30); g.strokeStyle = '#2a4a1c'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(52, 108); g.quadraticCurveTo(90, 134, 128, 120); g.quadraticCurveTo(166, 134, 204, 108); g.stroke() },
     mas(z) { NEN(z, 'cabeza', [0, .865, .14], .27, ['#1f6a3a', '#4cb85a'], [-PI2 - .08, 0, .8]); LOTO(z, 'cabeza', [.06, .9, .12], .15, ['#e04a90', '#ff9ac8', '#ffffff']); z.P('cabeza', faceta(.026, 1.4), 'joya', ['#4ac8e8', '#e8ffff'], [-.14, .905, .24]); for (const s of [-1, 1]) { z.P('pecho', petalo(.2, .075, { per: REDON, copa: .5, th: .03 }), 'pano', ['#8e1420', '#f04a3c', '#ff9a7a'], [0, .3, .4], [.15, 0, -s * 1.35], 1, { u: 1 }); z.P('pecho', petalo(.2, .045, { per: CINTA, th: .02 }), 'pano', ['#f04a3c', '#b02030', '#ffd65a'], [0, .29, .4], [Math.PI - .15, 0, s * .45], 1, { u: 1 }) } z.P('pecho', esf(.055), 'oro', ORO, [0, .29, .43]) }
   })];
+  // ===== Marismas de Ónix (50–58) =====
+  const ONX = ['#0e0c16', '#2e2a44', '#8a80c0'], JADE = ['#0a8a6a', '#4affd8', '#e0fff6'], PERN = ['#14121c', '#4a4468', '#e8e0ff'];
+  D.sapo_onix = [z => sapo(z, {
+    k: 'sapoo', rugoso: 1, piel: ['#16141f', '#3a3456', '#7a72a8'], pan: ['#b8b0d8', '#e8e4f8'], manc: ['#2affc8', '#c8fff0'], man: [[.2, -.2, .07], [-.18, -.28, .08], [.03, -.36, .06], [.3, -.16, .05], [-.32, -.12, .055], [.14, -.42, .05], [-.06, -.18, .05]], ojo: ojoSolo('#4affd8', 1),
+    boca: g => { g.strokeStyle = '#0c0a14'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(48, 112); g.quadraticCurveTo(128, 96, 208, 112); g.stroke(); for (const x of [92, 164]) colmi(g, x, 106, 7, 14) },
+    mas(z) { for (let i = 0; i < 5; i++) { const a = (i - 2) * .38; z.P('cabeza', cristal(.17 - Math.abs(i - 2) * .025, .03, 6), 'joya', ONX, [Math.sin(a) * .16, .86, .06 + Math.cos(a) * .1], [.2, 0, -a * .6]) }
+      for (let i = 0; i < 6; i++) { const a = i * 1.05; z.P('lomo', esf(.032, .5), 'joya', PERN, [Math.cos(a) * .14, .7, -.28 + Math.sin(a) * .12]) } z.P('cabeza', faceta(.03, 1.4), 'joya', JADE, [0, .9, .24]); z.polvo('lomo', '#4affd8', [0, .6, 0], .6, 8, .014) }
+  })];
   D.sapo_madre = [z => {
     const mn = []; for (let i = 0; i < 24; i++) { const a = i * 2.4, r = .08 + .26 * ((i * .618) % 1); mn.push([Math.cos(a) * r * 1.1, -.16 + Math.sin(a) * r * 1.05, .03 + .03 * ((i * .37) % 1)]) }
     sapo(z, {
@@ -112,6 +120,28 @@
       g.fillStyle = '#3a1428'; g.beginPath(); g.moveTo(78, 168); g.quadraticCurveTo(128, 154, 178, 168); g.quadraticCurveTo(168, 204, 128, 204); g.quadraticCurveTo(88, 204, 78, 168); g.fill(); g.fillStyle = '#ff7a8a'; g.beginPath(); g.ellipse(128, 196, 24, 9, 0, 0, 7); g.fill(); for (const s of [-1, 1]) colmi(g, 128 + s * 34, 164, 10, 24); for (const x of [112, 128, 144]) colmi(g, x, 160, 7, 10)
     }, p.k); p.mas(z)
   }
+  D.matriarca_onix = [z => {
+    const mn = []; for (let i = 0; i < 26; i++) { const a = i * 2.4, r = .08 + .26 * ((i * .618) % 1); mn.push([Math.cos(a) * r * 1.1, -.16 + Math.sin(a) * r * 1.05, .03 + .03 * ((i * .37) % 1)]) }
+    sapo(z, {
+      k: 'sapomo', rugoso: 1, piel: ['#100e18', '#2c2842', '#6a6298'], pan: ['#a8a0d0', '#dcd8f4'], manc: ['#2affc8', '#d8fff4'], man: mn, ojo: ojoSolo('#4affd8', 1),
+      boca: g => { g.strokeStyle = '#0a0810'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.moveTo(34, 124); g.quadraticCurveTo(128, 88, 222, 124); g.stroke(); for (const x of [66, 100, 156, 190]) colmi(g, x, 108 + Math.abs(x - 128) * .08, 8, 18) },
+      mas(z) {
+        // corona de perlas negras y ónix, con una gema de jade al frente
+        z.P('cabeza', toro(.16, .028, 32), 'oro', ['#3a3458', '#a8a0e0'], [0, .79, .08], [1.5, 0, 0]);
+        for (let i = 0; i < 9; i++) { const a = (i - 4) * .34; z.P('cabeza', cristal(.3 - Math.abs(i - 4) * .03, .036, 6), 'joya', ONX, [Math.sin(a) * .16, .8, .08 + Math.cos(a) * .15], [.25, 0, -a * .5]); z.P('cabeza', esf(.03, .5), 'joya', PERN, [Math.sin(a) * .17, .78, .09 + Math.cos(a) * .16]) }
+        z.P('cabeza', faceta(.055, 1.3), 'joya', JADE, [0, .83, .25]);
+        for (let i = 0; i < 14; i++) { const a = i * 1.9, x = Math.cos(a) * .17, q = -.3 + Math.sin(a) * .15; z.L(['lomo'], [[x, .66, q], [x * 1.2, .98, q - .02], [x * 1.5 + .02, 1.2 + .08 * (i % 3), q - .07]], u => .026 * (1 - u * .85), 'joya', ['#1a1828', '#5a5290', '#c8c0ff'], { n: 8, s: 6 }) }
+        for (const s of [-1, 1]) { z.P('cabeza', toro(.05, .012, 18), 'oro', ['#3a3458', '#a8a0e0'], [s * .41, .46, .22], [0, .8, 0]); z.P('cabeza', faceta(.03, 1.5), 'joya', JADE, [s * .42, .38, .23]) }
+        for (let i = 0; i < 11; i++) { const a = (i - 5) * .23; z.P('pecho', esf(.038, .5), 'joya', i % 2 ? JADE : PERN, [Math.sin(a) * .36, .36 - .1 * Math.cos(a * 1.6), .16 + Math.cos(a) * .27]) } z.polvo('lomo', '#4affd8', [0, .7, 0], .85, 14, .018)
+      }
+    })
+  }];
+  D.golem_onix = [z => golem(z, {
+    k: 'golemo', t: 'joya', r: ['#0e0c16', '#2c2840', '#6a6090'], r2: ['#141220', '#3a3456'], oro: ['#2a6a5a', '#6affd8'], nuc: ['#0a8a6a', '#6affe0', '#ffffff'], luz: '#6affe0',
+    hombro(k, l, s, e) { for (let i = 0; i < 5; i++) k('brazo' + e, cristal(.5 - i * .06, .075, 6), 'joya', ['#1a1630', '#6a5ac0', '#d8d0ff'], [s * (.38 + i * .06), 1.92 - i * .05, -.04 + (i % 2) * .1], [(i % 2) * .3 - .15, 0, -s * (.35 + i * .12)]);
+      for (let i = 0; i < 3; i++) l(['brazo' + e], [[s * .34, 1.7 - i * .12, .2], [s * .46, 1.62 - i * .12, .24], [s * .52, 1.48 - i * .12, .2]], .012, 'luz', '#6affe0', { n: 6, s: 4 }) },
+    mas(k) { for (let i = 0; i < 5; i++) k('cabeza', cristal(.32 - Math.abs(i - 2) * .06, .055, 6), 'joya', ['#1a1630', '#6a5ac0', '#d8d0ff'], [(i - 2) * .1, 2.16 - Math.abs(i - 2) * .03, .06], [-.15, 0, -(i - 2) * .25]); for (const s of [-1, 1]) k('cabeza', faceta(.04, 1.3), 'joya', JADE, [s * .1, 2.0, .22]) }
+  })];
   D.yeti = [z => yeti(z, {
     k: 'yeti', pelo: ['#7a94d8', '#dcecff', '#ffffff'], piel: ['#5a8ad0', '#a0d0f4'], cuerno: ['#3a6ae0', '#8ad0ff', '#ffffff'], garra: ['#4a6ac8', '#e0f4ff'], ojo: '#4adcff',
     mas(z) { z.P('cuello', toro(.3, .075, 30), 'pano', ['#8e1420', '#f0503c', '#ffa080'], [0, 1.58, .1], [1.25, 0, 0], [1.1, 1, 1]); z.P('pecho', petalo(.5, .1, { per: CINTA, curva: .25, th: .03 }), 'pano', ['#f0503c', '#c82c2c', '#ffd65a'], [.2, 1.54, .38], [2.95, 0, .2], 1, { u: 1 }); z.P('pelvis', toro(.35, .04, 30), 'cuero', ['#5a2c1c', '#b0683c'], [0, 1.02, 0], [1.57, 0, 0], [1.05, .95, 1]); for (const x of [-.12, 0, .12]) z.L(['pelvis'], [[x, 1, .34], [x, .9, .38], [x * 1.1, .8, .36]], u => .035 * (1 - u * .85), 'liso', HUES, { n: 6 }); z.polvo('pecho', '#e8f8ff', [0, 1.4, 0], .9, 10, .022) }

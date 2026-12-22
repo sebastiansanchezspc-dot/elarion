@@ -303,9 +303,9 @@ const PROG = (() => {
   // ----- Mapa del mundo: un reino pintado a lo ancho; los nombres son HTML nítido -----
   const MW = 1600, MH2 = 860;
   const SITIO = { fortaleza: [852, 112], forja: [1330, 176], norte: [420, 168], picos: [640, 206], ceniza: [1086, 230], pantano: [372, 408], bosque: [628, 440], cripta: [846, 376],
-    lumen: [236, 640], pradera: [512, 640], dunas: [852, 618], gruta: [1112, 504], ambar: [1010, 712], templo: [1392, 500] };
+    lumen: [236, 640], pradera: [512, 640], dunas: [852, 618], gruta: [1112, 504], ambar: [1010, 712], templo: [1392, 500], marisma: [1397, 367], catacumbas: [1386, 690] };
   const BIO = { lumen: '#8fbf5a', pradera: '#86b850', bosque: '#3f7f42', cripta: '#54506a', dunas: '#e2bd80', ambar: '#dcb47a', gruta: '#9490b4', templo: '#2f7f86',
-    pantano: '#66763e', norte: '#e2eaf2', picos: '#ecf1f7', fortaleza: '#cbd6e2', ceniza: '#77503f', forja: '#633c30' };
+    pantano: '#66763e', norte: '#e2eaf2', picos: '#ecf1f7', fortaleza: '#cbd6e2', ceniza: '#77503f', forja: '#633c30', marisma: '#2e3a3c', catacumbas: '#1e2a2c' };
   function vMundo() {
     const ids = Object.keys(SITIO).filter(id => MAPAS[id]); st.mu = null;
     body().innerHTML = `<div class="mu"><div class="mu-v"><div class="mu-w"><div class="mu-nub a"></div><div class="mu-nub b"></div>${ids.map(id => { const m = MAPAS[id], [x, y] = SITIO[id];

@@ -723,7 +723,7 @@ function bolsa() {
       if (a === 'ple' && S.plE) { S.plE--; const p = freeSpot(5); G.me.x = p.x; G.me.z = p.z; G.me.dest = null; G.tgt = null; heroFxEvent('blink', G.me.P, '#bfe4ff'); $i('win').hidden = true } updHud(true) });
 }
 const MUNDO_POS = { fortaleza: [1, 0], forja: [2, 0], norte: [0, 1], picos: [1, 1], ceniza: [2, 1], pantano: [0, 2], bosque: [1, 2], cripta: [2, 2],
-  lumen: [0, 3], pradera: [1, 3], dunas: [2, 3], gruta: [3, 3], ambar: [2, 4], templo: [2, 5] };
+  lumen: [0, 3], pradera: [1, 3], dunas: [2, 3], gruta: [3, 3], ambar: [2, 4], templo: [2, 5], marisma: [3, 1], catacumbas: [3, 0] };
 function mapaMundo() {
   if (typeof PROG !== 'undefined') return PROG.mundo();
   const cx = c => 2 + c * 24.5, cy = r => 1.5 + r * 16.4, ctr = id => [cx(MUNDO_POS[id][0]) + 11, cy(MUNDO_POS[id][1]) + 6.5];

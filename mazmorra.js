@@ -58,8 +58,8 @@ const MAZ = (() => {
     const t = mk(cv, 1); t.userData = { normal: mk(nc, 0) }; return TEX[key] = t;
   }
   // alfombra procesional: roja gastada con borde dorado y motivo central
-  const texAlfombra = () => ctex('alfombra', 128, 512, (g, w, h) => {
-    g.fillStyle = '#4a1014'; g.fillRect(0, 0, w, h);
+  const texAlfombra = (fondo = '#4a1014') => ctex('alfombra' + fondo, 128, 512, (g, w, h) => {
+    g.fillStyle = fondo; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,200,160'},${Math.random() * .06})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 6 + Math.random() * 10) }
     g.fillStyle = '#b08a3a'; g.fillRect(8, 0, 6, h); g.fillRect(w - 14, 0, 6, h); g.fillStyle = '#2a0a0c'; g.fillRect(16, 0, 3, h); g.fillRect(w - 19, 0, 3, h);
     g.strokeStyle = '#c09a48'; g.lineWidth = 3; for (let y = 64; y < h; y += 128) { g.beginPath(); g.moveTo(w / 2, y - 34); g.lineTo(w / 2 + 26, y); g.lineTo(w / 2, y + 34); g.lineTo(w / 2 - 26, y); g.closePath(); g.stroke(); g.beginPath(); g.arc(w / 2, y, 7, 0, 7); g.stroke() }
@@ -257,7 +257,7 @@ vec4 sillar(vec2 p, vec2 tam){ float fila = floor(p.y / tam.y); p.x += mod(fila,
       im.castShadow = true; im.receiveShadow = true; g.add(im) }
 
     // alfombra procesional por el eje central (sólo donde no hay muros)
-    if (estilo === 'cripta') { const aM = new T.MeshStandardMaterial({ map: texAlfombra(), roughness: 1 }); aM.color.setScalar(.75); aM.userData.done = 1; aM.map.repeat.set(1, 1);
+    if (estilo === 'cripta') { const aM = new T.MeshStandardMaterial({ map: texAlfombra(mp.alfombra), roughness: 1 }); aM.color.setScalar(.75); aM.userData.done = 1; aM.map.repeat.set(1, 1);
       let z0 = null; const tramo = (za, zb) => { const L = za - zb; if (L < 6) return; const t = aM.map.clone(); t.needsUpdate = true; t.repeat.set(1, L / 9); const m2 = aM.clone(); m2.map = t; const m = new T.Mesh(new T.PlaneGeometry(3, L), m2); m.rotation.x = -Math.PI / 2; m.position.set(0, .07, (za + zb) / 2); m.receiveShadow = true; g.add(m) };
       for (let z = Hh / 2 - 8; z > -Hh / 2 + 15.4; z -= 1) { const bloq = obs.some(o => o.hw != null && Math.abs(o.x) < o.hw + 1.7 && Math.abs(z - o.z) < o.hd + .5); if (!bloq && z0 == null) z0 = z; if ((bloq || z <= -Hh / 2 + 16.4) && z0 != null) { tramo(z0, z); z0 = null } } }
 
@@ -279,7 +279,7 @@ vec4 sillar(vec2 p, vec2 tam){ float fila = floor(p.y / tam.y); p.x += mod(fila,
     const bz = -Hh / 2 + 17;
     if (estilo !== 'gruta') { const tar = new T.Group(); g.add(tar); const losa = mamposteria(Object.assign(new T.MeshStandardMaterial({ color: lin(estilo === 'templo' ? '#86b4ac' : mp.piedra || '#7a7068'), roughness: .85 }), { userData: { done: 1, lin: 1 } })), filo = new T.MeshStandardMaterial({ color: lin('#c89a4a'), roughness: .35, metalness: .85 }); filo.userData.done = 1; filo.userData.lin = 1; filo.envMap = envMap();
       for (let i = 0; i < 3; i++) { const r = 7.2 - i * 1.3, m = new T.Mesh(new T.CylinderGeometry(r, r + .12, .32, 48), losa), f = new T.Mesh(new T.TorusGeometry(r - .03, .05, 6, 64), filo); m.position.set(0, .16 + i * .32, -Hh / 2 + 8.4); f.rotation.x = Math.PI / 2; f.position.set(0, .32 + i * .32, -Hh / 2 + 8.4); m.receiveShadow = m.castShadow = true; tar.add(m, f) } obs.push({ x: 0, z: -Hh / 2 + 8.4, r: 6.9 }) }
-    const ru = runePlane(13, estilo === 'templo' ? lin('#5ad8c8') : lin(mp.luz === '#7fd8ff' ? '#7fd8ff' : '#ff5a3a'), .55); ru.position.set(0, .09, bz + 8); g.add(ru); porTick.push(t => { ru.rotation.z = t * .15; ru.material.opacity = .4 + Math.sin(t * 1.6) * .12 });
+    const ru = runePlane(13, mp.runa ? lin(mp.runa) : estilo === 'templo' ? lin('#5ad8c8') : lin(mp.luz === '#7fd8ff' ? '#7fd8ff' : '#ff5a3a'), .55); ru.position.set(0, .09, bz + 8); g.add(ru); porTick.push(t => { ru.rotation.z = t * .15; ru.material.opacity = .4 + Math.sin(t * 1.6) * .12 });
     brasero(-10, bz + 2, 1.35); brasero(10, bz + 2, 1.35);
 
     // luces reales: unas pocas, siguen a los fuegos más cercanos al héroe
