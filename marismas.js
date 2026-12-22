@@ -45,10 +45,10 @@
     cielo: ['#56628a', '#b4c4b8'], niebla: ['#7a8e86', 26, 135], sol: .86,
     suelo: ['#3a5650', '#566e56'], sueloTipo: 'pasto', camino: '#7a7058',
     caminos: [[[-120, 0], [-50, 8], [0, -6], [10, -60], [0, -120]], [[0, -6], [60, 30], [84, 76]]],
-    claro: { x: 84, z: 76, r: 22 }, lago: { x: -40, z: 60, r: 22, c: '#1c3a3e' }, orilla: '#2a2a26',
+    claro: { x: 84, z: 76, r: 22 }, lago: { x: -40, z: 60, r: 22, c: '#2f6468' }, orilla: '#2a2a26',
     portales: [{ x: -116, z: 0, a: 'ceniza', tx: 108, tz: 60, n: 'Tierras de Ceniza' }, { x: 0, z: -116, a: 'catacumbas', tx: 0, tz: 64, n: 'Catacumbas del Rey Ahogado' }],
     mobs: [['sapo_onix', 16], ['turbero', 12], ['fatuo', 10], ['guardia_ahogado', 8], ['golem_onix', 5], ['matriarca_onix', 1, { x: 84, z: 76 }]],
-    deco: { roble_cien: 110, pino_osc: 60, arbusto_osc: 180, junco: 1100, hongo_cien: 260, tronco: 50, roca_ceniza: 70, pasto_osc: 900 },
+    deco: { roble_cien: 110, arbol_onix: 60, arbusto_osc: 180, junco: 1100, hongo_cien: 260, tronco: 50, roca_ceniza: 70, pasto_osc: 900 },
     spawn: [-108, 0] };
   MAPAS.catacumbas = { n: 'Catacumbas del Rey Ahogado', tipo: 'mazmorra', estilo: 'cripta', w: 90, h: 150, seed: 97, amp: 0, lv: '54–58',
     cielo: ['#08161a', '#12282c'], niebla: ['#0c1e22', 14, 80], sol: .55, luz: '#4affd8', piedra: '#4a5a5c', alfombra: '#0e3236', runa: '#4affd8',
@@ -64,7 +64,7 @@
     arbusto_onix: ['natura', ['arbusto1'], 0, [.5, 1], '#36584c', 0, 1],
     roca_onix: ['natura', ['roca1', 'roca2', 'roca3'], .6, [.35, 1.1], '#4a4658', 0, 1],
     hongo_onix: ['natura', ['hongo'], 0, [.8, 2.2], '#3aa890', 0, 0],
-    arbol_onix: ['natura', ['pino_oscuro'], .4, [.55, .9], '#55605a', 1, 1],
+    arbol_onix: ['natura', ['pino_oscuro'], .4, [.6, 1.05], '#a2b4aa', 1, 1],
     junco_onix: ['natura', ['pasto_oscuro'], 0, [1.4, 2.6], '#5a7a6a', 0, 0],
   });
   MAPAS.marisma.deco = { roble_cien: 55, arbol_onix: 80, arbusto_onix: 170, junco_onix: 900, junco: 300, hongo_onix: 160, hongo_cien: 50, tronco: 50, roca_onix: 80, cristal_onix: 45, pasto_osc: 900 };
@@ -72,7 +72,7 @@
   MAPAS.marisma.pozas = 26;
   // agua quieta y negra: borde que se funde con el suelo, reflejo frío del cielo y ondas lentas
   const poza = r => { const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: true,
-    uniforms: Object.assign({ uT: { value: 0 }, uR: { value: r }, uA: { value: new T.Color('#1a3236').convertSRGBToLinear() }, uB: { value: new T.Color('#8ab0b4').convertSRGBToLinear() } }, T.UniformsLib.fog),
+    uniforms: Object.assign({ uT: { value: 0 }, uR: { value: r }, uA: { value: new T.Color('#2c4c4c').convertSRGBToLinear() }, uB: { value: new T.Color('#8ab0b4').convertSRGBToLinear() } }, T.UniformsLib.fog),
     vertexShader: 'varying vec2 vP; varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){ vP = position.xy; vW = (modelMatrix * vec4(position, 1.)).xyz; vec4 mvPosition = viewMatrix * vec4(vW, 1.); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
     fragmentShader: 'uniform float uT, uR; uniform vec3 uA, uB; varying vec2 vP; varying vec3 vW;\n#include <fog_pars_fragment>\nvoid main(){ float d = length(vP) / uR; float n = sin(vP.x * 1.7 + uT * .6 + sin(vP.y * 1.3 + uT * .3)) * .5 + .5; float o = sin(vW.x * .9 + vW.z * .7 + uT * .8) * .5 + .5;\n vec3 c = mix(uA, uB, smoothstep(.15, 1., 1. - d) * .25 + n * .12 + pow(o, 8.) * .18); float a = smoothstep(1., .72, d) * .9; gl_FragColor = vec4(c, a);\n#include <fog_fragment>\n}' });
     m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; m.userData.done = 1; return m };
@@ -81,7 +81,7 @@
     const mp = MAPAS[id]; if (!mp.pozas) return base(id);
     // primero se eligen los sitios, así el pasto y el camino los dejan libres (si no, el pasto crece encima del agua)
     let sd = mp.seed * 977; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-    const lejos = (x, z) => distCaminos(mp, x, z) > 6 && Math.hypot(x - mp.lago.x, z - mp.lago.z) > mp.lago.r + 6 && Math.hypot(x - mp.claro.x, z - mp.claro.z) > mp.claro.r + 4 && mp.portales.every(p => Math.hypot(x - p.x, z - p.z) > 10) && Math.hypot(x - mp.spawn[0], z - mp.spawn[1]) > 10;
+    const lejos = (x, z) => distCaminos(mp, x, z) > 6 && lagoD(mp, x, z) > mp.lago.r + 6 && Math.hypot(x - mp.claro.x, z - mp.claro.z) > mp.claro.r + 4 && mp.portales.every(p => Math.hypot(x - p.x, z - p.z) > 10) && Math.hypot(x - mp.spawn[0], z - mp.spawn[1]) > 10;
     const sitios = [];
     for (let i = 0; i < 400 && sitios.length < mp.pozas; i++) {
       const x = (R() - .5) * (mp.w - 30), z = (R() - .5) * (mp.h - 30), r = 2.2 + R() * 3.8;

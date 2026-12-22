@@ -138,12 +138,13 @@ function blocked(x, z, r) { const [a, b] = collide(x, z, r); return Math.hypot(a
 // Da un paso hacia (tx,tz). Si algo lo frena, rodea el obstáculo por un lado.
 // Si el lago queda entre medio, el destino inmediato es un punto de la orilla: lo rodea por el lado más corto.
 function porLaOrilla(e, tx, tz) {
-  const L = G.W.mp.lago; if (!L) return null; const R = L.r + 1.5; let ax = tx - L.x, az = tz - L.z, D1 = Math.hypot(ax, az);
-  if (D1 < R) { if (D1 < .01) { ax = e.x - L.x || 1; az = e.z - L.z; D1 = Math.hypot(ax, az) } ax *= R / D1; az *= R / D1; tx = L.x + ax; tz = L.z + az }   // tocaste el agua: va a la orilla
+  const L = G.W.mp.lago; if (!L) return null; const sd = G.W.mp.seed || 1, RA = (x, z) => lagoRA(L, Math.atan2(z, x), sd) + 1.5; let ax = tx - L.x, az = tz - L.z, D1 = Math.hypot(ax, az);
+  let R = RA(ax, az); if (D1 < R) { if (D1 < .01) { ax = e.x - L.x || 1; az = e.z - L.z; D1 = Math.hypot(ax, az) } ax *= R / D1; az *= R / D1; tx = L.x + ax; tz = L.z + az }   // tocaste el agua: va a la orilla
   const ex = e.x - L.x, ez = e.z - L.z, D0 = Math.hypot(ex, ez), dx = tx - e.x, dz = tz - e.z, l2 = dx * dx + dz * dz; if (l2 < .05 || D0 < .01) return [tx, tz, 0];
-  const k = Math.max(0, Math.min(1, -(ex * dx + ez * dz) / l2)); if (Math.hypot(ex + dx * k, ez + dz * k) > R - .15) return [tx, tz, 0];
+  const k = Math.max(0, Math.min(1, -(ex * dx + ez * dz) / l2)); { let cruza = false; for (let i = 0; i <= 12 && !cruza; i++) { const u = Math.min(1, Math.max(0, k + (i / 6 - 1) * Math.min(1, L.r / Math.sqrt(l2)))), px = ex + dx * u, pz = ez + dz * u; cruza = Math.hypot(px, pz) < RA(px, pz) - .15 } if (!cruza) return [tx, tz, 0] }   // orilla irregular: se revisa el tramo
+  R = L.r * 1.2 + 1.5;
   const a0 = Math.atan2(ez, ex); let da = Math.atan2(az, ax) - a0; da = Math.atan2(Math.sin(da), Math.cos(da));
-  const a = a0 + Math.sign(da || 1) * Math.min(Math.abs(da), Math.acos(Math.min(1, R / D0)) + .22), q = R + .35; return [L.x + Math.cos(a) * q, L.z + Math.sin(a) * q, 1];
+  const a = a0 + Math.sign(da || 1) * Math.min(Math.abs(da), Math.acos(Math.min(1, R / D0)) + .22), q = Math.max(...[0, .25, .5, .75, 1, 1.3].map(u => RA(Math.cos(a0 + (a - a0) * u), Math.sin(a0 + (a - a0) * u)))) + 1.1; return [L.x + Math.cos(a) * q, L.z + Math.sin(a) * q, 1];
 }
 function stepTo(e, tx, tz, dt, spd) {
   if (e.detour) { e.detour.t -= dt; if (e.detour.t <= 0) e.detour = null; else { tx = e.detour.x; tz = e.detour.z } }
@@ -327,7 +328,7 @@ function freeSpot(minD = 16) {
   const W = G.W, mp = W.mp; for (let i = 0; i < 60; i++) {
     const x = rnd(-W.W / 2 + 8, W.W / 2 - 8), z = rnd(-W.Hh / 2 + 8, W.Hh / 2 - 8);
     if (mp.portales.some(p => Math.hypot(p.x - x, p.z - z) < minD) || Math.hypot(mp.spawn[0] - x, mp.spawn[1] - z) < minD) continue;
-    if (mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 2) continue; if (blocked(x, z, .8)) continue; return { x, z } }
+    if (mp.lago && lagoD(mp, x, z) < mp.lago.r + 2) continue; if (blocked(x, z, .8)) continue; return { x, z } }
   return { x: 0, z: 0 };
 }
 function killMob(m) {
@@ -564,7 +565,8 @@ function changeMap(id, x, z) {
   G.W.g.traverse(n => { if (!n.isMesh || n.name === 'suelo' || libres.has(n)) return; const ms = Array.isArray(n.material) ? n.material : [n.material];
     if (ms.some(m => !m || m.transparent || /follaje|hoja|agua|luz|tela/.test(m.name || ''))) return;
     // una entrada por pieza con su esfera real: la cámara sólo revisa las que tiene al lado (antes recorría los triángulos de todo el mapa, ~50 ms por cuadro)
-    if (n.userData.far === -1) return; const g = n.geometry, at = g.attributes.position; if (!at) return;
+    if (n.userData.far === -1 || n.userData.items) return;   // los árboles no empujan la cámara: se abren solos (occlude y hueco)
+    const g = n.geometry, at = g.attributes.position; if (!at) return;
     const bs = at._bs || (at._bs = new T.Box3().setFromBufferAttribute(at).getBoundingSphere(new T.Sphere())), k = n.isInstancedMesh ? n.count : 1, M = new T.Matrix4();
     for (let i = 0; i < k; i++) { if (n.isInstancedMesh) { n.getMatrixAt(i, M); M.premultiply(n.matrixWorld) } else M.copy(n.matrixWorld);
       const r = bs.radius * M.getMaxScaleOnAxis(); if (r < 1.1) continue;
@@ -842,7 +844,7 @@ const _hide = new T.Matrix4().makeScale(0, 0, 0);
 // Rendimiento: celdas de pasto y decoración lejos del jugador no se dibujan (las fuera de cámara ya las descarta three).
 function cullDeco() {
   const me = G.me, rg = PASTO_U.uR.value + 12;
-  for (const im of G.W.g.children) { const u = im.userData; if (!u.cc) continue; const f = u.far < 0 ? rg : u.far; im.visible = !f || Math.hypot(u.cc[0] - me.x, u.cc[1] - me.z) < f }
+  for (const im of G.W.g.children) { const u = im.userData; if (!u.cc) continue; const f = u.far < 0 ? rg : u.far; const d = Math.hypot(u.cc[0] - me.x, u.cc[1] - me.z); im.visible = !f || d < f; if (u.N) im.count = Math.ceil(u.N * PASTO_RALO(Math.max(0, d - 13))) }
 }
 // Celular: los salones y el héroe son escenas livianas y a pantalla completa; se dibujan a la resolución real de la pantalla
 // (hasta 2,5) para que el ítem y los bordes se vean nítidos sin suavizado por hardware. Al cerrar vuelve la del mundo.
@@ -854,7 +856,7 @@ function nitidezMenu(on) {
 // Calidad automática: si durante 3 s el juego va bajo 40 fps, baja un escalón (resolución → sombras chicas y menos pasto → sin sombras).
 const AUTO = { t: 0, n: 0, espera: 4 };
 function autoCalidad(rdt) {
-  if (document.hidden || AUTO.fija || GFX.nivel >= 3 || GFX.cal === 'ultra') return; if (enMenu()) { AUTO.t = AUTO.n = 0; return }   // con un menú abierto no se toca: cada cambio congela un momento
+  if (document.hidden || AUTO.fija || GFX.nivel >= (GFX.cal === 'ultra' ? 1 : 3)) return;   /* en Ultra sólo puede bajar un paso de resolución: la fluidez manda */ if (enMenu()) { AUTO.t = AUTO.n = 0; return }   // con un menú abierto no se toca: cada cambio congela un momento
   AUTO.t += rdt; AUTO.n++; if (AUTO.t < 3) return;
   const fps = AUTO.n / AUTO.t; AUTO.t = 0; AUTO.n = 0; if (AUTO.espera > 0) { AUTO.espera--; return }
   // si bajar la resolución no ayudó, es el equipo el que va fijo (ahorro de batería a 30 fps): se devuelve la nitidez y no se insiste

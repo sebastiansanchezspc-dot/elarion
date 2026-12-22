@@ -80,12 +80,12 @@ const POST = (() => {
     const w = innerWidth, h = innerHeight, pr = R.getPixelRatio();
     const rt = R.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget
       ? new T.WebGLMultisampleRenderTarget(w, h, { format: T.RGBAFormat, type: T.HalfFloatType, stencilBuffer: true }) : undefined;
-    if (rt) rt.samples = GFX.lujo ? 4 : 0;   // en celular los bordes los suaviza el último paso (GRADO), que no gasta memoria
+    if (rt) rt.samples = 0;   // medido 2026-12-21 (GTX 1050): el suavizado por hardware costaba 48 de 69 ms por cuadro; los bordes los suaviza el último paso (GRADO)
     comp = new T.EffectComposer(R, rt); comp.setPixelRatio(pr); comp.setSize(w, h);
     comp.addPass(new T.RenderPass(scene, cam));
     if (GFX.lujo) { bloom = new T.UnrealBloomPass(new T.Vector2(w, h), .42, .45, .93); { const tam = bloom.setSize.bind(bloom); bloom.setSize = (x, y) => tam(x / 2, y / 2); bloom.setSize(w * pr, h * pr) } comp.addPass(bloom) }   // el resplandor es borroso: a media resolución se ve igual y cuesta la cuarta parte
     comp.addPass(new T.ShaderPass(T.GammaCorrectionShader));
-    grade = new T.ShaderPass(GRADE_SHADER); grade.uniforms.uRes.value.set(w * pr, h * pr); grade.uniforms.uSh.value = pr > 1.2 ? .22 : .12; grade.uniforms.uAA.value = GFX.lujo ? 0 : 1; comp.addPass(grade);
+    grade = new T.ShaderPass(GRADE_SHADER); grade.uniforms.uRes.value.set(w * pr, h * pr); grade.uniforms.uSh.value = pr > 1.2 ? .22 : .12; grade.uniforms.uAA.value = 1; comp.addPass(grade);
     addEventListener('resize', () => { comp.setPixelRatio(R.getPixelRatio()); comp.setSize(innerWidth, innerHeight); bloom && bloom.setSize(innerWidth, innerHeight); grade.uniforms.uRes.value.set(innerWidth * R.getPixelRatio(), innerHeight * R.getPixelRatio()) });
   }
   return {
@@ -95,6 +95,7 @@ const POST = (() => {
       if (grade) grade.uniforms.uT.value = performance.now() / 1000;
       try { comp.render() } catch (e) { console.warn('post', e); ok = false; R.render(scene, cam) }
     },
+    get comp() { return comp },
     suelta() { if (comp) { comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); bloom && bloom.dispose() } },
     set(strength, threshold) { if (bloom) { bloom.strength = strength; if (threshold != null) bloom.threshold = threshold } },
   };
@@ -234,6 +235,12 @@ function sueloTex(kind) {
       for (let i = 0; i < cnt; i++) { const x = rnd() * S, y = rnd() * S, r = 3 + rnd() * 6, v = v0 + rnd() * dv;
         at(x, y, r, () => { g.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},${al})`; g.beginPath(); g.ellipse(0, 0, r, r * (.55 + rnd() * .3), rnd() * 3, 0, 7); g.fill() }) }
     g.filter = 'blur(2.6px)'; g.drawImage(c, 0, 0); g.filter = 'none';
+  } else if (kind === 'ceniza') { // ceniza volcánica: placas resecas con grietas finas, grava con volumen y ceniza clara acumulada
+    for (let i = 0; i < 110; i++) { const x = rnd() * S, y = rnd() * S, r = 24 + rnd() * 70, v = rnd() < .5 ? 88 + rnd() * 16 : 140 + rnd() * 26;
+      at(x, y, r, () => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${v | 0},${v | 0},${v | 0},.5)`); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2) }) }
+    for (let i = 0; i < 46; i++) { const x = rnd() * S, y = rnd() * S, a0 = rnd() * 6.283, w = 1.6 + rnd() * 2.4, pts = [[0, 0]]; let a = a0, px = 0, py = 0; for (let k = 0; k < 9; k++) { a += (rnd() - .5) * 1.1; px += Math.cos(a) * 11; py += Math.sin(a) * 11; pts.push([px, py]) }
+      at(x, y, 110, () => { for (const [dx, col, lw] of [[1.4, 'rgba(210,210,210,.35)', w], [0, 'rgba(38,38,38,.75)', w]]) { g.strokeStyle = col; g.lineWidth = lw; g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach(([u, v], k) => k ? g.lineTo(u + dx, v + dx) : g.moveTo(u + dx, v + dx)); g.stroke() } }) }
+    for (let i = 0; i < 260; i++) { const x = rnd() * S, y = rnd() * S, r = 1.6 + rnd() * rnd() * 7, v = 105 + rnd() * 60, ro = rnd() * 3; at(x, y, r + 3, () => { g.rotate(ro); g.fillStyle = 'rgba(20,20,20,.35)'; g.beginPath(); g.ellipse(1.2, 1.6, r * 1.05, r * .75, 0, 0, 7); g.fill(); const gr = g.createRadialGradient(-r * .3, -r * .3, 0, 0, 0, r); gr.addColorStop(0, gray(v + 40)); gr.addColorStop(1, gray(v - 25)); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, r, r * .7, 0, 0, 7); g.fill() }) }
   } else if (kind === 'arena') {
     for (let y = 0; y < S; y += 2) for (let x = 0; x < S; x += 2) { const w = Math.sin((x * .045 + Math.sin(y * .02) * 2.2) * 6.283 / 2.2 + y * .012); if (w > .55) { g.fillStyle = `rgba(255,255,255,${(w - .55) * .35})`; g.fillRect(x, y, 2, 2) } else if (w < -.6) { g.fillStyle = `rgba(0,0,0,${(-w - .6) * .3})`; g.fillRect(x, y, 2, 2) } }
     for (let i = 0; i < 7000; i++) { g.fillStyle = gray(105 + rnd() * 60); g.fillRect(rnd() * S, rnd() * S, 1, 1) }
@@ -272,7 +279,7 @@ function sueloTipo(mp, id) {
 function TERRENO(mp, kind) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, map: sueloTex(kind) });
   if (kind === 'pasto') m.color.setRGB(.68, .74, .46);   // verde de pradera de RO NW (no lima, no oliva sucio)   // ARTE.md §5: oliva, nunca lima
-  const sc = { pasto: .11, arena: .3, nieve: .22, tierra: .36, musgo: .09 }[kind] || .36, bump = { pasto: .1, arena: .4, nieve: .35, tierra: .75, musgo: .08 }[kind] || .6;   // relieve suave: desde la cámara alta el suelo debe verse pintado, no granulado
+  const sc = { pasto: .11, arena: .13, nieve: .22, tierra: .36, musgo: .09, ceniza: .13 }[kind] || .36, bump = { pasto: .1, arena: .4, nieve: .35, tierra: .75, musgo: .08, ceniza: .35 }[kind] || .6;   // relieve suave: desde la cámara alta el suelo debe verse pintado, no granulado
   m.onBeforeCompile = s => {
     s.uniforms.tCam = { value: sueloTex('camino') };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTW; attribute float aCam; varying float vCam;').replace('#include <project_vertex>', '#include <project_vertex>\nvTW = (modelMatrix * vec4(transformed, 1.0)).xyz; vCam = aCam;');
@@ -288,7 +295,11 @@ float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   { float tV = tn1(q * .05 + 7.3) * .65 + tn1(q * .16 + 3.1) * .35;   // pasto de varios tonos: seco, verde y musgo
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, 1.16, .66), smoothstep(.55, .82, tV) * .6);   /* manchas de sol */
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.66, .84, .74), smoothstep(.44, .18, tV) * .6);
-    float tL = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb = mix(vec3(tL), diffuseColor.rgb, .95) * vec3(.98, 1.02, .9); }` : ''}
+    float tL = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb = mix(vec3(tL), diffuseColor.rgb, .95) * vec3(.98, 1.02, .9); }` : kind === 'arena' ? `
+  { float tV = tn1(q * .035 + 7.3) * .65 + tn1(q * .12 + 3.1) * .35;   // arena de varios tonos: ámbar tostado y arena clara
+    diffuseColor.rgb *= mix(vec3(.8, .7, .58), vec3(.98, .95, .9), smoothstep(.25, .7, tV)); }` : kind === 'ceniza' ? `
+  { float tV = tn1(q * .045 + 7.3) * .65 + tn1(q * .15 + 3.1) * .35;   // de basalto oscuro a ceniza gris clara
+    diffuseColor.rgb *= mix(vec3(.66, .62, .62), vec3(1.2, 1.2, 1.24), smoothstep(.28, .74, tV)); }` : ''}
   if (vCam > .001) { // camino: su propia textura, borde irregular y suave
     vec3 tc = texture2D(tCam, q * .16).rgb; float tv = vCam + (tn1(q * .35) - .5) * .45 + (tn1(q * 1.3) - .5) * .14, tw = smoothstep(.5, .58, tv);
     float trim = smoothstep(.42, .5, tv) * (1. - smoothstep(.58, .7, tv));   /* borde definido: filo un poco más oscuro, como tierra pisada junto al pasto */
@@ -347,12 +358,15 @@ function pastoGeo() {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I);
   return PASTO_GEO = g;
 }
+// cuántas matas de un trozo se dibujan según lo cerca que esté su punto más próximo (misma curva que el shader)
+function PASTO_RALO(d) { const R1 = PASTO_U.uR.value * .85, t = Math.max(0, Math.min(1, (d - 13) / (R1 - 13))); return Math.min(1, 1.1 * (1 - .68 * t * t * (3 - 2 * t))) }
 function PASTO(grp, id, mp, H, libre) {
   const cf = PASTO_CFG[id]; if (!cf || !GFX.alta) return;
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: T.DoubleSide, color: new T.Color(.47, .52, .27) }); // briznas del mismo verde que el suelo: se funden como en RO NW
   mat.onBeforeCompile = s => { s.uniforms.uWind = KIT.WIND; s.uniforms.uP = PASTO_U.uP; s.uniforms.uR = PASTO_U.uR;
-    s.vertexShader = 'uniform float uWind; uniform vec3 uP; uniform float uR;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.vertexShader = 'uniform float uWind; uniform vec3 uP; uniform float uR; attribute float aF;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 { vec3 o = instanceMatrix[3].xyz; float d = distance(o.xz, uP.xz); float k = 1. - smoothstep(uR * .62, uR, d);
+  k *= smoothstep(aF, aF + .1, 1.1 * mix(1., .32, smoothstep(13., uR * .85, d)));   /* lejos hay menos matas: se encogen de a poco (PASTO_RALO usa la misma curva) */
   float hy = transformed.y; transformed *= k;
   float ph = uWind * 1.9 + o.x * .23 + o.z * .19; float sw = (sin(ph) * .6 + sin(ph * 2.3 + o.x) * .25) * .16 * hy * hy;
   vec2 aw = o.xz - uP.xz; float ad = length(aw); vec2 push = ad < 1.6 ? normalize(aw + 1e-4) * (1.6 - ad) * .55 * hy : vec2(0.);
@@ -370,12 +384,13 @@ float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.66, .84, .74), smoothstep(.44, .18, tV) * .6); }`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);');
   };
-  mat.customProgramCacheKey = () => 'pasto2'; mat.userData.done = 1;
+  mat.customProgramCacheKey = () => 'pasto3'; mat.userData.done = 1;
   const c0 = new T.Color(cf.c ? cf.c[0] : mp.suelo[0]).convertSRGBToLinear(), c1 = new T.Color(cf.c ? cf.c[1] : mp.suelo[1]).convertSRGBToLinear().multiplyScalar(1.05), tc = new T.Color(), M4 = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), SC = new T.Vector3();
   let sd = (mp.seed || 1) * 977; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const CH = 16, geo0 = pastoGeo(), W = mp.w, Hh = mp.h, dens = cf.d * (GFX.movil ? .7 : 1.3);   /* celular: igual que antes; PC: el doble */   // PC: pasto más tupido
   const nz = (x, z) => Math.sin(x * .09 + mp.seed) * Math.cos(z * .083 - mp.seed) * .5 + Math.sin(x * .021 - z * .027) * .5;
-  for (let cz = -Hh / 2; cz < Hh / 2; cz += CH) for (let cx = -W / 2; cx < W / 2; cx += CH) {
+  const FA = mp.tipo === 'campo' ? CH : 0;   // una celda más por fuera: el pasto sube por la falda y no se corta en línea recta
+  for (let cz = -Hh / 2 - FA; cz < Hh / 2 + FA; cz += CH) for (let cx = -W / 2 - FA; cx < W / 2 + FA; cx += CH) {
     const list = [], flo = []; const n = Math.round(CH * CH * dens);
     for (let i = 0; i < n; i++) { const x = cx + rnd() * CH, z = cz + rnd() * CH, p = .94;   /* menos calvas */ if (rnd() > p || !libre(x, z)) continue;
       const alto = rnd() < .035 + .1 * Math.max(0, nz(x * 2.3, z * 2.3) - .25), s = (cf.h[0] + rnd() * (cf.h[1] - cf.h[0])) * (alto ? 1.9 : 1);   /* matas altas sueltas: rompen la alfombra */ const y = H(x, z) - .02;
@@ -386,7 +401,7 @@ float tn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const geo = new T.BufferGeometry(); for (const k in geo0.attributes) geo.setAttribute(k, geo0.attributes[k]); geo.setIndex(geo0.index);
     const ay = list.reduce((a, l) => a + l[2], 0) / list.length; geo.boundingSphere = new T.Sphere(new T.Vector3(cx + CH / 2, ay, cz + CH / 2), CH * .75 + 2); geo.boundingBox = new T.Box3(new T.Vector3(cx, ay - 4, cz), new T.Vector3(cx + CH, ay + 4, cz + CH));
     const im = new T.InstancedMesh(geo, mat, list.length); list.forEach((l, i) => { im.setMatrixAt(i, l[0]); im.setColorAt(i, l[1]) });
-    im.receiveShadow = true; im.castShadow = false; im.userData.cc = [cx + CH / 2, cz + CH / 2]; im.userData.far = -1; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; grp.add(im);
+    im.receiveShadow = true; im.castShadow = false; im.userData.cc = [cx + CH / 2, cz + CH / 2]; im.userData.far = -1; im.userData.N = list.length; { const aF = new Float32Array(list.length); for (let i = 0; i < aF.length; i++) aF[i] = i / aF.length; geo.setAttribute('aF', new T.InstancedBufferAttribute(aF, 1)) } im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; grp.add(im);
     if (flo.length) { // flores silvestres en manchones: blancas, amarillas, lilas y alguna roja
       const fg = new T.BufferGeometry(), f0 = floresGeo(); for (const k in f0.attributes) fg.setAttribute(k, f0.attributes[k]); fg.setIndex(f0.index); fg.boundingSphere = geo.boundingSphere; fg.boundingBox = geo.boundingBox;
       const fm = new T.InstancedMesh(fg, floresMat(mat), flo.length), PAL = ['#f4f1e6', '#f4f1e6', '#f2d35a', '#b89ae0', '#e8a0c0', '#d8503c'];
@@ -658,10 +673,12 @@ function fundirPiel(root) {
 // Las estáticas que comparten material se funden por celdas de 64 m: pocas mallas, y lo que queda fuera de cámara se sigue descartando.
 // Sólo piezas de kit (geometría compartida, sin animación); sprites, agua, portales y luces quedan como están.
 function fundirEstatico(root) {
+  // también las piezas hechas a mano de los rincones (cercas, estacas, piedras): eran 280 dibujos sueltos en el bosque. Lo animado se marca userData.mueve
+  const suelta = n => { if (n.material.type !== 'MeshStandardMaterial' || n.userData.mueve) return false; for (let q = n; q && q !== root; q = q.parent) { if (q.userData.mueve) return false; if (q.userData.libre) return true } return false };
   const CEL = 64, grupos = new Map(), _p = new T.Vector3(); root.updateMatrixWorld(true);
   const inv = new T.Matrix4().copy(root.matrixWorld).invert();
   root.traverse(n => {
-    if (!n.isMesh || n.isInstancedMesh || n.isSkinnedMesh || !n.geometry.userData.kit || Array.isArray(n.material) || n.material.transparent || n.morphTargetInfluences) return;
+    if (!n.isMesh || n.isInstancedMesh || n.isSkinnedMesh || !(n.geometry.userData.kit || suelta(n)) || Array.isArray(n.material) || n.material.transparent || n.morphTargetInfluences) return;
     for (let q = n; q && q !== root; q = q.parent) if (!q.visible) return;
     n.getWorldPosition(_p); const g = n.geometry;
     const k = n.material.uuid + '|' + n.castShadow + '|' + (n.customDepthMaterial ? n.customDepthMaterial.uuid : '') + '|' + Object.keys(g.attributes).sort().join(',') + '|' + !!g.index + '|' + Math.floor(_p.x / CEL) + ',' + Math.floor(_p.z / CEL);

@@ -29,7 +29,7 @@ const MAPAS = {
     portales: [{ x: 0, z: 116, a: 'pradera', tx: 0, tz: -108, n: 'Praderas de Lumen' }, { x: 0, z: -116, a: 'cripta', tx: 0, tz: 64, n: 'Cripta de Varkh' },
       { x: -116, z: 0, a: 'pantano', tx: 108, tz: 0, n: 'Ciénaga Brumosa' }],
     mobs: [['seton', 16], ['lobo', 16], ['raiz', 10], ['aranya', 10], ['alfa', 1, { x: 84, z: -84 }]],
-    deco: { pino_osc: 380, roble_osc: 120, arbusto_osc: 200, roca: 80, hongo: 160, pasto_osc: 1200, ruina: 14, tronco: 40 },
+    deco: { pino_osc: 380, roble_osc: 120, arbusto_osc: 260, roca: 100, hongo: 240, flor: 260, pasto_osc: 1200, ruina: 16, tronco: 70 },
     spawn: [0, 108] },
   cripta: { n: 'Cripta de Varkh', tipo: 'mazmorra', estilo: 'cripta', w: 90, h: 150, seed: 31, amp: 0, lv: '9–15',
     cielo: ['#140f12', '#2a1f22'], niebla: ['#1a1416', 14, 78], sol: .5, luz: '#ffa04a', piedra: '#7a7068',
@@ -47,7 +47,7 @@ const MAPAS = {
     portales: [{ x: -116, z: 0, a: 'pradera', tx: 108, tz: 30, n: 'Praderas de Lumen' }, { x: 0, z: 116, a: 'ambar', tx: 0, tz: -62, n: 'Ciudad de Ámbar' },
       { x: 0, z: -116, a: 'gruta', tx: 0, tz: 64, n: 'Gruta Cristalina' }],
     mobs: [['escaram', 18], ['serpiente', 14], ['escorpion', 10], ['golem', 6], ['zahrek', 1, { x: 78, z: -78 }]],
-    deco: { palmera: 50, cactus: 90, roca_arena: 36, roca: 30, arbusto_seco: 110, pasto_seco: 700 },
+    deco: { palmera: 60, cactus: 90, roca_arena: 120, tronco: 24, arbusto_seco: 220, pasto_seco: 700 },
     spawn: [-108, 0] },
   ambar: { n: 'Ciudad de Ámbar', tipo: 'ciudad', estilo: 'desierto', w: 150, h: 150, seed: 43, amp: 0,
     cielo: ['#3d8fe0', '#bfe0f2'], niebla: ['#ecd8b4', 70, 190], sol: 1.0,
@@ -95,7 +95,7 @@ const MAPAS = {
     portales: [{ x: -116, z: 0, a: 'norte', tx: 62, tz: 0, n: 'Bastión del Norte' }, { x: 0, z: -116, a: 'fortaleza', tx: 0, tz: 64, n: 'Fortaleza de Hielo' },
       { x: 116, z: 0, a: 'ceniza', tx: -108, tz: 0, n: 'Tierras de Ceniza' }],
     mobs: [['lobo_hielo', 16], ['yeti', 10], ['espectro_nieve', 10], ['golem_hielo', 6], ['yeti_rey', 1, { x: -76, z: 76 }]],
-    deco: { pino_osc: 320, roca: 90, arbusto_osc: 120, cristal_hielo: 50, roca_nieve: 60 },
+    deco: { pino_osc: 320, roca: 100, arbusto_osc: 220, cristal_hielo: 80, roca_nieve: 100, tronco: 30 },
     spawn: [-108, 0] },
   fortaleza: { n: 'Fortaleza de Hielo', tipo: 'mazmorra', estilo: 'cripta', w: 90, h: 150, seed: 73, amp: 0, lv: '34–40', nieve: .16,
     cielo: ['#1a2a44', '#3a5478'], niebla: ['#2a3c5a', 14, 85], sol: .6, piedra: '#7a8aa8', luz: '#7fd8ff',
@@ -107,12 +107,12 @@ const MAPAS = {
     spawn: [0, 62] },
   ceniza: { n: 'Tierras de Ceniza', tipo: 'campo', w: 240, h: 240, seed: 79, amp: 4, lv: '38–44', nieve: .45, nieveC: '#8a807a',
     cielo: ['#4a3030', '#c07848'], niebla: ['#6a4434', 35, 160], sol: .9,
-    suelo: ['#3c3634', '#544842'], sueloTipo: 'musgo', grietas: 90, camino: '#7a6a60',
+    suelo: ['#3c3634', '#544842'], sueloTipo: 'ceniza', grietas: 90, camino: '#7a6a60',
     caminos: [[[-120, 0], [-40, 10], [0, 0], [0, -120]], [[0, 0], [60, 40], [110, 60]]],
     lago: { x: -52, z: -52, r: 18, c: '#ff5a1a', lava: 1 },
     portales: [{ x: -116, z: 0, a: 'picos', tx: 108, tz: 0, n: 'Cumbres de Escarcha' }, { x: 0, z: -116, a: 'forja', tx: 0, tz: 64, n: 'Forja del Dragón' }],
     mobs: [['salamandra', 16], ['diablillo', 12], ['murci_fuego', 10], ['golem_magma', 6]],
-    deco: { roca_ceniza: 120, arbol_quemado: 120, arbusto_ceniza: 160, cristal_lava: 40, pasto_ceniza: 400, tronco_q: 30 },
+    deco: { roca_ceniza: 120, arbol_quemado: 120, arbusto_ceniza: 160, cristal_lava: 40, tronco_q: 40 },
     spawn: [-108, 0] },
   forja: { n: 'Forja del Dragón', tipo: 'mazmorra', estilo: 'gruta', w: 110, h: 150, seed: 83, amp: 0, lv: '44–50',
     cielo: ['#3a140a', '#7a3016'], niebla: ['#5a2414', 26, 115], sol: 1.05, luces: ['#ff7a2f', '#ffb03a'], roca: '#7a5448',
@@ -206,7 +206,7 @@ function hojasTex() {
 }
 
 // ---------- piezas de Blender ----------
-const KIT_VER = 17;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
+const KIT_VER = 24;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
 const KIT = (() => {
   const kits = {}, parts = {}, boxes = {}, tints = {}, WIND = { value: 0 };
   const loader = new T.GLTFLoader(), draco = new T.DRACOLoader(); draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.1/'); loader.setDRACOLoader(draco);
@@ -262,8 +262,8 @@ float ch3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.54
 float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(mix(ch3(i), ch3(i + vec3(1,0,0)), f.x), mix(ch3(i + vec3(0,1,0)), ch3(i + vec3(1,1,0)), f.x), f.y), mix(mix(ch3(i + vec3(0,0,1)), ch3(i + vec3(1,0,1)), f.x), mix(ch3(i + vec3(0,1,1)), ch3(i + vec3(1,1,1)), f.x), f.y), f.z); }
 ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-{ float a = cn3(vCo * 5.5), b = cn3(vCo * 12.); float h = smoothstep(.42, .58, a * .6 + b * .4);   /* pinceladas de hojas */
-  diffuseColor.rgb *= mix(vec3(.5, .66, .56), vec3(.86, .9, .62), h); }`) };
+{ float a = cn3(vCo * 5.5), b = cn3(vCo * 12.); float h = smoothstep(.25, .75, a * .5 + b * .5);   /* pinceladas suaves: con borde duro parecía camuflaje */
+  diffuseColor.rgb *= mix(vec3(.62, .75, .58), vec3(.8, .87, .62), h); }`) };
       m.customProgramCacheKey = () => (pc ? pc.call(m) : '') + '|copa' }
     // follaje estilizado: la luz atraviesa las hojas (contraluz cálido) y la copa nunca cae a negro
     if (/follaje|hoja/.test(m.name)) { const prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
@@ -314,7 +314,8 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   }
   const livianas = new Map();
   function ligera(kit, name, geo, mat) {
-    if (kit !== 'natura') return geo; const ma = mat.name || '', cop = /copa/.test(ma), flor = /^flor/.test(name); if (!cop && !(flor && /vc/.test(ma)) && !(/^(arbusto|roca)/.test(name) && /vc/.test(ma))) return geo;
+    if (kit !== 'natura' || /^pino/.test(name)) return geo;   // los pinos ya vienen livianos: juntarles vértices les rompía la punta
+    const ma = mat.name || '', cop = /copa/.test(ma), flor = /^flor/.test(name); if (!cop && !(flor && /vc/.test(ma)) && !(/^(arbusto|roca)/.test(name) && /vc/.test(ma))) return geo;
     if (livianas.has(geo)) return livianas.get(geo); geo.computeBoundingBox(); const z = geo.boundingBox.getSize(new T.Vector3()), D = Math.max(z.x, z.y, z.z);
     const g = aliviana(geo, flor ? .042 : /^roca/.test(name) ? D * .065 : cop ? Math.max(.2, D * .075) : .1); livianas.set(geo, g); return g;
   }
@@ -380,10 +381,10 @@ const DECO = {
   cristal_hielo: ['gruta', ['cristal1', 'cristal2'], .5, [.6, 1.4], '#bfeaff', 0, 1],
   roca_nieve: ['natura', ['roca1', 'roca2', 'roca3'], .5, [.3, .8], '#c8d4e0', 0, 1],
   roca_ceniza: ['natura', ['roca1', 'roca2', 'roca3'], .8, [.6, 2], '#5a4a46', 0, 1],
-  arbol_quemado: ['natura', ['pino_oscuro'], .4, [.8, 1.3], '#3a302c', 1, 1],
+  arbol_quemado: ['natura', ['quemado1', 'quemado2'], .32, [.8, 1.35], null, 1, 1],
   arbusto_ceniza: ['natura', ['arbusto1'], 0, [.5, .9], '#5a4030', 0, 1],
   cristal_lava: ['gruta', ['cristal1', 'cristal3'], .5, [.7, 1.6], '#ff4a0a', 0, 1],
-  pasto_ceniza: ['natura', ['pasto'], 0, [.5, 1], '#6a6058', 0, 0],
+  pasto_ceniza: ['natura', ['pasto'], 0, [.5, 1], '#4a3e38', 0, 0],
   estalag_fuego: ['gruta', ['estalagmita1', 'estalagmita2'], .6, [.8, 1.6], '#8a5a4a', 1, 1],
   tronco_q: ['natura', ['tronco'], .6, [.8, 1.2], '#3a2e2a', 0, 1],
 };
@@ -395,15 +396,20 @@ function portalVis(p, x, z, y) { const g = grp(p, [x, y, z]); const r1 = runePla
   ticks.push(t => { r1.rotation.z = t * .6 }); return g }
 let _lava = null;
 function texLava() {
-  if (_lava) return _lava; const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
-  x.fillStyle = '#ff6a12'; x.fillRect(0, 0, N, N);
-  const r = (a, b) => a + Math.random() * (b - a);
-  for (let i = 0; i < 90; i++) { const px = r(0, N), py = r(0, N), rr = r(10, 40), g = x.createRadialGradient(px, py, 0, px, py, rr); g.addColorStop(0, 'rgba(255,230,120,.9)'); g.addColorStop(1, 'rgba(255,120,20,0)'); for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { x.save(); x.translate(ox, oy); x.fillStyle = g; x.fillRect(px - rr, py - rr, rr * 2, rr * 2); x.restore() } }
-  // costra: placas oscuras con grietas brillantes entre ellas
-  for (let i = 0; i < 120; i++) { const px = r(0, N), py = r(0, N), rr = r(14, 46), k = 7 + (Math.random() * 4 | 0);
-    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { x.beginPath(); for (let j = 0; j < k; j++) { const a = j / k * 6.283, d = rr * r(.6, 1); x.lineTo(px + ox + Math.cos(a) * d, py + oy + Math.sin(a) * d) } x.closePath();
-      x.fillStyle = `rgb(${30 + r(0, 25) | 0},${12 + r(0, 10) | 0},${8 + r(0, 6) | 0})`; x.fill() } }
-  _lava = new T.CanvasTexture(c); _lava.wrapS = _lava.wrapT = T.RepeatWrapping; _lava.repeat.set(3, 3); _lava.encoding = T.sRGBEncoding; return _lava;
+  // lava: río naranja con placas de costra grandes y redondeadas; las juntas brillan. Sin manchas tipo leopardo.
+  if (_lava) return _lava; const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+  let sd = 3; const r = (a, b) => a + ((sd = (sd * 16807) % 2147483647) / 2147483647) * (b - a);
+  const tod = f => { for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) f(ox, oy) };
+  x.fillStyle = '#ff5a10'; x.fillRect(0, 0, N, N);
+  for (let i = 0; i < 40; i++) { const px = r(0, N), py = r(0, N), rr = r(15, 40); tod((ox, oy) => { const g = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, rr); g.addColorStop(0, 'rgba(255,210,90,.85)'); g.addColorStop(1, 'rgba(255,90,10,0)'); x.fillStyle = g; x.fillRect(px + ox - rr, py + oy - rr, rr * 2, rr * 2) }) }
+  // placas: celdas de Voronoi gruesas (puntos en rejilla con jitter), cada una un poco más chica que su celda
+  const P = []; for (let gy = 0; gy < 6; gy++) for (let gx = 0; gx < 6; gx++) if (r(0, 1) < .8) P.push([(gx + r(0, 1)) * N / 6, (gy + r(0, 1)) * N / 6]);
+  const img = x.getImageData(0, 0, N, N), D = img.data;
+  for (let yy = 0; yy < N; yy++) for (let xx = 0; xx < N; xx++) { let d1 = 1e9, d2 = 1e9; for (const [px, py] of P) for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { const d = Math.hypot(xx - px - ox, yy - py - oy); if (d < d1) { d2 = d1; d1 = d } else if (d < d2) d2 = d }
+    const e = d2 - d1 + Math.sin(xx * .09 + yy * .05) * 1.2, k = Math.min(1, Math.max(0, (e - 1.6) / 5)), o = (yy * N + xx) * 4, sh = .75 + .25 * Math.min(1, d1 / 30);
+    D[o] = D[o] * (1 - k) + 58 * sh * k; D[o + 1] = D[o + 1] * (1 - k) + 26 * sh * k; D[o + 2] = D[o + 2] * (1 - k) + 16 * sh * k }
+  x.putImageData(img, 0, 0);
+  _lava = new T.CanvasTexture(c); _lava.wrapS = _lava.wrapT = T.RepeatWrapping; _lava.repeat.set(2, 2); _lava.encoding = T.sRGBEncoding; return _lava;
 }
 function luzAt(p, x, y, z, col, size, op, flick) { const s = glow(p, new T.Color(col).convertSRGBToLinear(), size, [x, y, z], op); if (flick) { const ph = Math.random() * 9; ticks.push(t => s.material.opacity = op * (.8 + Math.sin(t * flick + ph) * .2)) } return s }
 
@@ -644,30 +650,40 @@ function mazTemplo(g, obs, mp, R0, W, Hh) {
   for (let i = 0; i < 18; i++) luzAt(g, (R0() - .5) * (W - 10), 6 + R0() * 4, (R0() - .5) * (Hh - 10), '#7ae8ff', 14 + R0() * 8, .08, .6);
 }
 
+// lagos con orilla irregular: radio que cambia con el ángulo (nunca un círculo perfecto)
+const lagoRA = (L, a, sd) => L.r * (1 + .13 * Math.sin(3 * a + sd) + .07 * Math.sin(5 * a + 2.3 * sd) + .035 * Math.sin(9 * a + .7 * sd));
+// distancia "equivalente" al centro del lago: vale L.r justo en la orilla, sea cual sea la forma
+function lagoD(mp, x, z) { const L = mp.lago, dx = x - L.x, dz = z - L.z; return Math.hypot(dx, dz) * L.r / lagoRA(L, Math.atan2(dz, dx), mp.seed || 1) }
+// qué rodea cada mapa de campo (cantidades extra de esa decoración puestas en la franja del borde)
+const BORDE = { pradera: { roble: 190, pino: 110, roca: 40 }, bosque: { pino_osc: 280, roble_osc: 60 }, pantano: { roble_cien: 240, roca: 40 }, marisma: { roble_cien: 160, arbol_onix: 140 },
+  picos: { pino_osc: 260, roca_nieve: 70 }, ceniza: { arbol_quemado: 180, roca_ceniza: 110 }, dunas: { roca_arena: 140, palmera: 60, cactus: 40 } };
 // ---------- construir un mapa ----------
 // Agua moderna: más oscura al centro (profundidad), olas que se mueven, cielo reflejado en ángulo, destellos del sol y espuma en la orilla.
 function aguaMat(mp) {
-  const L = mp.lago, deep = new T.Color(L.c || '#0b3f5e').convertSRGBToLinear(), shal = new T.Color(L.c ? L.c : '#1f8a9a').convertSRGBToLinear();
+  const L = mp.lago, deep = new T.Color(L.c || '#164a5c').convertSRGBToLinear(), shal = new T.Color(L.c ? L.c : '#3a8a8a').convertSRGBToLinear();
   if (L.c) { deep.multiplyScalar(.55); shal.multiplyScalar(1.1) }
   return new T.ShaderMaterial({ transparent: true, fog: true, depthWrite: false,
     uniforms: Object.assign({ uT: { value: 0 }, uDeep: { value: deep }, uShal: { value: shal }, uSky: { value: new T.Color(mp.cielo[0]).convertSRGBToLinear() },
-      uC: { value: new T.Vector2(L.x, L.z) }, uR: { value: L.r + 1 } }, T.UniformsLib.fog),
+      uC: { value: new T.Vector2(L.x, L.z) }, uR: { value: L.r + 1 }, uS: { value: mp.seed || 1 } }, T.UniformsLib.fog),
     vertexShader: `varying vec3 vW; #include <fog_pars_vertex>
       void main(){ vW = (modelMatrix * vec4(position, 1.)).xyz; vec4 mvPosition = viewMatrix * vec4(vW, 1.); gl_Position = projectionMatrix * mvPosition; #include <fog_vertex> }`.replace(/#include <fog_pars_vertex>/, '\n#include <fog_pars_vertex>\n').replace(/#include <fog_vertex>/, '\n#include <fog_vertex>\n'),
-    fragmentShader: `uniform float uT, uR; uniform vec3 uDeep, uShal, uSky; uniform vec2 uC; varying vec3 vW;
+    fragmentShader: `uniform float uT, uR, uS; uniform vec3 uDeep, uShal, uSky; uniform vec2 uC; varying vec3 vW;
       #include <fog_pars_fragment>
-      float wv(vec2 q){ return sin(q.x * 1.1 + uT * 1.3 + sin(q.y * .7 + uT * .4) * 1.5) * .5 + sin(q.y * 1.6 - uT * 1.1 + sin(q.x * .9) * 1.2) * .35 + sin((q.x + q.y) * 3.1 + uT * 2.3) * .12; }
+      float wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(wh(i), wh(i + vec2(1, 0)), f.x), mix(wh(i + vec2(0, 1)), wh(i + vec2(1, 1)), f.x), f.y); }
+      /* olas de ruido que se cruzan en tres direcciones: sin rayas paralelas */
+      float wv(vec2 q){ return (wn(q * .55 + vec2(uT * .22, uT * .13)) - .5) * 1.5 + (wn(mat2(.8, -.6, .6, .8) * q * 1.25 - vec2(uT * .35, -uT * .2)) - .5) * .8 + (wn(q * 2.7 + vec2(-uT * .5, uT * .4)) - .5) * .3; }
       void main(){
-        float d = clamp(length(vW.xz - uC) / uR, 0., 1.); vec2 q = vW.xz;
+        vec2 pc = vW.xz - uC; float aa = atan(pc.y, pc.x); float d = clamp(length(pc) / (uR * (1. + .13 * sin(3. * aa + uS) + .07 * sin(5. * aa + 2.3 * uS) + .035 * sin(9. * aa + .7 * uS))), 0., 1.); vec2 q = vW.xz;
         float e = .06, h = wv(q); vec3 n = normalize(vec3(-(wv(q + vec2(e, 0.)) - h) / e * .16, 1., -(wv(q + vec2(0., e)) - h) / e * .16));
         vec3 V = normalize(cameraPosition - vW), Lg = normalize(vec3(.62, .72, .3));
         float fr = pow(1. - max(dot(n, V), 0.), 3.);
         vec3 c = mix(uDeep, uShal, smoothstep(.35, 1., d));
         c = mix(c, uSky, fr * .32 + .05);
         c += vec3(1., .95, .82) * pow(max(dot(reflect(-Lg, n), V), 0.), 160.) * 2.2;
-        float fo = smoothstep(.86, 1., d) * (.55 + .45 * sin(d * 70. - uT * 2.2 + h * 3.));
-        c = mix(c, vec3(.95, .98, 1.), fo * .45);
-        gl_FragColor = vec4(c, mix(.82, .95, fr));
+        float fo = smoothstep(.9, 1., d) * (.5 + .5 * sin(q.x * 2.1 + q.y * 1.7 + uT * 1.4 + h * 2.));   /* espuma suave pegada a la orilla, sin anillos */
+        c = mix(c, vec3(.88, .94, .95), fo * .16);
+        gl_FragColor = vec4(c, mix(.82, .95, fr) * (1. - smoothstep(.97, 1., d) * .6));
         #include <tonemapping_fragment>
         #include <encodings_fragment>
         #include <fog_fragment>
@@ -694,7 +710,7 @@ function grietaTex() {
   return GRIETA_TX;
 }
 function grietas(g, mp, H, R0) {
-  const tx = grietaTex(), lejos = (x, z) => distCaminos(mp, x, z) > 5 && !(mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 4) && mp.portales.every(p => Math.hypot(x - p.x, z - p.z) > 9) && Math.hypot(x - mp.spawn[0], z - mp.spawn[1]) > 9;
+  const tx = grietaTex(), lejos = (x, z) => distCaminos(mp, x, z) > 5 && !(mp.lago && lagoD(mp, x, z) < mp.lago.r + 4) && mp.portales.every(p => Math.hypot(x - p.x, z - p.z) > 9) && Math.hypot(x - mp.spawn[0], z - mp.spawn[1]) > 9;
   const mats = [0, 1, 2, 3].map(q => { const t = tx.clone(); t.needsUpdate = true; t.repeat.set(.5, .5); t.offset.set((q % 2) * .5, .5 - (q >> 1) * .5); const m = new T.MeshBasicMaterial({ map: t, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); m.userData.done = 1; return m });
   ticks.push(t => mats.forEach((m, i) => m.opacity = .72 + Math.sin(t * 1.3 + i * 1.7) * .2));
   const QUEMA = new T.MeshBasicMaterial({ map: canvasTex(128, 128, (c) => { const gr = c.createRadialGradient(64, 64, 6, 64, 64, 62); gr.addColorStop(0, 'rgba(16,10,8,.9)'); gr.addColorStop(.5, 'rgba(22,14,12,.55)'); gr.addColorStop(1, 'rgba(26,16,14,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128) }), transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); QUEMA.userData.done = 1;
@@ -703,7 +719,7 @@ function grietas(g, mp, H, R0) {
   ticks.push(t => CALOR.opacity = .8 + Math.sin(t * 1.1) * .2);
   // manchas de ceniza clara y de basalto oscuro: rompen el café plano sin grano
   const MAN = [mancha('rgba(120,112,108,.32)', 'rgba(110,102,98,.14)'), mancha('rgba(24,20,20,.42)', 'rgba(30,24,22,.18)')].map(t => { const m = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); m.userData.done = 1; return m });
-  for (let i = 0, k = 0; i < 400 && k < mp.grietas; i++) { const x = (R0() - .5) * (mp.w - 16), z = (R0() - .5) * (mp.h - 16), s = 6 + R0() * 8; if (distCaminos(mp, x, z) < 4 || (mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 2)) continue;
+  for (let i = 0, k = 0; i < 400 && k < mp.grietas; i++) { const x = (R0() - .5) * (mp.w - 16), z = (R0() - .5) * (mp.h - 16), s = 6 + R0() * 8; if (distCaminos(mp, x, z) < 4 || (mp.lago && lagoD(mp, x, z) < mp.lago.r + 2)) continue;
     const gq = new T.PlaneGeometry(s, s * (.6 + R0() * .4), 10, 10), pq = gq.attributes.position, a = R0() * 6.283, ca = Math.cos(a), sa = Math.sin(a);
     for (let j = 0; j < pq.count; j++) { const u = pq.getX(j), v = pq.getY(j), wx = x + u * ca - v * sa, wz = z - (u * sa + v * ca); pq.setXYZ(j, wx, H(wx, wz) + .03, wz) } gq.computeBoundingSphere();
     const m = new T.Mesh(gq, MAN[k % 2]); m.renderOrder = 1; g.add(m); k++ }
@@ -724,25 +740,49 @@ function buildMap(id) {
   const near = (x, z, d) => mp.portales.some(p => Math.hypot(p.x - x, p.z - z) < d) || Math.hypot(mp.spawn[0] - x, mp.spawn[1] - z) < d;
   const noise = (x, z) => Math.sin(x * .045 + mp.seed) * Math.cos(z * .052 - mp.seed * .7) + .55 * Math.sin(x * .11 + z * .083 + mp.seed * 1.3) + .25 * Math.sin(x * .23 - z * .19);
   const dune = (x, z) => desierto ? Math.pow(Math.abs(Math.sin(x * .035 + Math.sin(z * .02) * 2 + mp.seed)), 1.5) * 1.6 - .5 : 0;
-  const H = (x, z) => { if (!amp) return 0; const dp = distCaminos(mp, x, z); let k = Math.max(.12, Math.min(1, (dp - 3) / 14)); if (mp.lago) { const dl = Math.hypot(x - mp.lago.x, z - mp.lago.z); if (dl < mp.lago.r + 6) k *= Math.max(0, (dl - mp.lago.r) / 6) } for (const p of mp.portales) { const d = Math.hypot(p.x - x, p.z - z); if (d < 12) k *= d / 12 }
+  const H = (x, z) => { if (!amp) return 0; const dp = distCaminos(mp, x, z); let k = Math.max(.12, Math.min(1, (dp - 3) / 14)); if (mp.lago) { const dl = lagoD(mp, x, z); if (dl < mp.lago.r + 6) k *= Math.max(0, (dl - mp.lago.r) / 6) } for (const p of mp.portales) { const d = Math.hypot(p.x - x, p.z - z); if (d < 12) k *= d / 12 }
     const e = Math.max(Math.abs(x) - W / 2 + 18, Math.abs(z) - Hh / 2 + 18, 0); return (noise(x, z) + dune(x, z)) * amp * k + e * e * .03 };
   const plan = mp.tipo === 'campo' && typeof PAISAJE !== 'undefined' ? PAISAJE.planear(id, mp) : [];
   // terreno con color por vértice (más fino que antes) y manchas de ruido en el sombreado
   const sx = Math.round(W / 1.5), sz = Math.round(Hh / 1.5), geo = new T.PlaneGeometry(W, Hh, sx, sz); geo.rotateX(-Math.PI / 2);
   const CA = mp.caminoA || 3.2;   // medio ancho del camino: angosto, que no sea un manchón café
-  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), cam = new Float32Array(pos.count); const c0 = new T.Color(mp.suelo[0]), c1 = new T.Color(mp.suelo[1]), cp = new T.Color(mp.camino), cs = new T.Color(mp.orilla || '#d8c898'), tmp = new T.Color(), cdk = new T.Color(mp.suelo[0]).multiplyScalar(.75);
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), cam = new Float32Array(pos.count); const c0 = new T.Color(mp.suelo[0]), c1 = new T.Color(mp.suelo[1]), cp = new T.Color(mp.camino), cs = new T.Color(mp.orilla || (mp.lago && mp.lago.lava ? '#241a18' : mp.nieve || sueloTipo(mp, id) === 'nieve' ? '#a9bccf' : '#d8c898')), tmp = new T.Color(), cdk = new T.Color(mp.suelo[0]).multiplyScalar(.75);
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); pos.setY(i, H(x, z)); const n = (noise(x * 2.3, z * 2.1) + 1.8) / 3.6;
     tmp.copy(c0).lerp(c1, Math.max(0, Math.min(1, n))); if (desierto) tmp.lerp(cdk, Math.max(0, -dune(x, z)) * .5);
     const dp = distCaminos(mp, x, z); cam[i] = mp.tipo === 'ciudad' ? 0 : Math.max(0, Math.min(1, (CA + 1 - dp) / 2)) * (mp.huecos && mp.huecos.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 1) ? 0 : 1); for (const q of plan) if (q.tierra) { const d = Math.hypot(q.x - x, q.z - z); if (d < q.tierra) cam[i] = Math.max(cam[i], Math.min(.8, (q.tierra - d) / 2.2)) } if (dp < CA + .4) tmp.lerp(cp, Math.min(1, (CA + .4 - dp) / .9) * (mp.tipo === 'ciudad' ? 0 : 1)); else if (dp < 6) tmp.lerp(cp, (6 - dp) / 1.6 * .25 * (mp.tipo === 'ciudad' ? 0 : 1));
-    if (mp.lago) { const dl = Math.hypot(x - mp.lago.x, z - mp.lago.z); if (dl < mp.lago.r + 3) tmp.lerp(cs, Math.min(1, (mp.lago.r + 3 - dl) / 3)) }
+    if (mp.lago) { const dl = lagoD(mp, x, z); if (dl < mp.lago.r + 3) tmp.lerp(cs, Math.min(1, (mp.lago.r + 3 - dl) / 3)) }
     tmp.convertSRGBToLinear(); col.set([tmp.r, tmp.g, tmp.b], i * 3) }
   geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setAttribute('aCam', new T.BufferAttribute(cam, 1)); geo.computeVertexNormals();
   const gm = TERRENO(mp, sueloTipo(mp, id));
   const ground = new T.Mesh(geo, gm); ground.receiveShadow = true; ground.name = 'suelo'; g.add(ground);
-  if (mp.lago) { const w = new T.Mesh(new T.CircleGeometry(mp.lago.r + 1, 64), mp.lago.lava ? new T.MeshStandardMaterial({ color: '#ffffff', map: texLava(), emissive: '#ffffff', emissiveMap: texLava(), emissiveIntensity: 1.5, roughness: .85 }) : aguaMat(mp)); w.material.userData.done = 1; w.rotation.x = -Math.PI / 2; w.position.set(mp.lago.x, .25, mp.lago.z); g.add(w); obs.push({ x: mp.lago.x, z: mp.lago.z, r: mp.lago.r + .7 }); ticks.push(mp.lago.lava ? (t => { w.material.emissiveIntensity = 1.35 + Math.sin(t * 1.7) * .3; w.material.map.offset.set(t * .006, t * .004) }) : (t => w.material.uniforms.uT.value = t)); if (mp.lago.lava) { luzAt(g, mp.lago.x, 3, mp.lago.z, mp.lago.c, 14, .5, 1.2); emitter(grp(g, [mp.lago.x, .4, mp.lago.z]), { n: 50, color: '#ffb05a', size: .14, area: mp.lago.r, h: 5, sp: .8, sway: .3 }) }
-    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + R0() * .2, r = mp.lago.r + .6 + R0() * 1.4; KIT.put(g, 'natura', ['roca1', 'roca2', 'roca3'][i % 3], mp.lago.x + Math.cos(a) * r, mp.lago.z + Math.sin(a) * r, R0() * 6, { s: .35 + R0() * .5, y: -.1 }) } }
+  // falda: el terreno sigue más allá del borde y sube en cerros (mismo suelo), así nunca se ve el mundo cortado contra el cielo.
+  // La rejilla calza justo con el borde (paso 4 m) para que no quede zanja; por dentro va 3 m bajo el suelo real y no se ve.
+  const HF = (x, z) => { const e = Math.max(Math.abs(x) - W / 2, Math.abs(z) - Hh / 2); if (e <= 0) return H(x, z); const bx = Math.max(-W / 2, Math.min(W / 2, x)), bz = Math.max(-Hh / 2, Math.min(Hh / 2, z)); return H(bx, bz) + 34 * (1 - Math.exp(-Math.pow(e / 48, 1.6))) + (noise(x * .6, z * .6) + 1) * 4 * Math.min(1, e / 45) };   // suave al principio: la cámara (12 m de alto, 16 m atrás) nunca queda bajo el cerro
+  if (mp.tipo === 'campo') { const EX = 120, P4 = 4, fw = W + EX * 2, fh = Hh + EX * 2, fg = new T.PlaneGeometry(fw, fh, Math.round(fw / P4), Math.round(fh / P4)); fg.rotateX(-Math.PI / 2);
+    const fp = fg.attributes.position, fc = new Float32Array(fp.count * 3), fz = new Float32Array(fp.count);
+    for (let i = 0; i < fp.count; i++) { const x = fp.getX(i), z = fp.getZ(i), e = Math.max(Math.abs(x) - W / 2, Math.abs(z) - Hh / 2);
+      const y = e <= .01 ? H(x, z) - (e < -.01 ? 3 : 0) : HF(x, z);
+      fp.setY(i, y); const n = (noise(x * 2.3, z * 2.1) + 1.8) / 3.6; tmp.copy(c0).lerp(c1, Math.max(0, Math.min(1, n)));
+      if (e < 12) { const dp = distCaminos(mp, x, z); fz[i] = Math.max(0, Math.min(1, (CA + 1 - dp) / 2)); if (dp < CA + .4) tmp.lerp(cp, Math.min(1, (CA + .4 - dp) / .9)) }   // el camino no se corta en seco en el borde
+      tmp.convertSRGBToLinear(); fc.set([tmp.r, tmp.g, tmp.b], i * 3) }
+    fg.setAttribute('color', new T.BufferAttribute(fc, 3)); fg.setAttribute('aCam', new T.BufferAttribute(fz, 1)); fg.computeVertexNormals();
+    const falda = new T.Mesh(fg, gm); falda.receiveShadow = true; falda.name = 'falda'; g.add(falda) }
+  if (mp.lago) { const lg = new T.CircleGeometry(mp.lago.r + 1, 96); { const lp = lg.attributes.position; for (let k = 0; k < lp.count; k++) { const x = lp.getX(k), y = lp.getY(k), a = Math.atan2(-y, x), f = lagoRA(mp.lago, a, mp.seed || 1) / mp.lago.r; lp.setXY(k, x * f, y * f) } }
+    const w = new T.Mesh(lg, mp.lago.lava ? new T.MeshStandardMaterial({ color: '#ffffff', map: texLava(), emissive: '#ffffff', emissiveMap: texLava(), emissiveIntensity: 1.5, roughness: .85 }) : aguaMat(mp)); w.material.userData.done = 1;
+    if (mp.lago.lava) { w.material.onBeforeCompile = s => {   // la lava se enfría en la orilla: costra oscura en vez de vetas cortadas
+      s.vertexShader = 'varying vec2 vLv;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLv = position.xy;');
+      const sd = (mp.seed || 1).toFixed(1); s.fragmentShader = 'varying vec2 vLv;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{ float a = atan(-vLv.y, vLv.x), d = length(vLv) / (${(mp.lago.r + 1).toFixed(1)} * (1. + .13 * sin(3. * a + ${sd}) + .07 * sin(5. * a + 2.3 * ${sd}) + .035 * sin(9. * a + .7 * ${sd}))); float f = 1. - smoothstep(.86, .985, d + sin(a * 31.) * .012 + sin(a * 17. + 2.) * .015); totalEmissiveRadiance *= f; diffuseColor.rgb = mix(vec3(.03, .02, .018), diffuseColor.rgb, f); }`) }; w.material.customProgramCacheKey = () => 'lava' + mp.seed }
+    w.rotation.x = -Math.PI / 2; w.position.set(mp.lago.x, .25, mp.lago.z); g.add(w); obs.push({ x: mp.lago.x, z: mp.lago.z, r: mp.lago.r * .78 }); for (let i = 0; i < 28; i++) { const a = i / 28 * TAU, r = lagoRA(mp.lago, a, mp.seed || 1) - 1.4; obs.push({ x: mp.lago.x + Math.cos(a) * r, z: mp.lago.z + Math.sin(a) * r, r: 2.1 }) }   // choque que sigue la orilla irregular
+    ticks.push(mp.lago.lava ? (t => { w.material.emissiveIntensity = 1.35 + Math.sin(t * 1.7) * .3; w.material.map.offset.set(t * .006, t * .004) }) : (t => w.material.uniforms.uT.value = t)); if (mp.lago.lava) { luzAt(g, mp.lago.x, 3, mp.lago.z, mp.lago.c, 14, .5, 1.2); emitter(grp(g, [mp.lago.x, .4, mp.lago.z]), { n: 50, color: '#ffb05a', size: .14, area: mp.lago.r, h: 5, sp: .8, sway: .3 }) }
+    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + R0() * .2, r = lagoRA(mp.lago, a, mp.seed || 1) + .6 + R0() * 1.4; KIT.put(g, 'natura', ['roca1', 'roca2', 'roca3'][i % 3], mp.lago.x + Math.cos(a) * r, mp.lago.z + Math.sin(a) * r, R0() * 6, { s: .35 + R0() * .5, y: -.1, vc: mp.lago.lava ? '#4a3c36' : undefined }) }
+    if (mp.lago.lava) {   // orilla incandescente: anillo de calor pegado al terreno, así la lava no se corta en seco contra el suelo
+      const nA = 96, off = [-1.1, -.1, .5, 1.9], al = [0, .6, .3, 0], P = [], C = [], I = []; const hot = new T.Color('#ff6a1c').convertSRGBToLinear();
+      for (let i = 0; i <= nA; i++) { const a = i / nA * TAU, r0 = lagoRA(mp.lago, a, mp.seed || 1); off.forEach((o, j) => { const r = r0 + o, x = mp.lago.x + Math.cos(a) * r, z = mp.lago.z + Math.sin(a) * r; P.push(x, Math.max(.3, H(x, z) + .1), z); C.push(hot.r * al[j], hot.g * al[j], hot.b * al[j]) }); if (i < nA) for (let j = 0; j < 3; j++) { const q = i * 4 + j; I.push(q, q + 4, q + 1, q + 1, q + 4, q + 5) } }
+      const ag = new T.BufferGeometry(); ag.setAttribute('position', new T.Float32BufferAttribute(P, 3)); ag.setAttribute('color', new T.Float32BufferAttribute(C, 3)); ag.setIndex(I);
+      const am = new T.Mesh(ag, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); am.material.userData.done = 1; am.renderOrder = 3; g.add(am); ticks.push(t => { am.material.opacity = .75 + Math.sin(t * 1.7) * .2 }) } }
   ticks.push(t => KIT.WIND.value = t);
-  if (mp.tipo === 'campo') PASTO(g, id, mp, H, (x, z) => Math.abs(x) < W / 2 - 3 && Math.abs(z) < Hh / 2 - 3 && distCaminos(mp, x, z) > (mp.caminoA || 3.2) - .5 && !(mp.huecos && mp.huecos.some(q => Math.hypot(q.x - x, q.z - z) < q.r * .8)) && !(mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 1.5) && !(mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r * .6) && !plan.some(q => q.tierra && Math.hypot(x - q.x, z - q.z) < q.tierra - 1.4));
+  if (mp.tipo === 'campo') PASTO(g, id, mp, HF, (x, z) => distCaminos(mp, x, z) > (mp.caminoA || 3.2) - .5 && !(mp.huecos && mp.huecos.some(q => Math.hypot(q.x - x, q.z - z) < q.r * .8)) && !(mp.lago && lagoD(mp, x, z) < mp.lago.r + 1.5) && !(mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r * .6) && !plan.some(q => q.tierra && Math.hypot(x - q.x, z - q.z) < q.tierra - 1.4));
   if (plan.length) { const pg = new T.Group(); pg.userData.libre = 1; g.add(pg); PAISAJE.armar(id, mp, plan, pg, obs, H) }
   if (mp.grietas) grietas(g, mp, H, R0);
 
@@ -758,15 +798,23 @@ function buildMap(id) {
   const D = mp.deco || {};
   const inObs = (x, z, r) => obs.some(o => o.hw ? Math.abs(x - o.x) < o.hw + r && Math.abs(z - o.z) < o.hd + r : Math.hypot(x - o.x, z - o.z) < (o.r || 0) + r);
   const free = (x, z, r) => { if (Math.abs(x) > W / 2 - 4 || Math.abs(z) > Hh / 2 - 4) return false; if (distCaminos(mp, x, z) < 4.5 + r) return false; if (near(x, z, 9)) return false;
-    if (mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 2 + r) return false; if (mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r) return false; if (mp.tipo !== 'campo' && inObs(x, z, r + .5)) return false; if (plan.some(q => Math.hypot(x - q.x, z - q.z) < q.r + r)) return false; return true };
+    if (mp.lago && lagoD(mp, x, z) < mp.lago.r + 2 + r) return false; if (mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r) return false; if (mp.tipo !== 'campo' && inObs(x, z, r + .5)) return false; if (plan.some(q => Math.hypot(x - q.x, z - q.z) < q.r + r)) return false; return true };
   const tmpM = new T.Matrix4(), tc = new T.Color();
-  for (const [key, n] of Object.entries(D)) {
-    const spec = DECO[key]; if (!spec || !n) continue; const [kit, names, collide, sr, tint, tall, shadow] = spec; const per = names.map(() => []);
+  const altos = [];   // árboles ya puestos: ninguno nace dentro de otro
+  const DB = mp.tipo === 'campo' ? Object.assign(Object.fromEntries(Object.keys(mp.borde || BORDE[id] || {}).map(k => [k, 0])), D) : D;
+  for (const [key, n] of Object.entries(DB)) {
+    const spec = DECO[key]; if (!spec || !(n || (mp.tipo === 'campo' && (mp.borde || BORDE[id] || {})[key]))) continue; const [kit, names, collide, sr, tint, tall, shadow] = spec; const per = names.map(() => []);
     let k = 0, tries = 0;
-    const campo = mp.tipo === 'campo', junta = tall || /arbusto|tronco/.test(key);
-    while (k < n && tries < n * 14) { tries++; const x = (R0() - .5) * W, z = (R0() - .5) * Hh, s = sr[0] + R0() * (sr[1] - sr[0]); if (!free(x, z, collide ? s * collide : 0)) continue;
-      if (campo && junta && R0() > .08 + Math.pow(PAISAJE.arboleda(mp, x, z), 1.5)) continue;   // en bosquecillos, con claros entre medio
-      const vi = campo && /flor/.test(key) ? Math.min(names.length - 1, Math.floor((.5 + .5 * Math.sin(x * .13 + z * .09 + mp.seed)) * names.length)) : Math.floor(R0() * names.length), m = MX(x, H(x, z) - .05, z, s, s * (.88 + R0() * .24), s, R0() * TAU);
+    const campo = mp.tipo === 'campo', junta = tall || /arbusto|tronco/.test(key), nb = campo ? ((mp.borde || BORDE[id] || {})[key] || 0) : 0;
+    while (k < n + nb && tries < (n + nb) * 14) { tries++; let x, z, s = sr[0] + R0() * (sr[1] - sr[0]);
+      if (k < nb) {   // borde del mapa: una franja tupida sobre la loma final, así el mundo termina en bosque o roca y no en una loma pelada
+        const lado = R0() * 4 | 0, u = (R0() - .5) * (lado % 2 ? Hh + 30 : W + 30), ins = -22 + R0() * 32;   // también sube por la falda (fuera del mapa)
+        x = lado === 0 ? u : lado === 1 ? W / 2 - ins : lado === 2 ? u : -W / 2 + ins; z = lado === 0 ? -Hh / 2 + ins : lado === 1 ? u : lado === 2 ? Hh / 2 - ins : u;
+        if (near(x, z, 14) || distCaminos(mp, x, z) < 7 || (mp.lago && lagoD(mp, x, z) < mp.lago.r + 3)) continue; s *= 1.15 }
+      else { x = (R0() - .5) * W; z = (R0() - .5) * Hh; if (!free(x, z, collide ? s * collide : 0)) continue;
+      if (campo && junta && R0() > .08 + Math.pow(PAISAJE.arboleda(mp, x, z), 1.5)) continue; }  // en bosquecillos, con claros entre medio
+      if (campo && tall) { const m2 = /palmera|quemado/.test(key) ? 6 : 13; if (altos.some(q => (q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < m2)) continue; altos.push([x, z]) }
+      const vi = campo && /flor/.test(key) ? Math.min(names.length - 1, Math.floor((.5 + .5 * Math.sin(x * .13 + z * .09 + mp.seed)) * names.length)) : Math.floor(R0() * names.length), m = MX(x, HF(x, z) - .05, z, s, s * (.88 + R0() * .24), s, R0() * TAU);
       tc.set(tint || '#ffffff').convertSRGBToLinear().multiplyScalar(.86 + R0() * .26); per[vi].push({ x, z, m, c: tc.clone() });
       if (collide) obs.push({ x, z, r: collide * s }); k++ }
     // rendimiento: cada tipo se parte en celdas de CELDA m con su propia esfera; así lo que queda fuera de cámara no se dibuja,
@@ -774,7 +822,7 @@ function buildMap(id) {
     const CELDA = tall ? 96 : 64, lejos = !tall && !shadow ? 52 : !tall && sr[1] < 1.6 && !collide ? 80 : 0, sombra = shadow && (tall || collide && sr[1] >= 1.2);
     names.forEach((nm, vi) => { const cells = {}; for (const p of per[vi]) { const ck = Math.floor(p.x / CELDA) + ',' + Math.floor(p.z / CELDA); (cells[ck] = cells[ck] || []).push(p) }
       for (const list of Object.values(cells)) {
-      let cx = 0, cz = 0, cy = 0; for (const p of list) { cx += p.x; cz += p.z; cy += H(p.x, p.z) } cx /= list.length; cz /= list.length; cy /= list.length;
+      let cx = 0, cz = 0, cy = 0; for (const p of list) { cx += p.x; cz += p.z; cy += HF(p.x, p.z) } cx /= list.length; cz /= list.length; cy /= list.length;
       let rr = 0; for (const p of list) rr = Math.max(rr, Math.hypot(p.x - cx, p.z - cz));
       for (const [geo, mat0, rel] of KIT.parts(kit, nm)) { const own = tint && /cristal/.test(mat0.name); let mat = own ? KIT.tint(mat0, tint) : mat0;
         if (mp.estilo === 'gruta' && mp.tipo === 'mazmorra' && typeof MAZ !== 'undefined' && MAZ.roca && /k_vc/.test(mat.name) && !/cristal/.test(nm)) mat = MAZ.roca(mat, mp);
@@ -790,7 +838,7 @@ function buildMap(id) {
   const mm = document.createElement('canvas'); mm.width = mm.height = 356; const cx = mm.getContext('2d'), kx = 356 / W, kz = 356 / Hh;
   for (let j = 0; j < 89; j++) for (let i = 0; i < 89; i++) { const x = (i / 88 - .5) * W, z = (j / 88 - .5) * Hh; const n = (noise(x * 2.3, z * 2.1) + 1.8) / 3.6; const c = new T.Color(mp.suelo[0]).lerp(new T.Color(mp.suelo[1]), n); if (distCaminos(mp, x, z) < 3.5) c.set(mp.camino); cx.fillStyle = '#' + c.getHexString(); cx.fillRect(i * 4, j * 4, 4.2, 4.2) }
   if (mp.tipo === 'ciudad') { cx.fillStyle = mp.estilo === 'desierto' ? '#e0c89a' : '#cfc7b4'; cx.fillRect(0, 178 - 8 * kz / 2 * 2, 356, 8 * kz); cx.fillRect(178 - 4 * kx, 0, 8 * kx, 356); cx.beginPath(); cx.arc(178, 178, 19 * kx, 0, 7); cx.fill() }
-  if (mp.lago) { cx.fillStyle = mp.lago.c || '#3d9fd6'; cx.beginPath(); cx.arc((mp.lago.x + W / 2) * kx, (mp.lago.z + Hh / 2) * kz, mp.lago.r * kx, 0, 7); cx.fill() }
+  if (mp.lago) { cx.fillStyle = mp.lago.c || '#3d9fd6'; cx.beginPath(); for (let i = 0; i <= 48; i++) { const a = i / 48 * TAU, r = lagoRA(mp.lago, a, mp.seed || 1); cx.lineTo((mp.lago.x + Math.cos(a) * r + W / 2) * kx, (mp.lago.z + Math.sin(a) * r + Hh / 2) * kz) } cx.fill() }
   for (const o of obs) { cx.fillStyle = o.hw ? 'rgba(60,50,40,.75)' : 'rgba(20,60,30,.55)'; if (o.hw) cx.fillRect((o.x - o.hw + W / 2) * kx, (o.z - o.hd + Hh / 2) * kz, o.hw * 2 * kx, o.hd * 2 * kz); else if (o.r < 4) { cx.beginPath(); cx.arc((o.x + W / 2) * kx, (o.z + Hh / 2) * kz, Math.max(1.2, o.r * kx), 0, 7); cx.fill() } }
-  return { id, mp, g, H, obs, tags, mm, W, Hh, ground };
+  return { id, mp, g, H: HF, obs, tags, mm, W, Hh, ground };
 }
