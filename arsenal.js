@@ -10,7 +10,7 @@ const ARTE_E = [
   { n: 'runico',  hoja: '#83a9cb', oro: '#d3e6f2', banda: '#22406a', m1: '#64809f', m2: '#47566e', tela: '#2f4f7c', c: '#7fdcff', em: .5 },
   { n: 'abisal',  hoja: '#46394c', oro: '#b23a50', banda: '#1d1420', m1: '#54404a', m2: '#4a222c', tela: '#531a28', c: '#ff3b5c', em: .5 },
   { n: 'astral',  hoja: '#e2d8bf', oro: '#d7a03a', banda: '#24336c', m1: '#d7a03a', m2: '#3d4c8a', tela: '#2b3d80', c: '#a9c8ff', em: .55 },
-  { n: 'onix',    hoja: '#353146', oro: '#6cc4a8', banda: '#14121e', m1: '#4e7e70', m2: '#2a2838', tela: '#0e3236', c: '#4affd8', cor: '#b03e52', perla: '#2a2638', em: .5 },
+  { n: 'onix',    hoja: '#353146', oro: '#6cc4a8', banda: '#14121e', m1: '#4e7e70', m2: '#2a2838', tela: '#0e3236', c: '#4affd8', cor: '#7e2636', perla: '#2a2638', em: .5 },
 ];
 const dEt = t => ARTE_E[t];
 // nombres: directos al principio, con historia al final
