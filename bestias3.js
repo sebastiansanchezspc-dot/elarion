@@ -177,6 +177,50 @@
     k: 'loboh', ojo: '#5ae0ff', crin: ['#3a6ad0', '#8ac4ff', '#f4ffff'],
     mas(z) { for (let i = 0; i < 8; i++) z.P(i < 3 ? 'cuello' : i < 6 ? 'pecho' : 'lomo', cristal(.34 - Math.abs(i - 3) * .03, .05, 6), 'joya', HIELO, [(i % 2 - .5) * .08, 1.02 - i * .012, .24 - i * .11], [-.55, 0, (i % 2 - .5) * -.4]); lados((s, l) => { for (let i = 0; i < 3; i++) z.P('mano' + l, cristal(.13, .03, 5), 'joya', HIELO, [s * (.14 + i * .02), .22, .28 - i * .05], [0, 0, -s * (.5 + i * .25)]); z.P('cabeza', cristal(.3, .04, 6), 'joya', HIELO, [s * .05, 1.07, .46], [-.4, 0, -s * .5]) }); z.P('cuello', faceta(.055, 1.4), 'joya', ['#6a3af0', '#e0d0ff'], [0, .68, .48]); z.polvo('pecho', '#d8f4ff', [0, .85, 0], .75, 9, .018) }
   }), VIEJO];
+  // ===== Estepa de los Gigantes (58–66) =====
+  const BRO = ['#4a240e', '#a0622a', '#e8b070'], BRO2 = ['#3a1c0c', '#8a5426'], VIV = ['#0a5a68', '#2ab0bc', '#a8f4f8'], PIE = ['#5a4e44', '#9a8a78', '#d8ccb8'];
+  D.lobo_estepa = [z => lobo(z, {
+    k: 'loboe', ojo: '#ffb020', crin: ['#6a3a10', '#c8842a', '#f0c868'],
+    mas(z) { z.P('cuello', toro(.2, .032, 26), 'cuero', ['#4a2412', '#9a5a30'], [0, .86, .36], [.5, 0, 0], [1, 1.1, 1]); z.P('cuello', roca(.06, 5, 1), 'piedra', PIE, [0, .67, .48]);
+      for (let i = 0; i < 9; i++) z.P(i < 4 ? 'cuello' : i < 7 ? 'pecho' : 'lomo', petalo(.34 - i * .015, .07, { copa: .5, curva: .6, th: .018 }), 'pano', ['#8a5418', '#f0b84a', '#fff4c8'], [(i % 2 - .5) * .1, 1.03 - i * .012, .26 - i * .1], [-.75, 0, (i % 2 - .5) * -.5], 1, { u: 1 });
+      lados((s, l) => z.L(['cabeza'], [[s * .07, 1.08, .44], [s * .16, 1.22, .36], [s * .15, 1.38, .3]], u => .04 * (1 - u * .85), 'liso', HUES, { n: 10 })) }
+  }), VIEJO];
+  D.lanudo_estepa = [z => { BESTIAS_LANUDO(z, ['#4a2814', '#9a6034', '#dca870'], ['#4a3028', '#8a6450', '#b88a6c'], 'lanudoe'); // colmillos largos, manto de cuero con runas y piedras colgando
+    lados((s, l) => { z.L(['cabeza'], [[s * .09, .78, .7], [s * .17, .6, .88], [s * .2, .6, 1.08], [s * .14, .74, 1.2]], u => .045 * Math.pow(1 - u, .6), 'liso', HUES, { n: 18, s: 8 }); for (let i = 0; i < 3; i++) z.P('lomo', petalo(.34, .13, { per: CINTA, copa: .3, curva: .25, th: .025 }), 'cuero', ['#5a2412', '#b0522c', '#ffc070'], [s * .3, 1.0, .02 - i * .24], [Math.PI, s * PI2, s * -.25], 1, { u: 1 }) });
+    for (let i = 0; i < 3; i++) z.P('lomo', roca(.1 - i * .015, 6 + i, 1), 'piedra', PIE, [0, 1.12 + i * .1, -.22], undefined, [1.3, .7, 1.1]); z.P('lomo', faceta(.035, 1.3), 'joya', ['#c8641c', '#ffc04a', '#ffffff'], [0, 1.42, -.22]) }];
+  D.gigante = [z => yeti(z, {
+    k: 'gigante', pelo: ['#2e180a', '#6e4220', '#b07a44'], piel: ['#8a5836', '#c89068'], cuerno: ['#8a6a48', '#e8d4b0', '#ffffff'], garra: ['#5a4030', '#c8b090'], ojo: '#ffb03a',
+    mas(z) { z.P('pelvis', toro(.35, .05, 30), 'cuero', ['#4a2412', '#9a5a30'], [0, 1.02, 0], [1.57, 0, 0], [1.05, .95, 1]); z.P('pelvis', toro(.1, .024, 22), 'oro', BRO, [0, 1.02, .37]);
+      for (let i = 0; i < 7; i++) { const a = (i - 3) * .42; z.P('pelvis', petalo(.44, .13, { per: CINTA, copa: .3, curva: .15, th: .025 }), 'cuero', ['#6a2c18', '#b8603a', '#e8a060'], [Math.sin(a) * .34, .98, Math.cos(a) * .33], [Math.PI - .1, a, 0], 1, { u: 1, yxz: 1 }) }
+      lados((s, l) => { z.P('brazo' + l, roca(.24, 9 + s, 2), 'piedra', PIE, [s * .46, 1.74, .02], undefined, [1.1, .7, 1]); z.P('antebrazo' + l, toro(.22, .045, 24), 'oro', BRO, [s * .515, .9, .08], [1.4, 0, 0]) });
+      for (let i = 0; i < 5; i++) { const a = (i - 2) * .3; z.P('pecho', roca(.055, 3 + i, 1), i % 2 ? 'piedra' : 'liso', i % 2 ? PIE : HUES, [Math.sin(a) * .34, 1.5 - .1 * Math.cos(a * 1.6), .28 + Math.cos(a) * .12]) } z.polvo('pecho', '#ffd890', [0, 1.4, 0], .9, 7, .02) }
+  })];
+  D.urgan = [z => yeti(z, {
+    k: 'urgan', pelo: ['#3a2c24', '#7e6a58', '#c8b49a'], piel: ['#6a3e28', '#b07850'], cuerno: BRO, garra: ['#5a4030', '#d8c0a0'], ojo: '#ff8a20',
+    mas(z) {
+      z.P('cabeza', toro(.3, .04, 34), 'oro', BRO, [0, 2.05, .1], [1.45, 0, 0]); for (let i = 0; i < 7; i++) { const a = (i - 3) * .42; z.P('cabeza', roca(.09 + (i === 3 ? .04 : 0), 20 + i, 1), 'piedra', PIE, [Math.sin(a) * .29, 2.16 + (i === 3 ? .08 : 0), .1 + Math.cos(a) * .27], undefined, [.7, 1.9, .6]) } z.P('cabeza', faceta(.06, 1.2), 'joya', ['#c84a10', '#ffb040', '#ffffff'], [0, 2.04, .42]);
+      lados((s, l) => { for (let i = 0; i < 4; i++) z.P('brazo' + l, roca(.2 - i * .025, 30 + i, 1), 'piedra', PIE, [s * (.38 + i * .08), 1.86 - i * .07, -.02 + (i % 2) * .08], [0, 0, -s * i * .25], [.75, 1.5, .8]); z.P('antebrazo' + l, toro(.225, .05, 24), 'oro', BRO, [s * .515, .86, .09], [1.4, 0, 0]); z.P('antebrazo' + l, toro(.21, .035, 24), 'oro', BRO, [s * .518, .74, .1], [1.4, 0, 0]) });
+      for (let i = 0; i < 9; i++) { const u = (i / 8 - .5) * 2; z.L(['pecho', 'columna', 'pelvis'], [[u * .36, 1.68, -.2], [u * .46, 1.3, -.38], [u * .54, .8, -.44], [u * .62, .3, -.52]], v => .1 * (.9 + .4 * v) * (v > .95 ? .5 : 1), 'pano', ['#5a1c14', '#a8402a', '#7a2a1c'], { n: 12, s: 8, plano: .35 }) } z.P('pecho', peluda(.52, .13, .38, .4, 14), 'pano', ['#8a5418', '#f0c060', '#fff0c0'], [0, 1.66, 0]); z.P('pecho', toro(.13, .03, 24), 'oro', BRO, [0, 1.48, .42]); z.P('pecho', roca(.08, 8, 1), 'piedra', PIE, [0, 1.48, .44]);
+      for (let i = 0; i < 5; i++) z.L(['pelvis'], [[(i - 2) * .13, 1.0, .35], [(i - 2) * .14, .84, .39], [(i - 2) * .15, .7, .37]], u => .04 * (1 - u * .85), 'liso', HUES, { n: 6 }); z.polvo('pecho', '#ffd080', [0, 1.5, 0], 1.05, 14, .026)
+    }
+  })];
+  D.escaram_bronce = [z => { h.escaram(z, ['#3a1c0c', '#8a5426', '#d8a060'], ['#103a42', '#2a8288', '#90d8d4'], 'escaramb'); // engranajes y remaches sobre la concha, y un núcleo que late
+    lados((s, l) => { for (const [y, q, r] of [[.86, -.2, .11], [.8, -.5, .085]]) { z.P('abd2', toro(r, .022, 20), 'oro', BRO, [s * .16, y, q], [1.35, s * .5, 0]); for (let i = 0; i < 8; i++) { const a = i / 8 * TAUC; z.P('abd2', new T.BoxGeometry(.04, .04, .04), 'oro', BRO, [s * (.16 + Math.cos(a) * r * 1.15 * .9), y + .02 - Math.cos(a) * r * .5, q + Math.sin(a) * r * 1.15]) } z.P('abd2', faceta(r * .5, .8), 'joya', VIV, [s * .17, y + .02, q]) } }); z.P('cabeza', faceta(.05, 1.2), 'joya', VIV, [0, .72, .5]); z.polvo('abd2', '#5ae0e8', [0, .8, -.3], .5, 7, .014) }];
+  const ENGR = (k, b, p, r, rot) => { k(b, toro(r, r * .2, 26), 'oro', BRO, p, rot); for (let i = 0; i < 10; i++) { const a = i / 10 * TAUC; k(b, new T.BoxGeometry(r * .3, r * .34, r * .26), 'oro', BRO, [p[0] + Math.sin(a) * r * 1.2, p[1] + Math.cos(a) * r * 1.2, p[2]], [0, 0, -a]) } for (let i = 0; i < 4; i++) k(b, new T.BoxGeometry(r * .16, r * 1.8, r * .14), 'oro', BRO2, p, [0, 0, i * Math.PI / 4]) };
+  D.automata = [z => golem(z, {
+    k: 'automata', t: 'acero', r: ['#3a1c0c', '#83502a', '#c89058'], r2: ['#241208', '#54321a', '#84582e'], oro: ['#2a4a50', '#7ab8b8'], nuc: VIV, luz: '#7af0f8',
+    hombro(k, l, s, e) { for (let i = 0; i < 3; i++) k('brazo' + e, new T.SphereGeometry(.34 - i * .05, 20, 8, 0, TAUC, 0, 1.3), 'oro', BRO, [s * (.48 + i * .04), 1.8 - i * .1, .02], [0, 0, -s * (.4 + i * .15)], [1, .9, 1.05]); for (let i = 0; i < 5; i++) { const a = i / 5 * TAUC; k('brazo' + e, esf(.028), 'oro', ['#8a8a70', '#f0f0d0'], [s * .56 + Math.cos(a) * .2, 2.02 - Math.abs(Math.cos(a)) * .06, .02 + Math.sin(a) * .22]) } },
+    mas(k, l) { ENGR(k, 'pecho', [0, 1.6, -.42], .3, [0, 0, 0]); l(['cabeza'], [[0, 2.18, .28], [0, 2.36, .16], [0, 2.38, -.04], [0, 2.2, -.2]], u => .06 * (1 - u * .4), 'oro', ['#2a4a50', '#7ab8b8', '#e0ffff'], { n: 14, s: 8 }); for (const s of [-1, 1]) l(['pecho'], [[s * .16, 1.7, -.3], [s * .26, 2.0, -.42], [s * .24, 2.24, -.44]], .055, 'oro', BRO, { n: 8, s: 9 }) }
+  })];
+  D.karduun = [z => golem(z, {
+    K: 1.274, k: 'karduun', t: 'acero', r: ['#36190a', '#865026', '#d8a060'], r2: ['#2a140a', '#6a3e1c', '#a87440'], oro: ['#1c4a52', '#6ac0c4', '#e0ffff'], nuc: VIV, luz: '#8af4fa',
+    hombro(k, l, s, e) { for (let i = 0; i < 4; i++) k('brazo' + e, new T.SphereGeometry(.38 - i * .05, 22, 8, 0, TAUC, 0, 1.3), 'oro', i % 2 ? ['#1c4a52', '#5aa8ac', '#d0f8f8'] : BRO, [s * (.5 + i * .04), 1.84 - i * .1, .02], [0, 0, -s * (.4 + i * .15)], [1, .9, 1.05]); for (let i = 0; i < 3; i++) l(['brazo' + e], [[s * (.46 + i * .1), 2.04 - i * .05, -.06], [s * (.5 + i * .13), 2.3 - i * .08, -.1], [s * (.46 + i * .15), 2.5 - i * .12, -.06]], u => .06 * (1 - u * .85), 'oro', BRO, { n: 10, s: 7 }) },
+    mas(k, l) {
+      ENGR(k, 'pecho', [0, 2.0, -.42], .6); k('pecho', toro(.4, .02, 40), 'luz', '#8af4fa', [0, 2.0, -.4]); ENGR(k, 'pecho', [-.52, 1.4, -.4], .24); ENGR(k, 'pecho', [.52, 1.4, -.4], .24);
+      k('cabeza', toro(.25, .04, 30), 'oro', BRO, [0, 2.1, .12], [1.45, 0, 0]); for (let i = 0; i < 7; i++) { const a = (i - 3) * .4; k('cabeza', new T.BoxGeometry(.075, .24 - Math.abs(i - 3) * .03, .05), 'oro', BRO, [Math.sin(a) * .25, 2.22 - Math.abs(i - 3) * .012, .12 + Math.cos(a) * .24], [.1, a, 0]) } k('cabeza', faceta(.065, 1.3), 'joya', VIV, [0, 2.14, .39]);
+      for (const s of [-1, 1]) k('pelvis', petalo(.5, .13, { per: CINTA, curva: .2, th: .03 }), 'oro', BRO, [s * .16, 1, .26], [Math.PI - .1, 0, s * .12], 1, { u: 1 }); k('pelvis', faceta(.07, 1.2), 'joya', VIV, [0, 1.0, .32])
+    }
+  })];
   D.salamandra = [z => {
     const F = ['#ff4a0a', '#ffa82a', '#fff4b0'], F4 = ['#8a1c0c', ...F]; z.cara('hocico', [.185, .125, .24], [0, .42, .62], [2.5, .75, 1.8], (g, c) => { for (const s of [-1, 1]) fiero(g, 128 + s * 60, 132, 36, 28, '#ffe04a', s, { cerrado: c }) }, 'salam');
     ['cuello', 'pecho', 'lomo', 'pelvis', 'cola2', 'cola3', 'cola4', 'cola5'].forEach((n, i) => { const p = z.R(n); for (let k = 0; k < 2; k++) z.P(n, petalo((.36 - Math.abs(i - 2) * .035) * (k ? .65 : 1), .08, { curva: .8, copa: .3, th: .02 }), k ? 'luz' : 'joya', k ? ['#ffd04a', '#fffbe0'] : F4, [0, p[1] + .13 - Math.max(0, i - 3) * .02, p[2] - .05 + k * .06], [-.5, 0, 0], 1, { u: 1 }) });

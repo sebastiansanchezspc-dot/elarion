@@ -14,11 +14,12 @@
 #camino .cm-x{width:46px;height:46px;font:400 34px/1 var(--f-ui);color:#fff}
 
 /* ---- la ruta de los ocho capítulos ---- */
-.cm-ru{position:relative;display:grid;grid-template-columns:repeat(8,minmax(74px,1fr));padding:4px max(12px,var(--sr)) 4px max(12px,var(--sl));overflow-x:auto;scrollbar-width:none;flex:none}
-.cm-ru::before{content:"";position:absolute;left:max(60px,var(--sl));right:max(60px,var(--sr));top:22px;height:3px;background:rgba(255,255,255,.4);border-radius:2px}
+.cm-ru{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(84px,1fr);padding:4px max(12px,var(--sr)) 4px max(12px,var(--sl));overflow-x:auto;scrollbar-width:none;flex:none}
+#camino .cm-ru button::before{content:"";position:absolute;left:-50%;width:100%;top:18px;z-index:0;height:3px;background:rgba(255,255,255,.4);border-radius:2px}
 #camino .cm-ru button{position:relative;display:grid;justify-items:center;gap:3px;min-height:56px;align-content:start;font:700 13px/1.1 var(--f-ui);color:#fff;text-shadow:0 1px 3px rgba(20,28,70,.75)}
 .cm-ru i{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--tc) var(--p),#aab4da 0);font-style:normal;transition:transform .15s}
 .cm-ru u{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#34406e;color:#fff;text-decoration:none;font:800 14px/1 var(--f-tit);text-shadow:none}
+#camino .cm-ru button:first-child::before{display:none}
 .cm-ru .on i{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 4px 12px rgba(20,28,70,.4)}
 .cm-ru .on u{background:#fff;color:#34406e}
 .cm-ru .fin u{background:var(--tc);color:#1f2850}
@@ -80,7 +81,7 @@
 
 @media (max-height:430px){
   .cm-top{min-height:44px}
-  .cm-ru i{width:34px;height:34px}.cm-ru u{width:27px;height:27px;font-size:12.5px}.cm-ru::before{top:19px}
+  .cm-ru i{width:34px;height:34px}.cm-ru u{width:27px;height:27px;font-size:12.5px}#camino .cm-ru button::before{top:15px}
   #camino .cm-ru button{min-height:50px}
   .cm-izq{padding:8px 11px;gap:3px}.cm-izq h2{font-size:19px}
 }

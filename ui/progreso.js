@@ -301,17 +301,18 @@ const PROG = (() => {
   }
 
   // ----- Mapa del mundo: un reino pintado a lo ancho; los nombres son HTML nítido -----
-  const MW = 1600, MH2 = 860;
-  const SITIO = { fortaleza: [852, 112], forja: [1330, 176], norte: [420, 168], picos: [640, 206], ceniza: [1086, 230], pantano: [372, 408], bosque: [628, 440], cripta: [846, 376],
-    lumen: [236, 640], pradera: [512, 640], dunas: [852, 618], gruta: [1112, 504], ambar: [1010, 712], templo: [1392, 500], marisma: [1397, 367], catacumbas: [1386, 690] };
+  const SITIO = { fortaleza: [872, 104], forja: [1330, 176], norte: [400, 150], picos: [640, 226], ceniza: [1086, 230], pantano: [372, 408], bosque: [628, 440], cripta: [846, 376],
+    lumen: [236, 640], pradera: [512, 640], dunas: [816, 606], gruta: [1112, 504], ambar: [1030, 716], templo: [1392, 520], marisma: [1397, 367], catacumbas: [1386, 690],
+    estepa: [1660, 420], ciudadela: [1640, 210] };
+  let MW = 1600; const MH2 = 860, ancho = () => { MW = Math.max(1600, ...Object.keys(SITIO).filter(id => MAPAS[id]).map(id => SITIO[id][0] + 215)); MW += MW % 2 };   // el mapa crece hacia el este con cada región nueva
   const BIO = { lumen: '#8fbf5a', pradera: '#86b850', bosque: '#3f7f42', cripta: '#54506a', dunas: '#e2bd80', ambar: '#dcb47a', gruta: '#9490b4', templo: '#2f7f86',
-    pantano: '#66763e', norte: '#e2eaf2', picos: '#ecf1f7', fortaleza: '#cbd6e2', ceniza: '#77503f', forja: '#633c30', marisma: '#2e3a3c', catacumbas: '#1e2a2c' };
+    pantano: '#66763e', norte: '#e2eaf2', picos: '#ecf1f7', fortaleza: '#cbd6e2', ceniza: '#77503f', forja: '#633c30', marisma: '#2e3a3c', catacumbas: '#1e2a2c', estepa: '#c8a850', ciudadela: '#a8703a' };
   function vMundo() {
-    const ids = Object.keys(SITIO).filter(id => MAPAS[id]); st.mu = null;
+    ancho(); const ids = Object.keys(SITIO).filter(id => MAPAS[id]); st.mu = null;
     body().innerHTML = `<div class="mu"><div class="mu-v"><div class="mu-w"><div class="mu-nub a"></div><div class="mu-nub b"></div>${ids.map(id => { const m = MAPAS[id], [x, y] = SITIO[id];
       return `<button class="mu-p ${m.tipo}${S.seen[id] || G.map === id ? '' : ' no'}" data-id="${id}" style="left:${x / MW * 100}%;top:${y / MH2 * 100}%"><b>${esc(m.n)}</b><small>${m.lv ? 'Nv ' + esc(m.lv) : 'Ciudad'}</small></button>` }).join('')}<div class="mu-yo"></div></div></div><aside class="mu-i"></aside></div>`;
     const B = body(), v = B.querySelector('.mu-v'), w = B.querySelector('.mu-w'), yo = B.querySelector('.mu-yo'), rv = v.getBoundingClientRect(); B.onpointerdown = null;
-    const an = Math.max(rv.width, rv.height * MW / MH2, 760); w.style.width = an + 'px'; w.style.height = an * MH2 / MW + 'px'; w.prepend(lienzoMundo()); w.classList.toggle('ch', an < 1100);
+    const an = Math.max(rv.width, rv.height * MW / MH2, MW * .82); w.style.width = an + 'px'; w.style.height = an * MH2 / MW + 'px'; w.prepend(lienzoMundo()); w.classList.toggle('ch', rv.width < 1100 || rv.height < 520);
     const h = SITIO[G.map] || SITIO.lumen; yo.style.left = h[0] / MW * 100 + '%'; yo.style.top = h[1] / MH2 * 100 + '%'; v.scrollLeft = h[0] / MW * an - rv.width * .4; v.scrollTop = h[1] / MW * an - rv.height / 2;
     const inf = () => { const id = st.mu, m = MAPAS[id]; B.querySelector('.mu-i').classList.toggle('izq', !!id && SITIO[id][0] / MW * an - v.scrollLeft > rv.width * .55); if (!id) { B.querySelector('.mu-i').innerHTML = ''; return B.querySelectorAll('.mu-p.on').forEach(q => q.classList.remove('on')) } const L = [...new Set((m.mobs || []).map(q => q[0]))].filter(k => MOBS[k]), aqui = G.map === id; B.querySelectorAll('.mu-p').forEach(q => q.classList.toggle('on', q.dataset.id === id));
       B.querySelector('.mu-i').innerHTML = `<h3>${esc(m.n)}<small>${m.tipo === 'ciudad' ? 'Ciudad' : (m.tipo === 'mazmorra' ? 'Mazmorra' : 'Campo') + ' · Nivel ' + esc(m.lv)}</small></h3>${L.length ? `<div class="mu-mm">${L.map(k => `<i class="${MOBS[k].boss ? 'jefe' : ''}${S.kills && S.kills[k] ? '' : ' no'}" title="${esc(MOBS[k].n)} · Nv ${MOBS[k].lv}">${PORT[k] ? `<img src="${PORT[k]}" alt="">` : '?'}</i>`).join('')}</div>` : ''}
@@ -397,6 +398,9 @@ const PROG = (() => {
     sembrar('pantano', 30, 150, (x, y, s) => rnd2() < .5 ? junco(x, y, s) : arbol(x, y, s * .9, '#46552c', '#5f7038'));
     sembrar('picos', 26, 160, (x, y, s) => monte(x, y, s, true)); sembrar('norte', 8, 100, (x, y, s) => pino(x, y, s, '#2e5a48', '#e8f0f4'));
     sembrar('dunas', 34, 155, (x, y, s) => rnd2() < .85 ? duna(x, y, s) : arbol(x, y, s * .8, '#5f8a3a', '#8ab04a'));
+    // piedras paradas de la estepa y sus robles dorados
+    const menhir = (x, y, s) => { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x + 4 * s, y + 1, 8 * s, 3 * s, 0, 0, TAU); g.fill(); g.fillStyle = '#8a7660'; g.beginPath(); g.moveTo(x - 5 * s, y); g.lineTo(x - 4 * s, y - 17 * s); g.lineTo(x + 1 * s, y - 21 * s); g.lineTo(x + 5 * s, y - 15 * s); g.lineTo(x + 6 * s, y); g.closePath(); g.fill(); g.fillStyle = '#c8b494'; g.beginPath(); g.moveTo(x - 5 * s, y); g.lineTo(x - 4 * s, y - 17 * s); g.lineTo(x + 1 * s, y - 21 * s); g.lineTo(x, y); g.closePath(); g.fill() };
+    if (MAPAS.estepa) sembrar('estepa', 34, 155, (x, y, s) => rnd2() < .4 ? menhir(x, y, s) : arbol(x, y, s, '#a8742a', '#e0b04a'));
     sembrar('ceniza', 16, 150, (x, y, s) => monte(x, y, s * .9, false));
     // volcán de la Ceniza
     { const [x, y] = [SITIO.ceniza[0] + 70, SITIO.ceniza[1] - 46]; g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x + 8, y + 2, 44, 8, 0, 0, TAU); g.fill();
@@ -417,6 +421,7 @@ const PROG = (() => {
     const entrada = (id, cuerpo, boca, extra) => { const [x, y] = SITIO[id]; g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x + 4, y + 22, 30, 8, 0, 0, TAU); g.fill();
       g.fillStyle = cuerpo; g.beginPath(); g.moveTo(x - 26, y + 20); g.quadraticCurveTo(x - 24, y - 16, x, y - 22); g.quadraticCurveTo(x + 24, y - 16, x + 26, y + 20); g.closePath(); g.fill();
       g.fillStyle = boca; g.beginPath(); g.moveTo(x - 11, y + 20); g.lineTo(x - 11, y + 2); g.quadraticCurveTo(x, y - 10, x + 11, y + 2); g.lineTo(x + 11, y + 20); g.closePath(); g.fill(); extra && extra(x, y) };
+    if (MAPAS.ciudadela) entrada('ciudadela', '#a8703a', '#1c120a', (x, y) => { g.strokeStyle = '#ffd89a'; g.lineWidth = 3; g.beginPath(); g.arc(x, y - 10, 6, 0, TAU); g.stroke(); g.fillStyle = '#5ae0e8'; g.beginPath(); g.arc(x, y - 10, 3, 0, TAU); g.fill() });
     entrada('cripta', '#6a6478', '#140e1c', (x, y) => { g.fillStyle = '#d8d0c0'; g.beginPath(); g.arc(x, y - 12, 4.6, 0, TAU); g.fill(); g.fillStyle = '#140e1c'; g.fillRect(x - 2.6, y - 14, 1.8, 1.8); g.fillRect(x + .8, y - 14, 1.8, 1.8) });
     entrada('gruta', '#6a6490', '#10102a', (x, y) => { for (const [dx, hh, c] of [[-20, 18, '#9fe7ff'], [18, 22, '#c8a0ff'], [26, 12, '#9fe7ff']]) { g.fillStyle = c; g.beginPath(); g.moveTo(x + dx - 4, y + 20); g.lineTo(x + dx, y + 20 - hh); g.lineTo(x + dx + 4, y + 20); g.closePath(); g.fill() } });
     entrada('forja', '#5a3a30', '#2a0a04', (x, y) => { const lv = g.createRadialGradient(x, y + 12, 1, x, y + 12, 14); lv.addColorStop(0, 'rgba(255,190,80,.95)'); lv.addColorStop(1, 'rgba(255,60,0,0)'); g.fillStyle = lv; g.beginPath(); g.arc(x, y + 12, 14, 0, TAU); g.fill() });

@@ -16,7 +16,8 @@ const FORJA = (() => {
     { id: 'astral',    n: 'Astral',    suf: 'Astral',       lv: 48, c: '#ffe27a', p: 14,  z: 9000, rar: 3, mats: ['escama_dragon', 'ascua', 'estrella', 'cuerno_diablo'],   key: 'corazon_dragon', set: 'del Espadachín Estelar', d: 'Polvo de estrella fundido en el corazón de un dragón. La cima de la forja antigua.' },
     { id: 'onix',      n: 'Ónix',      suf: 'de Ónix',      lv: 52, c: '#5ae0c0', p: 18,  z: 14000, rar: 3, mats: ['onix_bruto', 'perla_negra', 'vena_jade', 'ectoplasma'], key: 'lagrima_rey', set: 'del Rey Ahogado', d: 'Ónix sacado del fondo de las marismas, con vetas de jade y perlas negras. Lo templan las lágrimas de un rey que nunca dejó de reinar bajo el agua.' },
   ];
-  const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+  const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];
+  const EX = (window.ETAPAS_X || []).filter(x => MAPAS[x.cap.m[0]]); for (const x of EX) ETAPAS.push(x.E);   // etapas X a XVI (etapas.js), a medida que existe su región
   const SLOT_K = ['arma', 'cabeza', 'cuerpo', 'manos', 'pies', 'espalda', 'anillo', 'colgante'];
   const SLOT_N = { arma: 'Arma', cabeza: 'Cabeza', cuerpo: 'Cuerpo', manos: 'Manos', pies: 'Pies', espalda: 'Espalda', anillo: 'Anillo', colgante: 'Colgante' };
   const PIEZA = {
@@ -93,6 +94,7 @@ const FORJA = (() => {
     anillo:   ['Anillo de Cobre', 'Sello del Centinela', 'Anillo de la Calavera', 'Anillo del Sol', 'Anillo de la Marea', 'Anillo de Escarcha', 'Anillo del Eclipse', 'Anillo del Ala Estelar', 'Anillo de Perla Negra'],
     colgante: ['Medalla del Aprendiz', 'Medalla del Centinela', 'Relicario del Osario', 'Amuleto del Sol Errante', 'Caracola de la Marea', 'Lágrima de Escarcha', 'Corazón del Abismo', 'Relicario del Dragón Alado', 'Relicario de Perla Negra'],
   };
+  for (const x of EX) { for (const k in ARMA_NOM) ARMA_NOM[k].push(x.arma[k]); for (const k in EQ_NOM) EQ_NOM[k].push(x.eq[k]) }
   const ARMA_EQ = { espada: 'espada', pesada: 'hacha', dagas: 'dagas', arco: 'arco', baculo: 'baculo', escudo: 'maza', punos: 'nudillos' };
   function nombre(it) { if (it.nm) return it.nm; const E = ETAPAS[it.t];   // nm: pieza con nombre propio (Aguja del Alba, temporadas)
     if (it.x) { const D = OCULTAS[it.x]; return D.n + ', ' + OC_FORMA[estilo()] + ' ' + D.t }
@@ -371,7 +373,7 @@ const FORJA = (() => {
   const frase = id => { const L = LINEAS[id] || ['']; return L[Math.floor(Math.random() * L.length)] };
   const _talk = talk; talk = function (id) {
     if (!S.eq) init(); const n = NPCS.find(n => n.id === id); ui.res = null;
-    if (id === 'torvald') return dlg(n.n, frase(id), [{ t: 'Abrir la forja', s: '9 etapas · 8 piezas', f: () => forja() }, { t: '¿Cómo funcionan las etapas?', s: 'la ruta del herrero', f: () => dlg(n.n, ETAPAS.map((e, i) => `<span style="color:${e.c}">${ROM[i]} ${e.n}</span> (Nv ${e.lv})`).join(' ➜ ') + '<br><small>Cada pieza se forja con la de la etapa anterior: conserva la mitad del refinado. Los conjuntos de 3, 5 y 8 piezas dan bonos.</small>', [{ t: 'Abrir la forja', f: () => forja() }]) }]);
+    if (id === 'torvald') return dlg(n.n, frase(id), [{ t: 'Abrir la forja', s: ETAPAS.length + ' etapas · 8 piezas', f: () => forja() }, { t: '¿Cómo funcionan las etapas?', s: 'la ruta del herrero', f: () => dlg(n.n, ETAPAS.map((e, i) => `<span style="color:${e.c}">${ROM[i]} ${e.n}</span> (Nv ${e.lv})`).join(' ➜ ') + '<br><small>Cada pieza se forja con la de la etapa anterior: conserva la mitad del refinado. Los conjuntos de 3, 5 y 8 piezas dan bonos.</small>', [{ t: 'Abrir la forja', f: () => forja() }]) }]);
     if (id === 'mara') return dlg(n.n, 'Desde +7 empieza a brillar, y a +9 echa chispas: eso no se compra, se gana en la forja. Ahora refino cualquier pieza, no sólo el arma.', [{ t: 'Refinar equipo', s: 'Piedra de Temple + zeny', f: () => refina() }]);
     if (id === 'selene') return dlg(n.n, frase(id), [{ t: 'Abrir el grimorio', s: 'Polvo Arcano + zeny', f: () => encanta() }]);
     if (id === 'pim') return dlg(n.n, frase(id), [{ t: 'Ver la tienda', s: 'comprar y vender', f: () => tienda() }]);

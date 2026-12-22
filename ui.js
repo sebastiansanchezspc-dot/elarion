@@ -252,5 +252,5 @@ function travel(id, x, z) {
   if (G.traveling) return; G.traveling = true; const mp = MAPAS[id];
   showLoad(mp.n, mp.lv ? 'Nivel ' + mp.lv : 'Ciudad · zona segura', id); loadStep(.15, 'Abriendo el portal…');
   setTimeout(() => { loadStep(.55, 'Levantando el mundo…'); requestAnimationFrame(() => requestAnimationFrame(() => {
-    try { changeMap(id, x, z) } finally { G.traveling = false } loadStep(.9, 'Despertando a los monstruos…'); setTimeout(hideLoad, 450) })) }, 120);
+    KIT.load(KIT.falta(id)).then(() => { try { changeMap(id, x, z) } finally { G.traveling = false } loadStep(.9, 'Despertando a los monstruos…'); setTimeout(hideLoad, 450) }) })) }, 120);
 }

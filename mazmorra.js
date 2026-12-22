@@ -93,6 +93,38 @@ const MAZ = (() => {
     const fl = new T.Mesh(new T.PlaneGeometry(W, Hh), m); fl.rotation.x = -Math.PI / 2; fl.position.y = .03; fl.receiveShadow = true; fl.name = 'piso_maz'; g.add(fl); return fl;
   }
 
+  // pisos con dibujo propio para las mazmorras de 58 en adelante: cada tipo devuelve [altura, color, brillo] en cada punto (u, v en 0..1, repetible)
+  const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s) };
+  const ruidoP = (u, v, n) => { const x = u * n, y = v * n, i = Math.floor(x), j = Math.floor(y), f = x - i, k = y - j, a = f * f * (3 - 2 * f), b = k * k * (3 - 2 * k), q = (p, r) => h2(((p % n) + n) % n, ((r % n) + n) % n + n * 7); return q(i, j) * (1 - a) * (1 - b) + q(i + 1, j) * a * (1 - b) + q(i, j + 1) * (1 - a) * b + q(i + 1, j + 1) * a * b };
+  const paso = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) };
+  const PISOS = {
+    // taller de bronce: cinco losas distintas (engranaje, piedra partida, plancha remachada, rejilla y rosetón) entre listones con remaches
+    bronce: (u, v, C) => { const n = 6, x = u * n, y = v * n, i = Math.floor(x), j = Math.floor(y), f = x - i, k = y - j, e = Math.min(f, 1 - f, k, 1 - k), id = h2(i, j), l = ruidoP(u, v, 60) * .55 + ruidoP(u, v, 150) * .45, B = C[1], S = C[0];
+      if (e < .06) { const t = e === Math.min(f, 1 - f) ? k : f, r = Math.hypot(e - .03, ((t * 5) % 1 - .5) / 5), rem = r < .016; return [rem ? 1 : e < .008 ? .3 : .74, B, (rem ? 1.2 : .74 + l * .3) * (e < .008 ? .45 : 1)] }
+      const cx = f - .5, cy = k - .5, r = Math.hypot(cx, cy), a = Math.atan2(cy, cx), q = (i * 2 + j * 3 + (i * j) % 2) % 6, filo = e < .078 ? .62 : 1, grano = .84 + l * .26, tono = .86 + id * .22;
+      if (q === 0) { const R = .3 + .035 * Math.sign(Math.sin(a * 12)); if (r < R && (r > .2 || r < .09 || Math.abs(Math.sin(a * 3)) < .16)) return [.8, B, .68 + l * .4]; if (r < R + .018 || r < .2) return [.28, S, r < .2 && r < .185 ? .34 : .4]; return [.55, S, tono * grano * filo] }
+      if (q === 1 || q === 4) { // piedra partida: grietas finas y despostilles
+const zig = (t, p) => { const w = t * 5 + p, b = Math.floor(w), z = w - b; return (h2(b, i * 7 + j) * (1 - z) + h2(b + 1, i * 7 + j) * z - .5) * .2 }, X = q === 1 ? cx : cy, Y = q === 1 ? cy : cx;
+        const d1 = Math.abs(Y - X * .5 - zig(X, 9)) * (1 + Math.max(0, X * 2)), d2 = X > .02 ? Math.abs(Y + X * .7 - zig(X, 31) - .02) * (1 + X * 5) : 1, m = Math.min(d1, d2), roto = id > .45; return [roto && m < .009 ? .2 : .55 + (l - .5) * .1, S, tono * grano * filo * (roto ? m < .006 ? .45 : m < .015 ? 1.14 : 1 : 1)] }
+      if (q === 2) { // plancha de bronce con rombos en relieve
+        const p = ((cx + cy) * 7 % 1 + 1) % 1, w = ((cx - cy) * 7 % 1 + 1) % 1, d = Math.min(p, 1 - p, w, 1 - w); return [d < .1 ? .82 : .5, B, (d < .1 ? .7 : .43) * (.85 + l * .3) * filo] }
+      if (q === 3) { // losa con marco doble labrado
+        const m = Math.max(Math.abs(cx), Math.abs(cy)), b = Math.abs(m - .34) < .012 || Math.abs(m - .29) < .007, d = Math.abs(cx) + Math.abs(cy) < .11; return [b ? .3 : d ? .75 : .55, d ? B : S, (b ? .5 : d ? .72 : tono * (m < .29 ? 1.08 : .94)) * grano * filo] }
+      const pet = r < .33 && r < .13 + .2 * Math.abs(Math.cos(a * 4)), c = r < .07, an = Math.abs(r - .37) < .012;   // rosetón
+      return [an ? .3 : c ? .85 : pet ? .7 : .5, c ? B : S, (an ? .48 : c ? .8 : pet ? 1.12 : tono * .9) * grano * filo * (Math.abs(r - (.13 + .2 * Math.abs(Math.cos(a * 4)))) < .008 ? .55 : 1)] },
+  };
+  function texPiso(tipo, C) {
+    const key = 'piso' + tipo + C.join(); if (TEX[key]) return TEX[key]; const S = GFX.movil ? 768 : 1024, cv = document.createElement('canvas'), nc = document.createElement('canvas'); cv.width = cv.height = nc.width = nc.height = S;
+    const d = new Uint8ClampedArray(S * S * 4), H = new Float32Array(S * S), nd = new Uint8ClampedArray(S * S * 4), cs = C.map(c => new T.Color(c)), F = PISOS[tipo];
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const [h, c, b] = F(x / S, y / S, cs), i = y * S + x, g = b * (.97 + h2(x, y) * .06) * 255; H[i] = h; d[i * 4] = c.r * g; d[i * 4 + 1] = c.g * g; d[i * 4 + 2] = c.b * g; d[i * 4 + 3] = 255 }
+    const q = (x, y) => H[((y + S) % S) * S + (x + S) % S]; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const nx = -(q(x + 1, y) - q(x - 1, y)) * 2.4, ny = (q(x, y + 1) - q(x, y - 1)) * 2.4, l = Math.hypot(nx, ny, 1), i = (y * S + x) * 4; nd[i] = (nx / l * .5 + .5) * 255; nd[i + 1] = (ny / l * .5 + .5) * 255; nd[i + 2] = (1 / l * .5 + .5) * 255; nd[i + 3] = 255 }
+    cv.getContext('2d').putImageData(new ImageData(d, S, S), 0, 0); nc.getContext('2d').putImageData(new ImageData(nd, S, S), 0, 0);
+    const mk = (c, srgb) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.encoding = T.sRGBEncoding; return t }, t = mk(cv, 1); t.userData = { normal: mk(nc, 0) }; return TEX[key] = t;
+  }
+  function pisoSala(g, mp, W, Hh) { const P = mp.piso, L = texPiso(P.t, P.c), tam = P.m || 14, t = L.clone(), nm = L.userData.normal.clone(); t.needsUpdate = nm.needsUpdate = true; t.repeat.set(W / tam, Hh / tam); nm.repeat.copy(t.repeat);
+    const m = new T.MeshStandardMaterial({ map: t, normalMap: nm, normalScale: new T.Vector2(1, 1), roughness: P.r ?? .62, metalness: P.me ?? .15 }); m.color.setScalar(P.k || .85); m.userData.done = 1; m.userData.lin = 1; if (typeof detail === 'function') detail(m, .06, .3);
+    const fl = new T.Mesh(new T.PlaneGeometry(W, Hh), m); fl.rotation.x = -Math.PI / 2; fl.position.y = .03; fl.receiveShadow = true; fl.name = 'piso_maz'; g.add(fl); return fl }
+
   // mampostería en muros y pilares: sillares con juntas hundidas, bisel, color propio por piedra, humedad al pie
   // y musgo en las juntas bajas. Se calcula en coordenadas de mundo (no necesita UV ni texturas).
   const MAMP_GLSL = `
@@ -220,7 +252,7 @@ vec4 sillar(vec2 p, vec2 tam){ float fila = floor(p.y / tam.y); p.x += mod(fila,
       porTick.push(t => { const f = .85 + Math.sin(t * 11 + ph) * .08 + Math.sin(t * 23 + ph * 2) * .06; a.scale.setScalar(1.5 * k * f); a.material.opacity = .9 * f; b.scale.setScalar(.55 * k * (2 - f)) });
       fuentes.push({ x, y, z, k }); return a };
 
-    if (estilo === 'cripta' || estilo === 'templo') piso(g, mp, W, Hh, estilo === 'templo' ? '#6a948c' : null);
+    if (estilo === 'salas') pisoSala(g, mp, W, Hh); else if (estilo === 'cripta' || estilo === 'templo') piso(g, mp, W, Hh, estilo === 'templo' ? mp.piedra || '#6a948c' : null);
     if (estilo !== 'gruta') amurallar(g); else { pisoCueva(g, mp, W, Hh); rocosear(g, mp) }
     const C = caras(obs, W, Hh);
     if (estilo === 'gruta') lianas(g, C, R0, mp);
@@ -263,6 +295,8 @@ vec4 sillar(vec2 p, vec2 tam){ float fila = floor(p.y / tam.y); p.x += mod(fila,
 
     // braseros: pares a lo largo del camino central y alrededor del jefe
     const braseroG = new T.CylinderGeometry(.75, .45, .55, 10, 1, true), pataG = new T.CylinderGeometry(.06, .08, 1.1, 5);
+    // carbones: trozos oscuros con la brasa asomando entre medio (no un disco de color plano)
+    const brasaM = new T.MeshBasicMaterial({ color: fC.clone().multiplyScalar(1.5), map: canvasTex(128, 128, q => { q.fillStyle = '#fff'; q.fillRect(0, 0, 128, 128); let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 70; i++) { const x = r() * 128, y = r() * 128, w = 7 + r() * 8; q.fillStyle = ['#1c1210', '#2e1c14', '#46281a', '#120c0c'][i % 4]; q.beginPath(); for (let k = 0; k < 6; k++) q.lineTo(x + Math.cos(k * 1.05 + i) * w * (.7 + r() * .4), y + Math.sin(k * 1.05 + i) * w * (.7 + r() * .4)); q.fill() } }) }); brasaM.userData.done = 1;
     const brasero = (x, z, k = 1) => { if (obs.some(o => o.hw != null ? Math.abs(x - o.x) < o.hw + 1 && Math.abs(z - o.z) < o.hd + 1 : Math.hypot(x - o.x, z - o.z) < o.r + 1)) return;
       if (estilo === 'gruta') { // en las cuevas, en vez de braseros: racimos de cristal que alumbran
         const cri = mp.luces ? (R0() < .5 ? '#c83a0a' : '#e0601a') : (R0() < .5 ? '#2a7ad8' : '#7a3ad8');
@@ -270,14 +304,14 @@ vec4 sillar(vec2 p, vec2 tam){ float fila = floor(p.y / tam.y); p.x += mod(fila,
         const gl = glow(g, lin(cri), 4 * k, [x, 1.4 * k, z], .35), ph = R0() * 6; porTick.push(t => { gl.material.opacity = .3 + Math.sin(t * 1.3 + ph) * .08 });
         fuentes.push({ x, y: 1.8 * k, z, k: 1.2 * k }); emitter(grp(g, [x, .3, z]), { n: 8, color: fuego, size: .1, area: 1.2, h: 3, sp: .5, sway: .15 }); charco(x, z, 11 * k, 1.3); obs.push({ x, z, r: 1.1 * k }); return }
       const b = grp(g, [x, 0, z]); b.scale.setScalar(k); const cu = new T.Mesh(braseroG, metal); cu.position.y = 1.25; cu.castShadow = true; b.add(cu);
-      const brasa = new T.Mesh(new T.CircleGeometry(.68, 12).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: fC.clone().multiplyScalar(1.6) })); brasa.position.y = 1.42; b.add(brasa);
+      const brasa = new T.Mesh(new T.CircleGeometry(.68, 12).rotateX(-Math.PI / 2), brasaM); brasa.position.y = 1.42; b.add(brasa);
       for (let i = 0; i < 3; i++) { const p = new T.Mesh(pataG, metal); const a = i / 3 * TAU; p.position.set(Math.cos(a) * .4, .5, Math.sin(a) * .4); p.rotation.set(Math.sin(a) * .3, 0, -Math.cos(a) * .3); b.add(p) }
       llama(x, 1.9 * k, z, 1.6 * k); emitter(grp(g, [x, 1.5 * k, z]), { n: 10, color: fuego, size: .12, area: .4, h: 2.4, sp: 1.2, sway: .1 }); charco(x, z, 12 * k, 1.2); obs.push({ x, z, r: .8 * k }) };
     for (let z = Hh / 2 - 16; z > -Hh / 2 + 24; z -= 18) for (const sx of [-1, 1]) brasero(sx * 6.5, z);
 
     // altar del jefe: tarima escalonada, círculo de runas y dos braseros grandes
     const bz = -Hh / 2 + 17;
-    if (estilo !== 'gruta') { const tar = new T.Group(); g.add(tar); const losa = mamposteria(Object.assign(new T.MeshStandardMaterial({ color: lin(estilo === 'templo' ? '#86b4ac' : mp.piedra || '#7a7068'), roughness: .85 }), { userData: { done: 1, lin: 1 } })), filo = new T.MeshStandardMaterial({ color: lin('#c89a4a'), roughness: .35, metalness: .85 }); filo.userData.done = 1; filo.userData.lin = 1; filo.envMap = envMap();
+    if (estilo !== 'gruta') { const tar = new T.Group(); g.add(tar); const losa = mamposteria(Object.assign(new T.MeshStandardMaterial({ color: lin(estilo === 'templo' ? mp.piedra || '#86b4ac' : mp.piedra || '#7a7068'), roughness: .85 }), { userData: { done: 1, lin: 1 } })), filo = new T.MeshStandardMaterial({ color: lin('#c89a4a'), roughness: .35, metalness: .85 }); filo.userData.done = 1; filo.userData.lin = 1; filo.envMap = envMap();
       for (let i = 0; i < 3; i++) { const r = 7.2 - i * 1.3, m = new T.Mesh(new T.CylinderGeometry(r, r + .12, .32, 48), losa), f = new T.Mesh(new T.TorusGeometry(r - .03, .05, 6, 64), filo); m.position.set(0, .16 + i * .32, -Hh / 2 + 8.4); f.rotation.x = Math.PI / 2; f.position.set(0, .32 + i * .32, -Hh / 2 + 8.4); m.receiveShadow = m.castShadow = true; tar.add(m, f) } obs.push({ x: 0, z: -Hh / 2 + 8.4, r: 6.9 }) }
     const ru = runePlane(13, mp.runa ? lin(mp.runa) : estilo === 'templo' ? lin('#5ad8c8') : lin(mp.luz === '#7fd8ff' ? '#7fd8ff' : '#ff5a3a'), .55); ru.position.set(0, .09, bz + 8); g.add(ru); porTick.push(t => { ru.rotation.z = t * .15; ru.material.opacity = .4 + Math.sin(t * 1.6) * .12 });
     brasero(-10, bz + 2, 1.35); brasero(10, bz + 2, 1.35);

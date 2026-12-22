@@ -15,6 +15,7 @@ const CAMINO = (() => {
     { n: 'El Dragón Estelar', m: ['forja'], arte: 4, j: ['dragon', 1, 'Vence a'], t: ['espalda', 'dragon_alas'], x: ['mascota', 'dragoncito'], a: 'draconica', l: 'Donde nacen las estrellas hay un yunque que lleva tu nombre.' },
     { n: 'El Rey Ahogado', m: ['marisma', 'catacumbas'], arte: 5, j: ['rey_ahogado', 1, 'Vence a'], t: ['mascota', 'medusa'], a: 'marea', l: 'Bajo el agua negra, una corona sigue esperando a quien la merezca.' },
   ];
+  for (const x of window.ETAPAS_X || []) if (MAPAS[x.cap.m[0]]) CAP.push(x.cap);
   const dato = (c, k) => (c === 'full' ? TRAJE_FULL : c === 'aura' ? AURAS : TRAJES[c].items)[k] || { n: k };
   // S.cam[etapa][ranura] = refinado más alto que tuvo esa pieza, más 1 (lo anota forja.js)
   const tuve = (t, s) => ((S.cam || {})[t] || {})[s] || 0, juntas = t => F.SLOT_K.filter(s => tuve(t, s)).length, altas = t => F.SLOT_K.filter(s => tuve(t, s) >= 8).length;

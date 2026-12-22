@@ -206,7 +206,7 @@ function hojasTex() {
 }
 
 // ---------- piezas de Blender ----------
-const KIT_VER = 24;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
+const KIT_VER = 35;  // súbelo al reconstruir los kits para que el navegador no use la copia vieja
 const KIT = (() => {
   const kits = {}, parts = {}, boxes = {}, tints = {}, WIND = { value: 0 };
   const loader = new T.GLTFLoader(), draco = new T.DRACOLoader(); draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.1/'); loader.setDRACOLoader(draco);
@@ -294,8 +294,10 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     for (let i = 0; i < N; i++) { const a = ac[id[i]], l = Math.hypot(a[0], a[1], a[2]) || 1; n.setXYZ(i, a[0] / l, a[1] / l, a[2] / l); if (c) { c.setX(i, a[3] / a[6]); c.setY(i, a[4] / a[6]); c.setZ(i, a[5] / a[6]) } }
     n.needsUpdate = true; if (c) c.needsUpdate = true;
   }
-  async function load() {
-    await Promise.all(NAMES.map(k => kits[k] ? 0 : new Promise(res => loader.load('modelos/mundo/kit_' + k + '.glb?v=' + KIT_VER, g => {
+  // los kits de cada región (MAPAS[id].kits) se bajan recién al viajar hacia allá
+  const falta = id => ((MAPAS[id] || {}).kits || []).filter(k => !kits[k]);
+  async function load(L = NAMES) {
+    await Promise.all(L.map(k => kits[k] ? 0 : new Promise(res => loader.load('modelos/mundo/kit_' + k + '.glb?v=' + KIT_VER, g => {
       const o = {}; for (const n of g.scene.children) { n.updateMatrixWorld(true); n.traverse(c => { if (c.isMesh) { c.geometry.userData.kit = 1; mats(c).forEach(prepMat); if (mats(c).some(m => /copa/.test(m.name)) || /palmera/.test(n.name) && mats(c).some(m => /tela/.test(m.name))) alisar(c.geometry) } }); o[n.name] = n }
       kits[k] = o; res() }, null, e => { console.warn('kit', k, e); kits[k] = {}; res() }))));
   }
@@ -322,9 +324,9 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   function partsOf(kit, name) {
     const key = kit + '/' + name; if (parts[key]) return parts[key]; const t = get(kit, name), out = [];
     if (t) { const inv = new T.Matrix4().copy(t.matrixWorld).invert(); t.traverse(c => { if (c.isMesh) out.push([ligera(kit, name, c.geometry, c.material), c.material, new T.Matrix4().multiplyMatrices(inv, c.matrixWorld)]) }) }
-    return parts[key] = out;
+    if (t) parts[key] = out; return out;
   }
-  function box(kit, name) { const key = kit + '/' + name; if (boxes[key]) return boxes[key]; const t = get(kit, name); const b = new T.Box3(); if (t) { const p = t.position.clone(); t.position.set(0, 0, 0); t.updateMatrixWorld(true); b.setFromObject(t); t.position.copy(p); t.updateMatrixWorld(true) } return boxes[key] = b }
+  function box(kit, name) { const key = kit + '/' + name; if (boxes[key]) return boxes[key]; const t = get(kit, name); if (!t) return new T.Box3(); const b = new T.Box3(); if (t) { const p = t.position.clone(); t.position.set(0, 0, 0); t.updateMatrixWorld(true); b.setFromObject(t); t.position.copy(p); t.updateMatrixWorld(true) } return boxes[key] = b }
   // copia teñida de un material (tejas, telas o la piedra entera)
   function tint(m, hex) {
     const key = m.uuid + hex; if (tints[key]) return tints[key]; const c = m.clone(); c.color = new T.Color(hex).convertSRGBToLinear(); c.userData = Object.assign({}, m.userData);
@@ -342,7 +344,7 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
       if (o.teja || o.tela || o.vc || o.cristal) { const ms = mats(n).map(m => /teja/.test(m.name) && o.teja ? tint(m, o.teja) : /tela/.test(m.name) && o.tela ? tint(m, o.tela) : /k_vc/.test(m.name) && o.vc ? tint(m, o.vc) : /cristal/.test(m.name) && o.cristal ? tint(m, o.cristal) : m); n.material = Array.isArray(n.material) ? ms : ms[0] } });
     p.add(c); return c;
   }
-  return { HUECO, load, get, parts: partsOf, box, put, tint, WIND, SNOW, SNOWC, ready: () => NAMES.every(k => kits[k]) };
+  return { HUECO, load, falta, get, parts: partsOf, box, put, tint, WIND, SNOW, SNOWC, ready: () => NAMES.every(k => kits[k]) };
 })();
 
 // qué pieza usa cada tipo de decoración: [kit, piezas, radio de choque, escala [min,max], tinte, alto (se oculta si tapa al héroe), sombra]
@@ -637,17 +639,31 @@ function mazGruta(g, obs, mp, R0, W, Hh) {
   for (let i = 0; i < 24; i++) { const x = (R0() - .5) * (W - 14), z = (R0() - .5) * (Hh - 14); luzAt(g, x, 1.5, z, (mp.luces || ['#8fe8ff', '#c89aff'])[R0() < .5 ? 0 : 1], 5 + R0() * 4, .22, 1 + R0()) }
   emitter(grp(g, [0, 0, 0]), { n: 60, color: mp.luces ? '#ffb05a' : '#bfe8ff', size: .1, area: 40, h: 6, sp: .3, sway: .2 });
 }
+// mazmorra con planta propia y kit propio (58 en adelante). mp.sala = { kit, pared: [nombres], pilar, muros: [[x, z, largo, eje]], pilares: [[x, z]],
+// piezas: [[nombre, x, z, giro, escala, choque]] } — el borde se levanta solo y el fondo del jefe va detrás de la tarima
+function mazSalas(g, obs, mp, R0, W, Hh) {
+  const S_ = mp.sala, K_ = S_.kit, P_ = S_.pared; let n = 0;
+  const muro = (x, z, L, eje, ry) => { const c = Math.max(1, Math.round(L / 10)), sl = L / c; for (let i = 0; i < c; i++) { const t = -L / 2 + (i + .5) * sl; KIT.put(g, K_, P_[(n++) % P_.length], eje === 'x' ? x + t : x, eje === 'x' ? z : z + t, ry, { s: [sl / 10, 1, 1] }) } };
+  const caja = (x, z, L, eje) => obs.push(eje === 'x' ? { x, z, hw: L / 2 + .3, hd: 1.7 } : { x, z, hw: 1.7, hd: L / 2 + .3 });
+  muro(0, -Hh / 2, W, 'x', 0); muro(0, Hh / 2, W, 'x', Math.PI); muro(-W / 2, 0, Hh, 'z', Math.PI / 2); muro(W / 2, 0, Hh, 'z', -Math.PI / 2);
+  for (const [x, z, L, e] of [[0, -Hh / 2, W, 'x'], [0, Hh / 2, W, 'x'], [-W / 2, 0, Hh, 'z'], [W / 2, 0, Hh, 'z']]) caja(x, z, L, e);
+  for (const [x, z, L, e] of S_.muros || []) { if (e === 'x') { muro(x, z + .55, L, 'x', 0); muro(x, z - .55, L, 'x', Math.PI) } else { muro(x + .55, z, L, 'z', Math.PI / 2); muro(x - .55, z, L, 'z', -Math.PI / 2) } caja(x, z, L, e) }
+  for (const [x, z] of S_.pilares || []) { KIT.put(g, K_, S_.pilar || 'pilar', x, z, R0() * 6); obs.push({ x, z, r: 1.35 }) }
+  for (const [nom, x, z, ry, s, r] of S_.piezas || []) { KIT.put(g, K_, nom, x, z, ry || 0, { s: s || 1 }); if (r) obs.push({ x, z, r }) }
+  KIT.put(g, K_, 'fondo', 0, -Hh / 2 + 3.2, 0, {}); obs.push({ x: 0, z: -Hh / 2 + 3, hw: 5.4, hd: 2 }); luzAt(g, 0, 4.2, -Hh / 2 + 5, mp.luz, 10, .3, 1.6);
+  for (let i = 0; i < 5; i++) emitter(grp(g, [(R0() - .5) * (W - 20), 0, (R0() - .5) * (Hh - 20)]), { n: 14, color: mp.mota || mp.luz, size: .1, area: 8, h: 7, sp: .5, sway: .2 });
+}
 function mazTemplo(g, obs, mp, R0, W, Hh) {
-  const fl = new T.Mesh(new T.PlaneGeometry(W, Hh), LMt(texTiles('#5a8a84', '#4a7a76'))); fl.material.map.repeat.set(W / 12, Hh / 12); fl.rotation.x = -Math.PI / 2; fl.position.y = .02; fl.receiveShadow = true; g.add(fl);
+  const fl = new T.Mesh(new T.PlaneGeometry(W, Hh), LMt(mp.piedra ? texTiles(mp.piedra, mp.suelo[0]) : texTiles('#5a8a84', '#4a7a76'))); fl.material.map.repeat.set(W / 12, Hh / 12); fl.rotation.x = -Math.PI / 2; fl.position.y = .02; fl.receiveShadow = true; g.add(fl);
   // columnatas en el borde y arcos en el camino procesional
-  for (const sx of [-1, 1]) for (let z = -Hh / 2 + 4; z <= Hh / 2 - 4; z += 7) { const rota = R0() < .35; KIT.put(g, 'templo', rota ? 'columna_rota' : 'columna_templo', sx * (W / 2 - 3), z, R0() * 6); obs.push({ x: sx * (W / 2 - 3), z, r: 1.1 }) }
-  for (const sz of [-1, 1]) for (let x = -W / 2 + 4; x <= W / 2 - 4; x += 7) { if (sz > 0 && Math.abs(x) < 6) continue; KIT.put(g, 'templo', R0() < .35 ? 'columna_rota' : 'columna_templo', x, sz * (Hh / 2 - 3), R0() * 6); obs.push({ x, z: sz * (Hh / 2 - 3), r: 1.1 }) }
-  for (const [x, z, w, d, ry] of [[-W / 2, 0, 3, Hh, Math.PI / 2], [W / 2, 0, 3, Hh, -Math.PI / 2], [0, -Hh / 2, W, 3, 0], [-W / 4 - 3, Hh / 2, W / 2 - 6, 3, Math.PI], [W / 4 + 3, Hh / 2, W / 2 - 6, 3, Math.PI]]) muroCripta(g, obs, x, z, w, d, ry, '#d8fff6');
-  for (const z of [40, 10, -20, -45]) { KIT.put(g, 'templo', 'arco_templo', 0, z, 0, { s: 1.1 }); obs.push({ x: -3.5, z, r: 1.1 }, { x: 3.5, z, r: 1.1 }); luzAt(g, 2.4, 9.2, z - .8, '#5ad8c8', 3, .5, 1.5) }
-  for (const sx of [-1, 1]) for (const z of [-30, 0, 30]) { const x = sx * 24; KIT.put(g, 'templo', 'columna_templo', x, z, 0, { s: 1.25 }); obs.push({ x, z, r: 1.2 }) }
-  KIT.put(g, 'gruta', 'cristal3', 0, -67, 0, { s: 2.5, y: .9 }); luzAt(g, 0, 3, -66, '#5ad8c8', 12, .4, 1.2); obs.push({ x: 0, z: -66, r: 2 });
-  for (let i = 0; i < 6; i++) emitter(grp(g, [(R0() - .5) * (W - 20), 0, (R0() - .5) * (Hh - 20)]), { n: 16, color: '#c8f4ff', size: .12, area: 6, h: 12, sp: .9, sway: .15 });
-  for (let i = 0; i < 18; i++) luzAt(g, (R0() - .5) * (W - 10), 6 + R0() * 4, (R0() - .5) * (Hh - 10), '#7ae8ff', 14 + R0() * 8, .08, .6);
+  for (const sx of [-1, 1]) for (let z = -Hh / 2 + 4; z <= Hh / 2 - 4; z += 7) { const rota = R0() < .35; KIT.put(g, 'templo', rota ? 'columna_rota' : 'columna_templo', sx * (W / 2 - 3), z, R0() * 6, { vc: mp.muro }); obs.push({ x: sx * (W / 2 - 3), z, r: 1.1 }) }
+  for (const sz of [-1, 1]) for (let x = -W / 2 + 4; x <= W / 2 - 4; x += 7) { if (sz > 0 && Math.abs(x) < 6) continue; KIT.put(g, 'templo', R0() < .35 ? 'columna_rota' : 'columna_templo', x, sz * (Hh / 2 - 3), R0() * 6, { vc: mp.muro }); obs.push({ x, z: sz * (Hh / 2 - 3), r: 1.1 }) }
+  for (const [x, z, w, d, ry] of [[-W / 2, 0, 3, Hh, Math.PI / 2], [W / 2, 0, 3, Hh, -Math.PI / 2], [0, -Hh / 2, W, 3, 0], [-W / 4 - 3, Hh / 2, W / 2 - 6, 3, Math.PI], [W / 4 + 3, Hh / 2, W / 2 - 6, 3, Math.PI]]) muroCripta(g, obs, x, z, w, d, ry, mp.muro || '#d8fff6');
+  for (const z of [40, 10, -20, -45]) { KIT.put(g, 'templo', 'arco_templo', 0, z, 0, { s: 1.1, vc: mp.muro }); obs.push({ x: -3.5, z, r: 1.1 }, { x: 3.5, z, r: 1.1 }); luzAt(g, 2.4, 9.2, z - .8, mp.luz || '#5ad8c8', 3, .5, 1.5) }
+  for (const sx of [-1, 1]) for (const z of [-30, 0, 30]) { const x = sx * 24; KIT.put(g, 'templo', 'columna_templo', x, z, 0, { s: 1.25, vc: mp.muro }); obs.push({ x, z, r: 1.2 }) }
+  KIT.put(g, 'gruta', 'cristal3', 0, -67, 0, { s: 2.5, y: .9, cristal: mp.luz }); luzAt(g, 0, 3, -66, mp.luz || '#5ad8c8', 12, .4, 1.2); obs.push({ x: 0, z: -66, r: 2 });
+  for (let i = 0; i < 6; i++) emitter(grp(g, [(R0() - .5) * (W - 20), 0, (R0() - .5) * (Hh - 20)]), { n: 16, color: mp.antorcha || '#c8f4ff', size: .12, area: 6, h: 12, sp: .9, sway: .15 });
+  for (let i = 0; i < 18; i++) luzAt(g, (R0() - .5) * (W - 10), 6 + R0() * 4, (R0() - .5) * (Hh - 10), mp.antorcha || '#7ae8ff', 14 + R0() * 8, .08, .6);
 }
 
 // lagos con orilla irregular: radio que cambia con el ángulo (nunca un círculo perfecto)
@@ -746,10 +762,13 @@ function buildMap(id) {
   // terreno con color por vértice (más fino que antes) y manchas de ruido en el sombreado
   const sx = Math.round(W / 1.5), sz = Math.round(Hh / 1.5), geo = new T.PlaneGeometry(W, Hh, sx, sz); geo.rotateX(-Math.PI / 2);
   const CA = mp.caminoA || 3.2;   // medio ancho del camino: angosto, que no sea un manchón café
-  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), cam = new Float32Array(pos.count); const c0 = new T.Color(mp.suelo[0]), c1 = new T.Color(mp.suelo[1]), cp = new T.Color(mp.camino), cs = new T.Color(mp.orilla || (mp.lago && mp.lago.lava ? '#241a18' : mp.nieve || sueloTipo(mp, id) === 'nieve' ? '#a9bccf' : '#d8c898')), tmp = new T.Color(), cdk = new T.Color(mp.suelo[0]).multiplyScalar(.75);
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), cam = new Float32Array(pos.count); const c0 = new T.Color(mp.suelo[0]), c1 = new T.Color(mp.suelo[1]), cp = new T.Color(mp.camino), cs = new T.Color(mp.orilla || (mp.lago && mp.lago.lava ? '#241a18' : mp.nieve || sueloTipo(mp, id) === 'nieve' ? '#a9bccf' : '#d8c898')), tmp = new T.Color(), cdk = new T.Color(mp.suelo[0]).multiplyScalar(.75), cb = new T.Color(mp.camino).multiplyScalar(.62);
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); pos.setY(i, H(x, z)); const n = (noise(x * 2.3, z * 2.1) + 1.8) / 3.6;
     tmp.copy(c0).lerp(c1, Math.max(0, Math.min(1, n))); if (desierto) tmp.lerp(cdk, Math.max(0, -dune(x, z)) * .5);
-    const dp = distCaminos(mp, x, z); cam[i] = mp.tipo === 'ciudad' ? 0 : Math.max(0, Math.min(1, (CA + 1 - dp) / 2)) * (mp.huecos && mp.huecos.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 1) ? 0 : 1); for (const q of plan) if (q.tierra) { const d = Math.hypot(q.x - x, q.z - z); if (d < q.tierra) cam[i] = Math.max(cam[i], Math.min(.8, (q.tierra - d) / 2.2)) } if (dp < CA + .4) tmp.lerp(cp, Math.min(1, (CA + .4 - dp) / .9) * (mp.tipo === 'ciudad' ? 0 : 1)); else if (dp < 6) tmp.lerp(cp, (6 - dp) / 1.6 * .25 * (mp.tipo === 'ciudad' ? 0 : 1));
+    const dp = distCaminos(mp, x, z); cam[i] = mp.tipo === 'ciudad' ? 0 : Math.max(0, Math.min(1, (CA + 1 - dp) / 2)) * (mp.huecos && mp.huecos.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 1) ? 0 : 1); for (const q of plan) if (q.tierra) { const d = Math.hypot(q.x - x, q.z - z); if (d < q.tierra) cam[i] = Math.max(cam[i], Math.min(.8, (q.tierra - d) / 2.2)) }
+    if (mp.claro && mp.tipo === 'campo') { const d = Math.hypot(mp.claro.x - x, mp.claro.z - z), r = mp.claro.r * (.64 + noise(x * 5, z * 5) * .05); if (d < r) { const k = Math.min(.88, (r - d) / 3); cam[i] = Math.max(cam[i], k); tmp.lerp(cp, k) } }   // la guarida del jefe: tierra pisoteada
+    if (mp.huecos) for (const q of mp.huecos) { const d = Math.hypot(q.x - x, q.z - z), r = q.r * (1.5 + noise(x * 6, z * 6) * .16); if (d < r) { const k = Math.min(.85, (r - d) / 1.6); cam[i] = Math.max(cam[i], k); tmp.lerp(cb, k) } }   // barro alrededor de cada poza
+    if (dp < CA + .4) tmp.lerp(cp, Math.min(1, (CA + .4 - dp) / .9) * (mp.tipo === 'ciudad' ? 0 : 1)); else if (dp < 6) tmp.lerp(cp, (6 - dp) / 1.6 * .25 * (mp.tipo === 'ciudad' ? 0 : 1));
     if (mp.lago) { const dl = lagoD(mp, x, z); if (dl < mp.lago.r + 3) tmp.lerp(cs, Math.min(1, (mp.lago.r + 3 - dl) / 3)) }
     tmp.convertSRGBToLinear(); col.set([tmp.r, tmp.g, tmp.b], i * 3) }
   geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setAttribute('aCam', new T.BufferAttribute(cam, 1)); geo.computeVertexNormals();
@@ -775,14 +794,13 @@ function buildMap(id) {
 { float a = atan(-vLv.y, vLv.x), d = length(vLv) / (${(mp.lago.r + 1).toFixed(1)} * (1. + .13 * sin(3. * a + ${sd}) + .07 * sin(5. * a + 2.3 * ${sd}) + .035 * sin(9. * a + .7 * ${sd}))); float f = 1. - smoothstep(.86, .985, d + sin(a * 31.) * .012 + sin(a * 17. + 2.) * .015); totalEmissiveRadiance *= f; diffuseColor.rgb = mix(vec3(.03, .02, .018), diffuseColor.rgb, f); }`) }; w.material.customProgramCacheKey = () => 'lava' + mp.seed }
     w.rotation.x = -Math.PI / 2; w.position.set(mp.lago.x, .25, mp.lago.z); g.add(w); obs.push({ x: mp.lago.x, z: mp.lago.z, r: mp.lago.r * .78 }); for (let i = 0; i < 28; i++) { const a = i / 28 * TAU, r = lagoRA(mp.lago, a, mp.seed || 1) - 1.4; obs.push({ x: mp.lago.x + Math.cos(a) * r, z: mp.lago.z + Math.sin(a) * r, r: 2.1 }) }   // choque que sigue la orilla irregular
     ticks.push(mp.lago.lava ? (t => { w.material.emissiveIntensity = 1.35 + Math.sin(t * 1.7) * .3; w.material.map.offset.set(t * .006, t * .004) }) : (t => w.material.uniforms.uT.value = t)); if (mp.lago.lava) { luzAt(g, mp.lago.x, 3, mp.lago.z, mp.lago.c, 14, .5, 1.2); emitter(grp(g, [mp.lago.x, .4, mp.lago.z]), { n: 50, color: '#ffb05a', size: .14, area: mp.lago.r, h: 5, sp: .8, sway: .3 }) }
-    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + R0() * .2, r = lagoRA(mp.lago, a, mp.seed || 1) + .6 + R0() * 1.4; KIT.put(g, 'natura', ['roca1', 'roca2', 'roca3'][i % 3], mp.lago.x + Math.cos(a) * r, mp.lago.z + Math.sin(a) * r, R0() * 6, { s: .35 + R0() * .5, y: -.1, vc: mp.lago.lava ? '#4a3c36' : undefined }) }
+    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + R0() * .2, r = lagoRA(mp.lago, a, mp.seed || 1) + .6 + R0() * 1.4; KIT.put(g, 'natura', ['roca1', 'roca2', 'roca3'][i % 3], mp.lago.x + Math.cos(a) * r, mp.lago.z + Math.sin(a) * r, R0() * 6, { s: .35 + R0() * .5, y: -.1, vc: mp.lago.lava ? '#4a3c36' : mp.tintes && mp.tintes.roca }) }
     if (mp.lago.lava) {   // orilla incandescente: anillo de calor pegado al terreno, así la lava no se corta en seco contra el suelo
       const nA = 96, off = [-1.1, -.1, .5, 1.9], al = [0, .6, .3, 0], P = [], C = [], I = []; const hot = new T.Color('#ff6a1c').convertSRGBToLinear();
       for (let i = 0; i <= nA; i++) { const a = i / nA * TAU, r0 = lagoRA(mp.lago, a, mp.seed || 1); off.forEach((o, j) => { const r = r0 + o, x = mp.lago.x + Math.cos(a) * r, z = mp.lago.z + Math.sin(a) * r; P.push(x, Math.max(.3, H(x, z) + .1), z); C.push(hot.r * al[j], hot.g * al[j], hot.b * al[j]) }); if (i < nA) for (let j = 0; j < 3; j++) { const q = i * 4 + j; I.push(q, q + 4, q + 1, q + 1, q + 4, q + 5) } }
       const ag = new T.BufferGeometry(); ag.setAttribute('position', new T.Float32BufferAttribute(P, 3)); ag.setAttribute('color', new T.Float32BufferAttribute(C, 3)); ag.setIndex(I);
       const am = new T.Mesh(ag, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); am.material.userData.done = 1; am.renderOrder = 3; g.add(am); ticks.push(t => { am.material.opacity = .75 + Math.sin(t * 1.7) * .2 }) } }
   ticks.push(t => KIT.WIND.value = t);
-  if (mp.tipo === 'campo') PASTO(g, id, mp, HF, (x, z) => distCaminos(mp, x, z) > (mp.caminoA || 3.2) - .5 && !(mp.huecos && mp.huecos.some(q => Math.hypot(q.x - x, q.z - z) < q.r * .8)) && !(mp.lago && lagoD(mp, x, z) < mp.lago.r + 1.5) && !(mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r * .6) && !plan.some(q => q.tierra && Math.hypot(x - q.x, z - q.z) < q.tierra - 1.4));
   if (plan.length) { const pg = new T.Group(); pg.userData.libre = 1; g.add(pg); PAISAJE.armar(id, mp, plan, pg, obs, H) }
   if (mp.grietas) grietas(g, mp, H, R0);
 
@@ -791,19 +809,19 @@ function buildMap(id) {
   // césped con briznas también en las ciudades verdes (ARTE.md §5): fuera de la plaza, las calles y lo construido
   if (mp.tipo === 'ciudad' && id === 'lumen') PASTO(g, id, mp, H, (x, z) => Math.abs(x) < W / 2 - 2 && Math.abs(z) < Hh / 2 - 2 && Math.hypot(x, z) > 20 && Math.abs(x) > 4.6 && Math.abs(z) > 4.6 && !enCalleLumen(x, z, .25) &&
     !obs.some(o => o.hw ? Math.abs(x - o.x) < o.hw + .6 && Math.abs(z - o.z) < o.hd + .6 : Math.hypot(x - o.x, z - o.z) < (o.r || 0) + .5));
-  if (mp.tipo === 'mazmorra') ({ cripta: mazCripta, gruta: mazGruta, templo: mazTemplo })[mp.estilo || 'cripta'](g, obs, mp, R0, W, Hh, mp.deco || {});
+  if (mp.tipo === 'mazmorra') ({ cripta: mazCripta, gruta: mazGruta, templo: mazTemplo, salas: mazSalas })[mp.estilo || 'cripta'](g, obs, mp, R0, W, Hh, mp.deco || {});
   if (mp.tipo === 'mazmorra' && typeof MAZ !== 'undefined') MAZ.vestir(g, obs, mp, R0, W, Hh);
 
   // decoración instanciada con piezas de Blender (árboles, rocas, flores, cristales…)
   const D = mp.deco || {};
   const inObs = (x, z, r) => obs.some(o => o.hw ? Math.abs(x - o.x) < o.hw + r && Math.abs(z - o.z) < o.hd + r : Math.hypot(x - o.x, z - o.z) < (o.r || 0) + r);
-  const free = (x, z, r) => { if (Math.abs(x) > W / 2 - 4 || Math.abs(z) > Hh / 2 - 4) return false; if (distCaminos(mp, x, z) < 4.5 + r) return false; if (near(x, z, 9)) return false;
+  const free = (x, z, r) => { if (Math.abs(x) > W / 2 - 4 || Math.abs(z) > Hh / 2 - 4) return false; if (distCaminos(mp, x, z) < 4.5 + r) return false; if (near(x, z, 9)) return false; if (mp.huecos && mp.huecos.some(q => Math.hypot(x - q.x, z - q.z) < q.r * 1.1 + 1.2 + r)) return false;
     if (mp.lago && lagoD(mp, x, z) < mp.lago.r + 2 + r) return false; if (mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r) return false; if (mp.tipo !== 'campo' && inObs(x, z, r + .5)) return false; if (plan.some(q => Math.hypot(x - q.x, z - q.z) < q.r + r)) return false; return true };
   const tmpM = new T.Matrix4(), tc = new T.Color();
-  const altos = [];   // árboles ya puestos: ninguno nace dentro de otro
+  const solid = [], altos = [];   // árboles ya puestos: ninguno nace dentro de otro
   const DB = mp.tipo === 'campo' ? Object.assign(Object.fromEntries(Object.keys(mp.borde || BORDE[id] || {}).map(k => [k, 0])), D) : D;
   for (const [key, n] of Object.entries(DB)) {
-    const spec = DECO[key]; if (!spec || !(n || (mp.tipo === 'campo' && (mp.borde || BORDE[id] || {})[key]))) continue; const [kit, names, collide, sr, tint, tall, shadow] = spec; const per = names.map(() => []);
+    const spec = DECO[key]; if (!spec || !(n || (mp.tipo === 'campo' && (mp.borde || BORDE[id] || {})[key]))) continue; const [kit, names, collide, sr, tint0, tall, shadow] = spec, tint = tint0 || (mp.tintes && mp.tintes[key]); const per = names.map(() => []);
     let k = 0, tries = 0;
     const campo = mp.tipo === 'campo', junta = tall || /arbusto|tronco/.test(key), nb = campo ? ((mp.borde || BORDE[id] || {})[key] || 0) : 0;
     while (k < n + nb && tries < (n + nb) * 14) { tries++; let x, z, s = sr[0] + R0() * (sr[1] - sr[0]);
@@ -814,6 +832,7 @@ function buildMap(id) {
       else { x = (R0() - .5) * W; z = (R0() - .5) * Hh; if (!free(x, z, collide ? s * collide : 0)) continue;
       if (campo && junta && R0() > .08 + Math.pow(PAISAJE.arboleda(mp, x, z), 1.5)) continue; }  // en bosquecillos, con claros entre medio
       if (campo && tall) { const m2 = /palmera|quemado/.test(key) ? 6 : 13; if (altos.some(q => (q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < m2)) continue; altos.push([x, z]) }
+      if (campo && collide) { const rr = collide * s; if (solid.some(q => { const d = q[2] + rr + (tall !== q[3] ? 1.9 : .5); return (q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < d * d })) continue; solid.push([x, z, rr, tall]) }   // ni un árbol sobre una ruina ni una piedra dentro de otra
       const vi = campo && /flor/.test(key) ? Math.min(names.length - 1, Math.floor((.5 + .5 * Math.sin(x * .13 + z * .09 + mp.seed)) * names.length)) : Math.floor(R0() * names.length), m = MX(x, HF(x, z) - .05, z, s, s * (.88 + R0() * .24), s, R0() * TAU);
       tc.set(tint || '#ffffff').convertSRGBToLinear().multiplyScalar(.86 + R0() * .26); per[vi].push({ x, z, m, c: tc.clone() });
       if (collide) obs.push({ x, z, r: collide * s }); k++ }
@@ -830,8 +849,12 @@ function buildMap(id) {
         g2.boundingSphere = new T.Sphere(new T.Vector3(cx, cy, cz), rr + geo.boundingSphere.radius * sr[1] * 1.3 + 2);
         const im = new T.InstancedMesh(g2, mat, list.length); if (tall) im.userData.items = []; im.userData.cc = [cx, cz]; im.userData.far = lejos ? lejos + rr : 0;
         list.forEach((p, i) => { tmpM.multiplyMatrices(p.m, rel); im.setMatrixAt(i, tmpM); im.setColorAt(i, own ? tc.setScalar(.85 + (i % 5) * .06) : p.c); if (tall) im.userData.items.push({ x: p.x, z: p.z, m: tmpM.clone(), hid: false }) });
-        im.castShadow = !!sombra; im.receiveShadow = true; if (mat.userData.depth) im.customDepthMaterial = mat.userData.depth; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; g.add(im) } } });
+        im.castShadow = !!sombra && !/follaje/.test(mat0.name); /* la sombra la da la masa de la copa: las hojas sueltas no la cambian y costaban fps */ im.receiveShadow = true; if (mat.userData.depth) im.customDepthMaterial = mat.userData.depth; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; g.add(im) } } });
   }
+  // el pasto va al final, cuando ya se sabe dónde hay piedras y troncos: así no crece atravesándolos
+  if (mp.tipo === 'campo') { const RJ = {}; for (const o of obs) if (o.r && o.r < 4) { const e = o.r * .92; for (let a = Math.floor((o.x - e) / 4); a <= Math.floor((o.x + e) / 4); a++) for (let b = Math.floor((o.z - e) / 4); b <= Math.floor((o.z + e) / 4); b++) (RJ[a + ',' + b] = RJ[a + ',' + b] || []).push([o.x, o.z, e * e]) }
+    const tapa = (x, z) => { const L = RJ[Math.floor(x / 4) + ',' + Math.floor(z / 4)]; return !!L && L.some(q => (q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < q[2]) };
+  if (mp.tipo === 'campo') PASTO(g, id, mp, HF, (x, z) => distCaminos(mp, x, z) > (mp.caminoA || 3.2) - .5 && !(mp.huecos && mp.huecos.some(q => Math.hypot(q.x - x, q.z - z) < q.r * 1.02)) && !(mp.lago && lagoD(mp, x, z) < mp.lago.r + 1.5) && !(mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r * .6) && !tapa(x, z) && !plan.some(q => q.tierra && Math.hypot(x - q.x, z - q.z) < q.tierra - 1.4)); }
   // portales
   for (const p of mp.portales) { portalVis(g, p.x, p.z, H(p.x, p.z)); tags.push({ x: p.x, z: p.z, y: 4.2, txt: '→ ' + p.n, cls: 'npc' }) }
   // minimapa pintado una vez

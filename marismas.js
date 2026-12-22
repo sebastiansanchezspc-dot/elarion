@@ -69,12 +69,28 @@
   });
   MAPAS.marisma.deco = { roble_cien: 55, arbol_onix: 80, arbusto_onix: 170, junco_onix: 900, junco: 300, hongo_onix: 160, hongo_cien: 50, tronco: 50, roca_onix: 80, cristal_onix: 45, pasto_osc: 900 };
   // pozas: charcos de agua negra donde asoma el pasto por los bordes, con luciérnagas de jade encima
-  MAPAS.marisma.pozas = 26;
+  MAPAS.marisma.pozas = 26; MAPAS.marisma.tintes = { roca: '#4c5254' };
+  // la Ciénaga Brumosa también es agua y barro: pozas verdosas, piedras con verdín y totoras
+  Object.assign(MAPAS.pantano, { pozas: 34, pozaC: ['#26361a', '#7f9a5c', '#d8ff8a', '#b8e85a'], tintes: { roca: '#8d9676', ruina: '#8a9478' } });
+  MAPAS.bosque.tintes = { roca: '#aeb5a2', ruina: '#a2a890' };
   // agua quieta y negra: borde que se funde con el suelo, reflejo frío del cielo y ondas lentas
-  const poza = r => { const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: true,
-    uniforms: Object.assign({ uT: { value: 0 }, uR: { value: r }, uA: { value: new T.Color('#2c4c4c').convertSRGBToLinear() }, uB: { value: new T.Color('#8ab0b4').convertSRGBToLinear() } }, T.UniformsLib.fog),
+  const POZA_T = { value: 0 };
+  const poza = (r, C, sd) => { const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: true,
+    uniforms: Object.assign({ uT: POZA_T, uR: { value: r }, uS: { value: sd }, uA: { value: new T.Color(C[0]).convertSRGBToLinear() }, uB: { value: new T.Color(C[1]).convertSRGBToLinear() } }, T.UniformsLib.fog),
     vertexShader: 'varying vec2 vP; varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){ vP = position.xy; vW = (modelMatrix * vec4(position, 1.)).xyz; vec4 mvPosition = viewMatrix * vec4(vW, 1.); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
-    fragmentShader: 'uniform float uT, uR; uniform vec3 uA, uB; varying vec2 vP; varying vec3 vW;\n#include <fog_pars_fragment>\nvoid main(){ float d = length(vP) / uR; float n = sin(vP.x * 1.7 + uT * .6 + sin(vP.y * 1.3 + uT * .3)) * .5 + .5; float o = sin(vW.x * .9 + vW.z * .7 + uT * .8) * .5 + .5;\n vec3 c = mix(uA, uB, smoothstep(.15, 1., 1. - d) * .25 + n * .12 + pow(o, 8.) * .18); float a = smoothstep(1., .72, d) * .9; gl_FragColor = vec4(c, a);\n#include <fog_fragment>\n}' });
+    fragmentShader: `uniform float uT, uR, uS; uniform vec3 uA, uB; varying vec2 vP; varying vec3 vW;
+#include <fog_pars_fragment>
+float ph(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ph(i), ph(i + vec2(1, 0)), f.x), mix(ph(i + vec2(0, 1)), ph(i + vec2(1, 1)), f.x), f.y); }
+void main(){ float a = atan(vP.y, vP.x), d = length(vP) / (uR * (.88 + .08 * sin(3. * a + uS) + .045 * sin(5. * a + uS * 2.3))); if (d > 1.) discard;
+  vec2 q = vW.xz; float n1 = pn(q * 1.6 + vec2(uT * .22, -uT * .16)), n2 = pn(q * 3.1 - vec2(uT * .3, uT * .2)), h = n1 * .6 + n2 * .4;
+  vec3 V = normalize(cameraPosition - vW), N = normalize(vec3((n1 - .5) * .5, 1., (n2 - .5) * .5)); float F = pow(1. - max(dot(V, N), 0.), 2.2);
+  vec3 c = mix(uA * (1.35 - .55 * smoothstep(1., .35, d)), uB, clamp(F * .85 + (h - .5) * .3, 0., 1.));
+  c += uB * smoothstep(.66, .72, h) * .32;                                    /* destellos del cielo en la cresta de cada onda */
+  c = mix(c, uB * 1.25, smoothstep(.055, .0, abs(d - .955 + (n1 - .5) * .04)) * .55);     /* filo claro donde el agua toca el barro */
+  gl_FragColor = vec4(c, smoothstep(1., .965, d) * .95);
+#include <fog_fragment>
+}` });
     m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; m.userData.done = 1; return m };
   const base = buildMap;
   buildMap = function (id) {
@@ -87,7 +103,9 @@
       const x = (R() - .5) * (mp.w - 30), z = (R() - .5) * (mp.h - 30), r = 2.2 + R() * 3.8;
       if (!lejos(x, z) || sitios.some(q => Math.hypot(x - q.x, z - q.z) < q.r + r + 4)) continue; sitios.push({ x, z, r });
     }
-    mp.huecos = sitios; const W = base(id); let n = 0;
+    // barriales: manchas de barro pisado sin agua, para que entre poza y poza no haya pasto parejo
+    const secos = []; for (let i = 0; i < 500 && secos.length < mp.pozas * 1.3; i++) { const x = (R() - .5) * (mp.w - 24), z = (R() - .5) * (mp.h - 24), r = 1.3 + R() * 2.4; if (!lejos(x, z) || sitios.some(q => Math.hypot(x - q.x, z - q.z) < q.r + r + 1) || secos.some(q => Math.hypot(x - q.x, z - q.z) < 7)) continue; secos.push({ x, z, r }) }
+    mp.huecos = sitios.concat(secos); const W = base(id); let n = 0;
     // totoras alrededor de cada poza (tallo con hoja y espiga café) + orilla de barro mojado: la marisma no es un prado
     { const tallo = new T.CylinderGeometry(.03, .045, 1, 5); tallo.translate(0, .5, 0); const espiga = new T.CylinderGeometry(.075, .07, .3, 7); espiga.translate(0, 1.02, 0);
       const hoja = new T.PlaneGeometry(.16, 1.1, 1, 3); hoja.translate(0, .55, 0); { const hp = hoja.attributes.position; for (let k = 0; k < hp.count; k++) { const y = hp.getY(k); hp.setX(k, hp.getX(k) * (1 - y / 1.2)); hp.setZ(k, y * y * .18) } hoja.computeVertexNormals() }
@@ -103,11 +121,16 @@
       // la poza se pega al terreno (malla que copia su altura): nunca queda flotando ni cortada por una loma
       let y = W.H(x, z), y1 = y; for (let a = 0; a < 10; a++) { const h = W.H(x + Math.cos(a * .63) * r * .8, z + Math.sin(a * .63) * r * .8); y = Math.min(y, h); y1 = Math.max(y1, h) } if (y1 - y > 1.2) continue;
       const gq = new T.PlaneGeometry(r * 2, r * 2, 20, 20), pq = gq.attributes.position; for (let k = 0; k < pq.count; k++) pq.setZ(k, W.H(x + pq.getX(k), z - pq.getY(k)) + .06 - y); pq.needsUpdate = true;
-      const m = poza(r); const w = new T.Mesh(gq, m); w.rotation.x = -Math.PI / 2; w.position.set(x, y, z); w.renderOrder = 1; W.g.add(w);
-      ticks.push(t => m.uniforms.uT.value = t);
-      if (n % 3 === 0) { const f = grp(W.g, [x, y + .3, z]); emitter(f, { n: 6, color: '#7affe0', size: .09, area: r, h: 1.6, sp: .25, sway: .5 }); glow(W.g, new T.Color('#4affd8').convertSRGBToLinear(), r * 1.3, [x, y + .4, z], .14) }
+      const PC = mp.pozaC || ['#1c3436', '#8ab0b4', '#7affe0', '#4affd8'], m = poza(r, PC, x + z); const w = new T.Mesh(gq, m); w.rotation.x = -Math.PI / 2; w.position.set(x, y, z); w.renderOrder = 1; W.g.add(w);
+      if (n % 3 === 0) { const f = grp(W.g, [x, y + .3, z]); emitter(f, { n: 6, color: PC[2], size: .09, area: r, h: 1.6, sp: .25, sway: .5 }); glow(W.g, new T.Color(PC[3]).convertSRGBToLinear(), r * 1.3, [x, y + .4, z], .14) }
       n++;
     }
+    // hojas de nenúfar con su muesca y alguna flor: una sola malla instanciada para todo el mapa
+    { const ho = new T.CircleGeometry(.34, 14, .25, 5.8).rotateX(-Math.PI / 2), fl = new T.ConeGeometry(.13, .15, 7, 1, true); fl.rotateX(Math.PI); fl.translate(0, .09, 0); const mh = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .6, side: T.DoubleSide }), mf = new T.MeshStandardMaterial({ color: '#e8b8d0', roughness: .7, side: T.DoubleSide });
+      const N = sitios.length * 7, ih = new T.InstancedMesh(ho, mh, N), jf = new T.InstancedMesh(fl, mf, N), M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), Sc = new T.Vector3(), Y = new T.Vector3(0, 1, 0), cc = new T.Color(); let a = 0, b = 0;
+      for (const q of sitios) { const gr = R() * 6.283, n2 = 3 + (R() * 4 | 0); for (let i = 0; i < n2; i++) { const an = gr + (R() - .5) * 1.7, d = q.r * (.35 + R() * .32), x = q.x + Math.cos(an) * d, z = q.z + Math.sin(an) * d, s = .7 + R() * .9; P.set(x, W.H(x, z) + .1, z); Q.setFromAxisAngle(Y, R() * 6.283); M.compose(P, Q, Sc.set(s, 1, s)); ih.setMatrixAt(a, M); ih.setColorAt(a++, cc.set(R() < .5 ? '#5c8a3a' : '#46743a').convertSRGBToLinear()); if (R() < .28) { M.compose(P, Q, Sc.setScalar(1 + R() * .5)); jf.setMatrixAt(b++, M) } } }
+      ih.count = a; jf.count = b; ih.receiveShadow = true; ih.instanceMatrix.needsUpdate = jf.instanceMatrix.needsUpdate = true; ih.frustumCulled = jf.frustumCulled = false; W.g.add(ih, jf) }
+    ticks.push(t => POZA_T.value = t);
     return W;
   };
   // portal nuevo en las Tierras de Ceniza, al final del camino del este

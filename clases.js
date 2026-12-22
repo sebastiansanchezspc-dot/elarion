@@ -105,6 +105,7 @@ function tiraTela(P, hueso, pos, o) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(V, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(SW, 4)); g.setIndex(I); g.computeVertexNormals();
   const tx = o.tex || {}, f = tela(o.c || '#fff', { map: tx.map, em: tx.em ? o.luz : null, emMap: tx.em, ei: 1.4, sk: 1, side: T.FrontSide }), d = tela(o.dentro || shade(o.c, .6), { sk: 1, side: T.BackSide }); bones[0].updateWorldMatrix(true, true); m.updateWorldMatrix(true, true); const sk = new T.Skeleton(bones);
   for (const mt of o.igual ? [tela(o.c, { sk: 1 })] : [f, d]) { const x = new T.SkinnedMesh(g, mt); x.frustumCulled = false; x.userData.capa = 1; m.add(x); x.updateWorldMatrix(true, false); x.bind(sk, x.matrixWorld) }
+  bones[0].rotation.x = o.ang == null ? .15 : o.ang;   // nace ya abierta: el primer cuadro no muestra el faldón atravesado
   (P.telas = P.telas || []).push({ m, bones, a: o.ang || .15, va: 0, s: 0, vs: 0, min: o.ang == null ? .15 : o.ang, peso: o.peso || 1, ph: Math.random() * 7, capa: o.capa, l: o.l, lado: o.lado || 0, yaw: o.yaw || 0, p: null }); return m }
 const _tv = new T.Vector3(), _tq = new T.Quaternion(), _tg = new T.Quaternion(), _te = new T.Euler(), _tw = new T.Quaternion(), _th = new T.Quaternion();
 const _tp = new T.Vector3(), TOCA = ['J_Bip_L_LowerLeg', 'J_Bip_R_LowerLeg', 'J_Bip_L_Foot', 'J_Bip_R_Foot', 'J_Bip_L_ToeBase', 'J_Bip_R_ToeBase'];
@@ -116,7 +117,14 @@ function telasTick(P, t, dt) { if (!P.telas || dt <= 0) return; P.g.getWorldQuat
     c.va += (42 * (ta - c.a) - 13 * c.va) * h; c.a += c.va * h; if (c.a < min * .85) { c.a = min * .85; c.va = Math.max(0, c.va) } c.vs += (36 * (ts - c.s) - 12 * c.vs) * h; c.s += c.vs * h;
     for (let i = 0; i < c.bones.length; i++) { const b = c.bones[i], on = Math.sin(c.fa - i * 1.1 + c.ph) * (.022 + Math.min(.045, Math.abs(vz) * .009)) * i;
       _tq.setFromEuler(_te.set(c.a * (1 - i * .07) + on, c.yaw, c.s * (1 + i * .12), 'YXZ')).premultiply(_tg); b.parent.getWorldQuaternion(_tw); b.quaternion.copy(_tw.invert().multiply(_tq)); b.updateMatrixWorld(true) } } }
-const capa = (P, o) => tiraTela(P, 'upperChest', [0, .06, -.108], Object.assign({ l: .62, w0: .13, w1: .235, curva: .05, ang: .23, capa: 1 }, o));
+// cuánto debe abrirse la capa para que el faldón del traje no la atraviese: se mide una vez en la malla de cada cuerpo
+const _fal = new WeakMap();
+function faldon(P, l) { const B = P.E && P.E.heroe && P.E.body; if (!B || !B.skeleton) return 0; let F = _fal.get(B.geometry);
+  if (!F) { const i = B.skeleton.bones.findIndex(b => /UpperChest/i.test(b.name)); if (i < 0) return 0; const o = new T.Vector3().setFromMatrixPosition(new T.Matrix4().copy(B.skeleton.boneInverses[i]).invert()), p = B.geometry.attributes.position; F = [];
+    const y0 = o.y + .06, z0 = o.z + .108; for (let k = 0; k < p.count; k++) { const y = y0 - p.getY(k), x = p.getX(k); if (y < .16 || Math.abs(x) > .2) continue; const u = x / .2; F.push([y, Math.atan2(p.getZ(k) - z0 + .02 + .04 * u * u, y)]) } _fal.set(B.geometry, F) }
+  let m = 0; for (const [y, a] of F) if (y < l * .95 && a > m) m = a; return Math.min(.6, m * 1.06) }
+const capa = (P, o) => { o = Object.assign({}, o); o.ang = Math.max(o.ang || .23, faldon(P, o.l || .62)); return _capa(P, o) };
+const _capa = (P, o) => tiraTela(P, 'upperChest', [0, .06, -.108], Object.assign({ l: .62, w0: .13, w1: .235, curva: .05, ang: .23, capa: 1 }, o));
 
 // ---------- las piezas de cada rama ----------
 const ORO = '#e0a83a', cab = y => [0, y, 0];

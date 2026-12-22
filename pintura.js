@@ -41,7 +41,7 @@ const joya = c => pintado(c, 'joya');
 metal = function (c, r = .3) { const q = lin(c), dor = q.r > q.b * 1.7 && q.g > q.b * 1.15; return pintado(c, r <= .15 ? 'joya' : dor && r < .42 ? 'oro' : 'acero') };
 
 // ---------- láminas pintadas para hojas, medias lunas y escudos ----------
-function lamina(k, tipo) { const id = 'L' + k + tipo; if (_PT[id]) return _PT[id]; _ps = 11 + k.length * 101 + tipo.length; const D = OCULTAS[k] || dEt(+k[1]), [w, h] = { hoja: [256, 1024], luna: [1024, 384], escudo: [512, 768] }[tipo], em = document.createElement('canvas'); em.width = w; em.height = h; const e = em.getContext('2d'); e.fillStyle = '#000'; e.fillRect(0, 0, w, h);
+function lamina(k, tipo) { const id = 'L' + k + tipo; if (_PT[id]) return _PT[id]; _ps = 11 + k.length * 101 + tipo.length; const D = OCULTAS[k] || dEt(+k.slice(1)), [w, h] = { hoja: [256, 1024], luna: [1024, 384], escudo: [512, 768] }[tipo], em = document.createElement('canvas'); em.width = w; em.height = h; const e = em.getContext('2d'); e.fillStyle = '#000'; e.fillRect(0, 0, w, h);
   const pon = (g, x, y, s, f, lw) => { for (const q of [g, e]) { q.save(); q.translate(x, y); q.scale(s[0], s[1]); if (q === g) grabado(g, f, D.oro, lw); else { e.strokeStyle = e.fillStyle = '#fff'; e.lineWidth = lw * .62; e.lineCap = e.lineJoin = 'round'; f(e) } q.restore() } };
   const map = canvasTex(w, h, g => { const c = D.hoja, filoC = shade(c, k === 'aurora' ? 1.1 : 1.5);
     if (tipo === 'hoja') { const G_ = g.createLinearGradient(0, 0, 0, h); G_.addColorStop(0, shade(c, 1.28)); G_.addColorStop(.6, c); G_.addColorStop(1, shade(c, .72)); g.fillStyle = G_; g.fillRect(0, 0, w, h); manchas(g, w, h, 46, 90, .17); trazos(g, w, h, 420, { l: 80, da: .22, op: .16, w: 4 });

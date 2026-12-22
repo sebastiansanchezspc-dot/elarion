@@ -214,7 +214,7 @@ function emitter(p,{n,color,size,area,h,sp,sway,y0=0}){
   ticks.push((t,dt)=>{for(const s of arr){const u=s.userData;u.y+=u.v*dt;if(u.y>h)u.y=0;const a=u.a+t*.4;s.position.set(Math.cos(a)*u.r+Math.sin(t*2+u.ph)*sway,y0+u.y,Math.sin(a)*u.r);s.material.opacity=Math.sin(Math.PI*u.y/h)}})}
 
 function buildAura(g,k){
-  const A=AURAS[k],c=A.c;
+  const A=AURAS[k],c=A.c;if(typeof AURA_X!=='undefined'&&AURA_X[k])return AURA_X[k](g,A);
   const ring=new T.Mesh(new T.PlaneGeometry(3.2,3.2),new T.MeshBasicMaterial({map:k==='forjador'?RUNE:GLOW,color:c,transparent:true,opacity:k==='forjador'?.9:.6,blending:T.AdditiveBlending,depthWrite:false}));
   ring.rotation.x=-Math.PI/2;ring.position.y=.06;g.add(ring);ticks.push(t=>{ring.rotation.z=t*.4;if(k!=='forjador')ring.material.opacity=.45+Math.sin(t*2)*.15});
   if(k==='cazador'){emitter(g,{n:34,color:'#ff3a2a',size:.22,area:1.1,h:2.6,sp:.7,sway:.12});emitter(g,{n:10,color:'#ff9a5a',size:.12,area:.8,h:2,sp:1.1,sway:.05})}
