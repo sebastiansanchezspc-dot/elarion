@@ -310,7 +310,8 @@ function VIA_TEX(via) {
 }
 function TERRENO(mp, kind) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, map: sueloTex(kind) });
-  if (kind === 'pasto') m.color.setRGB(.68, .74, .46);   // verde de pradera de RO NW (no lima, no oliva sucio)   // ARTE.md §5: oliva, nunca lima
+  if (kind === 'pasto') m.color.setRGB(...(mp.yerba || [.68, .74, .46]));   // mp.yerba = otro color de pasto (las Tierras del Eclipse son plateadas)
+    // verde de pradera de RO NW (no lima, no oliva sucio)   // ARTE.md §5: oliva, nunca lima
   const sc = { pasto: .11, arena: .13, nieve: .22, tierra: .36, musgo: .09, ceniza: .13 }[kind] || .36, bump = { pasto: .1, arena: .4, nieve: .35, tierra: .75, musgo: .08, ceniza: .35 }[kind] || .6;   // relieve suave: desde la cámara alta el suelo debe verse pintado, no granulado
   m.onBeforeCompile = s => {
     s.uniforms.tCam = { value: mp.via ? VIA_TEX(mp.via) : sueloTex('camino') }; s.uniforms.uVia = { value: mp.via ? new T.Vector3(1, 1, 1) : new T.Vector3(1.22, 1.1, .95) }; if (mp.risco) s.uniforms.uRisco = { value: new T.Color(mp.risco).convertSRGBToLinear() };
@@ -410,7 +411,7 @@ function pastoGeo() {
 function PASTO_RALO(d) { const R1 = PASTO_U.uR.value * .85, t = Math.max(0, Math.min(1, (d - 13) / (R1 - 13))); return Math.min(1, 1.1 * (1 - .68 * t * t * (3 - 2 * t))) }
 function PASTO(grp, id, mp, H, libre) {
   const cf = PASTO_CFG[id]; if (!cf || !GFX.alta) return;
-  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: T.DoubleSide, color: new T.Color(.47, .52, .27) }); // briznas del mismo verde que el suelo: se funden como en RO NW
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: T.DoubleSide, color: mp.yerba ? new T.Color(...mp.yerba).multiplyScalar(.6) : new T.Color(.47, .52, .27) }); // briznas del mismo verde que el suelo: se funden como en RO NW
   mat.onBeforeCompile = s => { s.uniforms.uWind = KIT.WIND; s.uniforms.uP = PASTO_U.uP; s.uniforms.uR = PASTO_U.uR;
     s.vertexShader = 'uniform float uWind; uniform vec3 uP; uniform float uR; attribute float aF;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 { vec3 o = instanceMatrix[3].xyz; float d = distance(o.xz, uP.xz); float k = 1. - smoothstep(uR * .62, uR, d);

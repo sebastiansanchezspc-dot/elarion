@@ -115,7 +115,7 @@ const CAMINO = (() => {
   function pintar(entra) {
     const C = CAP[cap], E = F.ETAPAS[cap], n = juntas(cap), [a, b] = pasoJefe(cap), T7 = altas(cap), R = F.receta(sel, cap), it = F.nuevo(sel, cap, 0), pv = R.prev != null ? F.previo(sel, R.prev) : null, lk = S.L < E.lv, ya = tuve(cap, sel), pn = R.prev != null && (pv ? pv.it : F.nuevo(sel, R.prev, 0)), ok = F.puede(R);
     const v0 = H.querySelector('.cm-der'), y = v0 && !entra ? v0.scrollTop : 0, r0 = H.querySelector('.cm-ru'), rx = r0 ? r0.scrollLeft : 0;
-    H.innerHTML = `<div class="cm-f" style="background-image:url(arte/carga${C.arte}.jpg?v=3)"></div>
+    H.innerHTML = `<div class="cm-f" style="background-image:url(arte/mapa_${C.m[C.m.length - 1]}.jpg?v=${CARGA_V})"></div>
       <div class="cm-top"><b class="cm-t">Camino del Herrero</b><span class="cm-z">${F.ico('moneda', '#ffd34a')}${nf(S.z)}</span><button class="cm-x" data-a="x" aria-label="Cerrar">×</button></div>
       <div class="cm-ru">${CAP.map((c, i) => { const e = F.ETAPAS[i], [p, q] = pasoJefe(i), fin = juntas(i) === 8 && p >= q; return `<button class="${i === cap ? 'on' : ''}${S.L < e.lv ? ' lk' : ''}${fin ? ' fin' : ''}" data-a="cap" data-v="${i}" style="--tc:${e.c};--p:${juntas(i) / 8 * 360}deg"><i><u>${F.ROM[i]}</u></i><span>${e.n}</span></button>` }).join('')}</div>
       <div class="cm-cu${entra ? ' entra' : ''}" style="--tc:${E.c}">
