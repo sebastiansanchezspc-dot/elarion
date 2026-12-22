@@ -311,3 +311,38 @@ html:root:root body .tag.mob.sel:has(.hb){box-shadow:inset 0 1px 0 rgba(255,255,
 #jefeBar .jb-c,html:root:root body .tag.mob:has(.hb),html:root:root body .tag.boss:has(.hb){-webkit-backdrop-filter:blur(12px) saturate(1.05)!important;backdrop-filter:blur(12px) saturate(1.05)!important}
 html:root:root body .dmg[class]{z-index:40!important}
 #jefeBar .jb-t small{font-size:11px!important;letter-spacing:.5px!important}#jefeBar .jb-g span{font-size:11px!important}
+/* ===== 2026-12-21d: rótulo del monstruo sin recuadro — texto limpio y barra fina debajo ===== */
+html:root:root body .tag.mob:has(.hb),html:root:root body .tag.boss:has(.hb),html:root:root body .tag.mob.sel:has(.hb){padding:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root:root body .tag.mob .nm,html:root:root body .tag.boss .nm{text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 3px rgba(0,0,0,.45)!important}
+html:root:root body .tag .nm::before{width:6px!important;height:6px!important;box-shadow:0 0 0 1px rgba(0,0,0,.35)!important}
+html:root:root body .tag .hb{width:64px!important;height:4px!important;margin:3px auto 0!important;background:rgba(10,14,28,.55)!important;box-shadow:0 0 0 1px rgba(255,255,255,.35),0 1px 3px rgba(0,0,0,.35)!important}
+html:root:root body .tag.boss .hb{width:88px!important}
+html:root:root body .tag.mob.sel .nm{text-decoration:underline;text-decoration-color:rgba(255,255,255,.55);text-underline-offset:3px;text-decoration-thickness:1px}
+/* barra del jefe: el retrato encuadra la criatura entera y el nivel pasa al lado del nombre */
+#jefeBar .jb-p img{width:100%!important;height:100%!important;margin:0!important;object-fit:contain!important;transform:scale(1.12) translateY(4%)}
+#jefeBar .jb-lv{position:static!important;transform:none!important;order:-1;align-self:center;padding:2px 6px!important;font-size:11px!important}
+#jefeBar .jb-t{align-items:center!important}
+#jefeBar{transform:none!important}
+/* ===== letra épica pero limpia (ARTE.md): daños en Barlow Condensed 800 cursiva con contorno nítido; títulos en Barlow Semi Condensed mayúsculas ===== */
+:root{--f-epi:'Barlow Condensed','Barlow Semi Condensed',var(--f-lq);--f-tit2:'Barlow Semi Condensed',var(--f-lq)}
+html:root:root body .dmg[class]{font-family:var(--f-epi)!important;font-style:italic!important;font-weight:800!important;letter-spacing:.3px!important;
+  -webkit-text-stroke:3px rgba(18,14,30,.92)!important;paint-order:stroke fill!important;text-shadow:0 3px 0 rgba(18,14,30,.55),0 5px 10px rgba(0,0,0,.3)!important}
+html:root:root body .dmg[class]{font-size:34px!important}
+html:root:root body .dmg.crit[class]{font-size:52px!important;-webkit-text-stroke:3.5px #3a1a04!important;color:#ffcf4a!important;-webkit-text-fill-color:#ffcf4a!important;text-shadow:0 3px 0 #3a1a04,0 6px 12px rgba(0,0,0,.35)!important}
+html:root:root body .dmg.hurt[class],html:root:root body .dmg.heal[class],html:root:root body .dmg.cura[class]{font-size:28px!important}
+html:root:root body .dmg.heal[class],html:root:root body .dmg.cura[class]{-webkit-text-stroke:3px #06301a!important}
+html:root:root body .dmg.hurt[class]{-webkit-text-stroke:3px #3a0810!important}
+html:root:root body .dmg.miss[class],html:root:root body .dmg.xp[class]{font-size:21px!important;-webkit-text-stroke:2.5px rgba(18,14,30,.9)!important}
+@media (max-width:900px),(max-height:520px){html:root:root body .dmg[class]{font-size:26px!important}html:root:root body .dmg.crit[class]{font-size:38px!important}html:root:root body .dmg.hurt[class],html:root:root body .dmg.heal[class]{font-size:22px!important}
+  html:root:root body .dmg[class]{-webkit-text-stroke-width:2.5px!important}}
+/* rótulo del monstruo */
+html:root:root body .tag.mob .nm,html:root:root body .tag.boss .nm{font:600 13px/1.2 var(--f-tit2)!important;letter-spacing:.3px!important}
+html:root:root body .tag .lvc{font:700 11px/1 var(--f-tit2)!important;letter-spacing:.3px!important}
+/* barra del jefe y nombre de habilidad: mayúsculas con espaciado */
+#jefeBar .jb-t .jb-n{font:700 17px/1.15 var(--f-tit2)!important;text-transform:uppercase;letter-spacing:1.2px!important;color:#fff!important;padding-right:4px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.6)!important}
+#jefeBar .jb-t .jb-lv{font:700 11px/1.2 var(--f-tit2)!important;letter-spacing:.5px!important;text-transform:none;padding:2px 7px!important;border-radius:99px!important;flex:none}
+#jefeBar .jb-t small{font-family:var(--f-tit2)!important;font-weight:700!important;letter-spacing:1px!important}
+#jefeBar .jb-g span,#jefeBar .jb-g::after{font-family:var(--f-tit2)!important}
+#skNombre{font:700 28px/1 var(--f-tit2)!important;text-transform:uppercase;letter-spacing:3px!important}
+@media (max-width:900px),(max-height:520px){#skNombre{font-size:19px!important;letter-spacing:2px!important}#jefeBar .jb-t .jb-n{font-size:13.5px!important;letter-spacing:.8px!important}}
+#torreFin b{font:700 24px/1.2 var(--f-tit2)!important;text-transform:uppercase;letter-spacing:2px!important}

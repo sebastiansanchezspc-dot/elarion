@@ -38,19 +38,24 @@
 // barra épica de jefes y MVP: retrato, nivel, título, elemento, raza y tamaño; con rastro de daño
 (() => {
   let el = null, cur = null;
-  const arma = () => { el = document.createElement('div'); el.id = 'jefeBar'; el.innerHTML = '<div class="jb-p"><img alt=""><b class="jb-lv"></b></div><div class="jb-c"><div class="jb-t"><b></b><small></small></div><div class="jb-b"><s></s><i></i><em></em></div><div class="jb-g"></div></div>'; document.body.appendChild(el) };
+  const arma = () => { el = document.createElement('div'); el.id = 'jefeBar'; el.innerHTML = '<div class="jb-p"><img alt=""></div><div class="jb-c"><div class="jb-t"><b class="jb-lv"></b><b class="jb-n"></b><small></small></div><div class="jb-b"><s></s><i></i><em></em></div><div class="jb-g"></div></div>'; document.body.appendChild(el) };
   function elige() { if (typeof G === 'undefined' || !G.mobs || !G.me) return null; const t = G.tgt; if (t && !t.dead && t.d && (t.d.boss || t.d.rare)) return t;
     let b = null; for (const m of G.mobs) if (!m.dead && m.d && (m.d.boss || m.d.rare) && (m.aggro || m.hitT && G.t - m.hitT < 10) && dist(m, G.me) < 34) b = m; return b }
   setInterval(() => { try {
     const m = elige(); if (!el) arma(); document.body.classList.toggle('jefe', !!m); if (!m) { el.classList.remove('on'); cur = null; return }
     const x = mobX(m.k), ec = ELEM_C[x.e] || '#c9c4b8';
     if (cur !== m) { cur = m; el.style.setProperty('--e', ec); const im = el.querySelector('img'), p = (typeof PORT !== 'undefined' && PORT[m.k]) || mobPortrait(m); im.src = p || ''; im.style.visibility = p ? '' : 'hidden';
-      el.querySelector('.jb-lv').textContent = 'Nv ' + m.d.lv; el.querySelector('.jb-t b').textContent = m.d.n;
+      el.querySelector('.jb-lv').textContent = 'Nv ' + m.d.lv; el.querySelector('.jb-n').textContent = m.d.n;
       el.querySelector('.jb-t small').textContent = m.d.rare ? 'MVP' : m.d.boss === 2 ? 'JEFE DE MAZMORRA' : 'JEFE DE CAMPO';
       el.querySelector('.jb-g').innerHTML = `<span><i></i>${ELEM_N[x.e] || ''}</span><span>${RAZA_N[x.r] || ''}</span><span>${TAM_N[x.t] || ''}</span>`;
       el.querySelector('.jb-b s').style.transform = el.querySelector('.jb-b i').style.transform = 'scaleX(1)' }
     const im2 = el.querySelector('img'); if (!im2.getAttribute('src')) { const p2 = (typeof PORT !== 'undefined' && PORT[m.k]) || mobPortrait(m); if (p2) { im2.src = p2; im2.style.visibility = '' } }
     const k = Math.max(0, m.hp / m.mhp); el.querySelector('.jb-b i').style.transform = el.querySelector('.jb-b s').style.transform = `scaleX(${k})`;
     el.querySelector('.jb-g').dataset.hp = Math.ceil(m.hp).toLocaleString('es') + ' / ' + Math.round(m.mhp).toLocaleString('es') + ' · ' + (k * 100).toFixed(k < .1 ? 1 : 0) + '%'; el.querySelector('.jb-b em').textContent = '';
-    el.classList.add('on') } catch (e) { } }, 120);
+    acomoda(); el.classList.add('on') } catch (e) { } }, 120);
+  function acomoda() { const R = q => { const e = document.querySelector(q); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return r.width && r.height ? r : null };
+    const qu = R('#quest'), mb = R('#mapbox'), mn = R('#menu'), me = R('#me'), W = innerWidth;
+    const izq = Math.max(qu ? qu.right : 0, me ? me.right : 0) + 12, der = Math.min(mb ? mb.left : W, W) - 12, arriba = Math.max(mn ? mn.bottom : 0, 8) + 8;
+    let w = Math.min(560, der - izq); if (w < 240) { w = Math.min(560, W - 24 - (mb ? W - mb.left : 0)); el.style.left = Math.max(12, (W - w) / 2) + 'px' } else el.style.left = (izq + (der - izq - w) / 2) + 'px';
+    el.style.width = w + 'px'; el.style.top = arriba + 'px' }
 })();
