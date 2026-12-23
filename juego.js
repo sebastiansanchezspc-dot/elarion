@@ -797,7 +797,7 @@ const _v = new T.Vector3();
 // Arriba de la cabeza solo van los avisos: misión (! ?), globos de chat y carteles de venta.
 function updTags() {
   // zonas de la pantalla con paneles: ningún nombre, globo ni signo se monta encima
-  const w = innerWidth, h = innerHeight, q = QUESTS[S.q], vis = []; if (!updTags.z || (updTags.n = (updTags.n || 0) + 1) % 30 === 0) updTags.z = [...document.querySelectorAll('#menu,#quest,#me,#mapbox,#act>*,#chat,#jefeBar.on')].map(n => n.getBoundingClientRect()).filter(r => r.width).map(r => [r.left, r.top, r.right, r.bottom]);
+  const w = innerWidth, h = innerHeight, q = QUESTS[S.q], vis = []; if (!updTags.z || (updTags.n = (updTags.n || 0) + 1) % 30 === 0) updTags.z = [...document.querySelectorAll('#menu,#quest,#me,#mapbox,#act>*,#chat,#jefeBar.on,#tramo,#vigBar')].map(n => n.getBoundingClientRect()).filter(r => r.width).map(r => [r.left, r.top, r.right, r.bottom]);
   for (const e of G.ents) {
     const tg = e.tag; if (!e.o.visible || !e.o.parent || dist(e, G.me) > 48 || e.dead || e === G.me && (e.inCombat > 0 || G.tgt && !G.tgt.dead && dist(G.tgt, e) < 6) || e.d && e.d.boss && e === G.tgt && $i('jefeBar') && $i('jefeBar').classList.contains('on')) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue }
     const gy = e.o.position.y; _v.set(e.x, gy - .05, e.z).project(cam); if (_v.z > 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue }
@@ -818,7 +818,7 @@ function updTags() {
     if (e.kind === 'mob') { const bi = tg._h && tg.lastChild && tg.lastChild.className === 'mb' ? tg.lastChild : null; if (bi) { const k = Math.max(0, Math.min(1, e.hp / e.mhp)), n = performance.now(), dt = Math.min(.1, (n - (e._lt || n)) / 1000); e._lt = n;
         e._lag = e._lag == null || k > e._lag ? k : Math.max(k, e._lag - dt * (e._lag - k > .25 ? .9 : .45)); bi.lastChild.style.transform = `scaleX(${k})`; bi.firstChild.style.transform = `scaleX(${e._lag})` } }
     const dE = dist(e, G.me), pri = e === G.me ? 0 : e === G.tgt ? 1 : e.kind === 'mob' && e.d.boss ? 2 : e.kind === 'npc' ? 3 : e.kind === 'mob' && e.hitT && G.t - e.hitT < 6 ? 4 : 5 + dE / 100;
-    if (pri >= 5 && e.kind === 'mob' && dE > 30) { tg.style.visibility = 'hidden'; continue }
+    if (pri >= 5 && e.kind === 'mob' && dE > (innerHeight < 500 ? 12 : 30)) { tg.style.visibility = 'hidden'; continue }
     vis.push({ tg, x: (_v.x + 1) / 2 * w, y: (1 - _v.y) / 2 * h, pri });
     if (head) { if (!e.hd) { e.hd = document.createElement('div'); e.hd.className = 'hd'; OV.appendChild(e.hd) }
       if (e.hd._h !== head) { e.hd.innerHTML = head; e.hd._h = head; e.hd._w = 0 }
@@ -831,7 +831,7 @@ function updTags() {
     const y0 = v.sube ? v.y - tg._hh : v.y, r = [v.x - tg._w / 2 - 3, y0 - 2, v.x + tg._w / 2 + 3, y0 + tg._hh + 2];
     const choca = v.pri > 1 && usados.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1]);
     tg.style.visibility = choca ? 'hidden' : ''; if (!choca) usados.push(r) }
-  const aD = performance.now(), dD = Math.min(.12, (aD - (updTags.t || aD)) / 1000), topD = innerHeight < 500 ? 84 : 110; updTags.t = aD;
+  const aD = performance.now(), dD = Math.min(.12, (aD - (updTags.t || aD)) / 1000), topD = document.getElementById('vigBar') ? 124 : innerHeight < 500 ? 84 : 110; updTags.t = aD;
   for (let i = G.dmg.length - 1; i >= 0; i--) { const d = G.dmg[i]; d.t += dD; _v.copy(d.p).project(cam); const T_ = d.t / d.k, u = Math.min(1, T_ / .14);
     // golpe: entra a 2,3× y cae a 1 con un rebote corto; el crítico tiembla al entrar
     const pop = T_ < .14 ? 1.75 - .9 * (1 - Math.pow(1 - u, 3)) : T_ < .24 ? .85 + .15 * Math.sin((T_ - .14) / .1 * Math.PI / 2) : 1, sh = d.big && T_ < .22 ? (Math.random() - .5) * 7 : 0;

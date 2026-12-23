@@ -61,7 +61,7 @@ const CAMINO = (() => {
       if (!tengo(tk) && listo(tk)) {
         S.own[tk] = 1; const D = [C.t]; if (C.x) { S.own[C.x.join(':')] = 1; D.push(C.x) } ponAp(S.o, C.t[0], C.t[1]); dressMe(); save();
         log('[Mundo] ' + S.name + ' completó el capítulo ' + F.ROM[t] + ' del Camino.', 'wd');
-        return ASCENSO.escena({ c: F.ETAPAS[t].c, k: 'Capítulo ' + F.ROM[t] + ' completado', h2: C.n, l: C.l.replace(/\.$/, ''), filas: D.map(([c, k]) => ['Trofeo', icoT(c), dato(c, k).n, 'Ganado, no comprado.']), nota: 'Ya llevas puesto: ' + dato(...C.t).n + '. Lo cambias en Equipo · Apariencia.', D: 6.2 });
+        return ASCENSO.escena({ c: F.ETAPAS[t].c, k: 'Capítulo ' + F.ROM[t] + ' completado', h2: C.n, l: C.l.replace(/\.$/, ''), filas: D.map(([c, k]) => ['Trofeo', icoT(c), dato(c, k).n, 'Ganado, no comprado.', apI(c, k)]), nota: 'Ya llevas puesto: ' + dato(...C.t).n + '. Lo cambias en Equipo · Apariencia.', D: 6.2 });
       }
       if (!tengo(C.a) && listo(C.a)) {
         S.own['aura:' + C.a] = 1; S.o.aura = C.a; dressMe(); save(); const A = AURAS[C.a]; log('[Mundo] ' + S.name + ' ganó el aura ' + A.n + '.', 'wd');
@@ -73,9 +73,10 @@ const CAMINO = (() => {
     const a = etapaNv(); if ((S.capV == null ? -1 : S.capV) < a && (S.q > 0 || a > 0)) {
       S.capV = a; save(); updQuest(); const C = CAP[a], E = F.ETAPAS[a];
       ASCENSO.escena({ c: E.c, k: 'Capítulo ' + F.ROM[a], h2: C.n, l: C.l.replace(/\.$/, ''), filas: [['Conjunto', F.icono(F.nuevo('cuerpo', a, 0)), 'Ocho piezas ' + E.set, 'Materiales de ' + C.m.map(m => MAPAS[m].n).join(' y ') + '.'],
-        ['Trofeo', icoT(C.t[0]), dato(...C.t).n, C.j[2] + ' ' + MOBS[C.j[0]].n + ' con el conjunto reunido.'], ['Aura', 'halo', AURAS[C.a].n, 'Las ocho piezas a +7.']], nota: 'Toca el Camino, bajo tu misión, para ver qué te falta.', D: 5.6 });
+        ['Trofeo', icoT(C.t[0]), dato(...C.t).n, C.j[2] + ' ' + MOBS[C.j[0]].n + ' con el conjunto reunido.', apI(...C.t)], ['Aura', 'halo', AURAS[C.a].n, 'Las ocho piezas a +7.']], nota: 'Toca el Camino, bajo tu misión, para ver qué te falta.', D: 5.6 });
     }
   }
+  const apI = (c, k) => `ui/ico/ap/${c}_${k}.webp`;
   const icoT = c => ({ espalda: 'alas', cabeza: 'yelmo', cola: 'espiritu', mascota: 'garra', full: 'tunica' })[c] || 'estrella';
   const _av = HAZ.avance; HAZ.avance = k => avance(k) || _av(k); setInterval(() => { try { revisar() } catch (e) { console.warn('camino', e) } }, 3000);
 
