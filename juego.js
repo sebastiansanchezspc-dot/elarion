@@ -11,6 +11,10 @@ const TAU = Math.PI * 2;
 // ---------------- render ----------------
 R = new T.WebGLRenderer({ canvas: $i('cv'), antialias: GFX.lujo, powerPreference: 'high-performance' });
 R.setPixelRatio(GFX.pr);
+// Los programas gráficos no se botan al terminar un efecto: antes cada golpe compilaba de nuevo el suyo y se sentía un tirón.
+R.debug.checkShaderErrors = /^(localhost|127\.)/.test(location.hostname) && /[?&]sombreadores/.test(location.search);   // pedir los errores obliga a esperar a la tarjeta
+{ const L = R.info.programs, mete = L.push; L.push = function (p) { p.usedTimes++; return mete.call(this, p) } }
+
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
 scene = new T.Scene(); root = new T.Group(); scene.add(root);
 cam = new T.PerspectiveCamera(46, 1, .7, 900);
@@ -27,7 +31,7 @@ const G = { map: null, W: null, me: null, ents: [], mobs: [], tgt: null, auto: f
   wticks: [], cache: {}, think: 0, mmT: 0, saveT: 0, chatT: 6, wordT: 14, dmg: [], keys: {}, started: false, prueba: /[?&]prueba\b/.test(location.search) };
 let S = null;                                     // datos guardados del jugador
 const DEF_O = () => ({ modelo: 'epico', sexo: 'h', traje: 'none', skin: 0, hs: 0, hair: 1, cloth: 0, rar: 0, ref: 0, aura: 'none', shop: 'none', t_cabeza: 'none', t_cara: 'none', t_boca: 'none', t_espalda: 'none', t_cola: 'none', t_mascota: 'none' });
-const lerpA = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return a + d * k };
+const lerpA = (a, b, k) => { const d = b - a; if (!isFinite(d)) { if (!lerpA.av) { lerpA.av = 1; console.warn('ángulo malo', a, b, k, new Error().stack) } return isFinite(a) ? a : isFinite(b) ? b : 0 } return a + (d - TAU * Math.round(d / TAU)) * k };   // sin bucles: con un ángulo infinito el juego se quedaba pegado
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // ---------------- personajes (jugador, NPCs, otros aventureros) ----------------
@@ -36,6 +40,12 @@ const DE_ARCHIVO = new WeakSet();   // geometrías de los modelos cargados: se c
 // suelta lo que se creó sólo para este personaje (antes cada cambio de equipo quedaba para siempre en la memoria)
 function sueltaChar(g) { if (!g) return; const sk = new Set(); g.traverse(n => { if ((n.isMesh || n.isPoints || n.isLine) && n.geometry && !DE_ARCHIVO.has(n.geometry)) n.geometry.dispose(); if (n.skeleton) sk.add(n.skeleton) }); sk.forEach(s => s.dispose()) }
 const cloneGl = x => x ? { scene: T.SkeletonUtils.clone(x.scene), userData: {} } : null;
+// Sólo da sombra lo que se nota: ni contornos, ni brillos transparentes, ni joyas y remaches de menos de 11 cm. Se calcula una vez por pieza.
+function daSombra(n) {
+  if (n.userData.somb != null) return n.userData.somb; const m = Array.isArray(n.material) ? n.material[0] : n.material; let si = !n.userData.contorno && !!m && !m.transparent && m.blending === T.NormalBlending;
+  if (si && !n.isSkinnedMesh && !n.isInstancedMesh && n.geometry) { if (!n.geometry.boundingSphere) n.geometry.computeBoundingSphere(); si = n.geometry.boundingSphere.radius * n.matrixWorld.getMaxScaleOnAxis() > .11 }
+  return n.userData.somb = si;
+}
 async function buildChar(cls, o) {
   const sid = setOf(cls, o), ar = earms(cls), hu = HELM_GLB(o.t_cabeza);
   const he = heroeOf(cls, o), urls = (he ? [he] : [EPIC.cuerpo, EPIC.sets + sid + '.glb']).concat(ar.map(a => 'modelos/' + a[0] + '.glb'), hu ? [hu] : []);
@@ -47,7 +57,7 @@ async function buildChar(cls, o) {
   try { r = buildEpic(cls, o, cloneGl(gl), cloneGl(sg), ws.map((w, i) => w && [w, ar[i][1]]).filter(Boolean), cloneGl(hg)) }
   finally { r && (r.ticks = ticks); ticks = keep }
   try { fundirPiel(r.g) } catch (e) { console.warn('fundirPiel', e) }
-  r.g.traverse(n => { if (n.isMesh) n.castShadow = !n.userData.contorno });
+  r.g.updateMatrixWorld(true); r.g.traverse(n => { if (n.isMesh) n.castShadow = daSombra(n) });
   return r;
 }
 function newEnt(kind, name, x, z) {
@@ -338,13 +348,12 @@ function killMob(m) {
   m.dead = true; m.deadT = 0; m.act = null; m.hp = 0; if (G.tgt === m) G.tgt = null; const d = m.d;
   const xp = Math.round(d.xp * RATE * (EV.feliz() ? 1.5 : 1)), z = Math.round(rnd(d.g[0], d.g[1])); S.z += z; floatTxt(m.x, m.H + .9, m.z, '+' + xp + ' EXP', 'xp');
   if (d.boss || d.rare) (S.boss = S.boss || {})[m.k] = Date.now();   // su reaparición sigue corriendo aunque cambies de mapa
-  for (const [id, p, cu] of d.drops || []) if (Math.random() < p * 1.5) { S.mats[id] = (S.mats[id] || 0) + (cu || 1); log('Botín: ' + (MATS[id] ? MATS[id].n : id) + (cu > 1 ? ' ×' + cu : '') + ' (auto-recogido)', 'loot');
+  for (const [id, p, cu] of d.drops || []) if (Math.random() < p * 1.5 * TEMA('mat')) { S.mats[id] = (S.mats[id] || 0) + (cu || 1); log('Botín: ' + (MATS[id] ? MATS[id].n : id) + (cu > 1 ? ' ×' + cu : '') + ' (auto-recogido)', 'loot');
     const fp = new T.Group(); fp.position.set(m.x, G.W.H(m.x, m.z), m.z); root.add(fp); fxBurst(fp, MATS[id] ? MATS[id].c : '#fff', { pos: [0, .6, 0], n: 10, up: 1.2 }); fx(root, fp, 1.4, () => {}) }
   if (Math.random() < .12) { S.pots++; log('Botín: Poción Roja', 'loot') }
   const q = QUESTS[S.q]; if (q && q.k === 'kill' && q.m === m.k && S.qn < q.n) { S.qn++; if (S.qn >= q.n) log('Misión lista: vuelve con la Capitana Ilsa.', 'sys') }
   if (d.boss) log('[Mundo] ' + S.name + ' derrotó a ' + d.n + '!', 'wd');
   S.kills = S.kills || {}; if (!S.kills[m.k]) { log('Bestiario: nuevo monstruo descubierto — ' + d.n, 'sys'); mobPortrait(m) || 0; keepPortraits() } S.kills[m.k] = (S.kills[m.k] || 0) + 1;
-  const dd = diaria(); if (dd.m === m.k && dd.n < dd.need) { dd.n++; if (dd.n === dd.need) { log('[Evento] Caza diaria lista: cóbrala en Eventos.', 'ev'); toast('¡Caza diaria completa!') } }
   gainXp(xp); updHud(true); updQuest();
 }
 function mobFxAt(m, ev) { const fp = new T.Group(); fp.position.set(m.x, G.W.H(m.x, m.z), m.z); fp.rotation.y = m.face; root.add(fp); mobFx(ev, fp, (MATK[m.k] || {}).c || '#fff', m.H); fx(root, fp, 2.6, () => {}) }
@@ -379,16 +388,16 @@ function mobTickAI(m, dt, t) {
   else if (m.act) {
     const A = m.act; A.t += dt; const p = Math.min(1, A.t / A.dur), o = MOT[A.mv](p), H = m.H;
     m.inner.position.set((o.x || 0) * H, (o.y || 0) * H + fly, (o.z || 0) * H); m.inner.rotation.set(o.rx || 0, o.ry || 0, 0); const q = o.sq || 0; m.inner.scale.set(1 - q * .5, 1 + q, 1 - q * .5);
-    if (!A.fired && p >= A.hit) { A.fired = true; mobFxAt(m, A.ev); const R0 = A.s ? m.rng + 1.8 + (m.d.boss ? 1.5 : 0) : m.rng + 1; if (dist(m, me) < R0) hurtMe(m.d.atk * rnd(.85, 1.15) * (A.s ? 1.6 : 1), m) }
+    if (!A.fired && p >= A.hit) { A.fired = true; mobFxAt(m, A.ev); const R0 = A.pel ? 0 : A.s ? m.rng + 1.8 + (m.d.boss ? 1.5 : 0) : m.rng + 1; if (dist(m, me) < R0) hurtMe(m.d.atk * rnd(.85, 1.15) * (A.s ? 1.6 : 1), m) }
     if (p >= 1) { m.act = null; m.inner.position.set(0, fly, 0); m.inner.rotation.set(0, 0, 0); m.inner.scale.setScalar(1) }
     return placeEnt(m);
   }
   else if (m.aggro) {
-    if (Math.hypot(m.x - m.hx, m.z - m.hz) > (m.d.boss ? 22 : 30)) { m.aggro = false; m.ret = true; m.hp = m.mhp }
+    if (Math.hypot(m.x - m.hx, m.z - m.hz) > (m.d.boss ? 34 : 30) && !(m.d.boss && dp < 16)) { m.aggro = false; m.ret = true; if (!m.d.boss) m.hp = m.mhp }
     else if (dp > m.rng) { stepTo(m, me.x, me.z, dt, m.spd * 1.15); mv = 1 }
     else { m.face = lerpA(m.face, Math.atan2(me.x - m.x, me.z - m.z), Math.min(1, dt * 10));
-      if (m.acd <= 0) { const d = MATK[m.k] || { a: ['lunge', 'claw', .5], s: ['pound', 'quake', .55] }; const sk = m.scd <= 0 && Math.random() < (m.d.boss ? .6 : .35);
-        const [mvn, ev, hit] = sk ? d.s : d.a; if (mvn === 'flee' && !sk) { } m.act = { mv: mvn, ev, hit, t: 0, dur: sk ? (m.d.boss ? 1.9 : 1.4) : .75, fired: false, s: sk }; m.acd = m.d.boss ? 1.6 : 1.9; if (sk) { m.scd = rnd(6, 10); aviso(m, m.rng + 1.8 + (m.d.boss ? 1.5 : 0), hit * m.act.dur) } } }
+      if (m.acd <= 0) { const d = MATK[m.k] || { a: ['lunge', 'claw', .5], s: ['pound', 'quake', .55] }; const sk = m.scd <= 0 && Math.random() < (m.d.boss ? .6 : .35); if (sk && m.d.boss && !m.ar) JEFES.ataca(m); else {
+        const [mvn, ev, hit] = sk ? d.s : d.a; if (mvn === 'flee' && !sk) { } m.act = { mv: mvn, ev, hit, t: 0, dur: sk ? (m.d.boss ? 1.9 : 1.4) : .75, fired: false, s: sk }; m.acd = m.d.boss ? 1.6 : 1.9; if (sk) { m.scd = rnd(6, 10); aviso(m, m.rng + 1.8 + (m.d.boss ? 1.5 : 0), hit * m.act.dur) } } } }
   }
   else if (m.d.flee && dp < 9 && !me.dead) { stepTo(m, m.x + (m.x - me.x), m.z + (m.z - me.z), dt, m.spd); mv = 1 }
   else if (m.ret) { if (stepTo(m, m.hx, m.hz, dt, m.spd * 1.4)) m.ret = false; mv = 1 }
@@ -412,15 +421,15 @@ function mobTickGLB(m, dt, t) {
   if (m.stun > G.t) { m.inner.rotation.z = Math.sin(t * 20) * .04 }
   else if (m.act) {
     const A = m.act; A.t += dt; const p = Math.min(1, A.t / A.dur);
-    if (!A.fired && p >= A.hit) { A.fired = true; mobFxAt(m, A.ev); const R0 = A.s ? m.rng + 1.8 + (m.d.boss ? 1.5 : 0) : m.rng + 1; if (dist(m, me) < R0) hurtMe(m.d.atk * rnd(.85, 1.15) * (A.s ? 1.6 : 1), m) }
+    if (!A.fired && p >= A.hit) { A.fired = true; mobFxAt(m, A.ev); const R0 = A.pel ? 0 : A.s ? m.rng + 1.8 + (m.d.boss ? 1.5 : 0) : m.rng + 1; if (dist(m, me) < R0) hurtMe(m.d.atk * rnd(.85, 1.15) * (A.s ? 1.6 : 1), m) }
     if (p >= 1) m.act = null;
   }
   else if (m.aggro) {
-    if (Math.hypot(m.x - m.hx, m.z - m.hz) > (m.d.boss ? 22 : 30)) { m.aggro = false; m.ret = true; m.hp = m.mhp }
+    if (Math.hypot(m.x - m.hx, m.z - m.hz) > (m.d.boss ? 34 : 30) && !(m.d.boss && dp < 16)) { m.aggro = false; m.ret = true; if (!m.d.boss) m.hp = m.mhp }
     else if (dp > m.rng) { stepTo(m, me.x, me.z, dt, m.spd * 1.15); mv = 1.15 }
     else { m.face = lerpA(m.face, Math.atan2(me.x - m.x, me.z - m.z), Math.min(1, dt * 10));
-      if (m.acd <= 0) { const d = MATK[m.k] || { a: ['lunge', 'claw', .5], s: ['pound', 'quake', .55] }; const sk = m.scd <= 0 && Math.random() < (m.d.boss ? .6 : .35);
-        const [mvn, ev, hit] = sk ? d.s : d.a; m.act = { mv: mvn, ev, hit, t: 0, dur: sk ? (m.d.boss ? 1.9 : 1.45) : .8, fired: false, s: sk }; m.acd = m.d.boss ? 1.6 : 1.9; if (sk) { m.scd = rnd(6, 10); aviso(m, m.rng + 1.8 + (m.d.boss ? 1.5 : 0), hit * m.act.dur) } } }
+      if (m.acd <= 0) { const d = MATK[m.k] || { a: ['lunge', 'claw', .5], s: ['pound', 'quake', .55] }; const sk = m.scd <= 0 && Math.random() < (m.d.boss ? .6 : .35); if (sk && m.d.boss && !m.ar) JEFES.ataca(m); else {
+        const [mvn, ev, hit] = sk ? d.s : d.a; m.act = { mv: mvn, ev, hit, t: 0, dur: sk ? (m.d.boss ? 1.9 : 1.45) : .8, fired: false, s: sk }; m.acd = m.d.boss ? 1.6 : 1.9; if (sk) { m.scd = rnd(6, 10); aviso(m, m.rng + 1.8 + (m.d.boss ? 1.5 : 0), hit * m.act.dur) } } } }
   }
   else if (m.d.flee && dp < 9 && !me.dead) { stepTo(m, m.x + (m.x - me.x), m.z + (m.z - me.z), dt, m.spd); mv = 1 }
   else if (m.ret) { if (stepTo(m, m.hx, m.hz, dt, m.spd * 1.4)) m.ret = false; mv = 1.4 }
@@ -578,6 +587,7 @@ function changeMap(id, x, z) {
       const o = new T.Mesh(g, n.material); o.matrixAutoUpdate = false; o.matrixWorld.copy(M); G.camCol.push({ o, c: bs.center.clone().applyMatrix4(M), r }) } });
   // los choques de cámara usan las piezas originales (ya con su matriz); después se funden para dibujar mucho menos
   try { fundirEstatico(G.W.g) } catch (e) { console.warn('fundirEstatico', e) }
+  try { G.fundidas = fundirInstancias(G.W.g) } catch (e) { console.warn('fundirInstancias', e) }
   skyTex = canvasTex(4, 256, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, mp.cielo[0]); r.addColorStop(.75, mp.cielo[1]); r.addColorStop(1, mp.niebla[0]); g.fillStyle = r; g.fillRect(0, 0, w, h) }); skyTex.encoding = T.sRGBEncoding;
   scene.background = skyTex; const abierto = mp.tipo !== 'mazmorra', nf = abierto ? 1.6 : 1; cieloDomo(mp, abierto); ambiente(mp, id);
   scene.fog = new T.Fog(new T.Color(mp.niebla[0]).convertSRGBToLinear(), mp.niebla[1] * nf + (abierto ? 8 : 16), mp.niebla[2] * nf + (abierto ? 20 : 30));   // la cámara ahora va más lejos: la niebla empieza después del héroe
@@ -586,7 +596,7 @@ function changeMap(id, x, z) {
   G.me.x = x; G.me.z = z; G.me.face = Math.atan2(-x, -z); placeEnt(G.me); G.me.o.parent || root.add(G.me.o);
   for (const [k, n, fix] of mp.mobs || []) for (let i = 0; i < n; i++) { const e = makeMob(k, fix ? Object.assign({ fix: 1 }, fix) : freeSpot()), T0 = (S.boss || {})[k]; if (T0 && (e.d.boss || e.d.rare)) { const s = (Date.now() - T0) / 1000; if (s >= 0 && s < (e.d.respawn || 9)) { e.dead = true; e.hp = 0; e.deadT = Math.max(3, s); e.o.visible = false } } }
   spawnCity(id);
-  $i('mapname').textContent = mp.n; const ma = $i('maparea'); ma.innerHTML = '<b>' + esc(mp.n) + '</b>' + (mp.lv ? '<small>Nivel ' + mp.lv + (mp.tipo === 'mazmorra' || /cripta|gruta|templo/.test(id) ? ' · Mazmorra' : ' · Campo') + '</small>' : '<small>Ciudad · zona segura</small>'); ma.style.opacity = 1; document.body.classList.add('llega'); clearTimeout(G.llT); G.llT = setTimeout(() => { ma.style.opacity = 0; document.body.classList.remove('llega') }, 2200);
+  $i('mapname').textContent = mp.n; $i('mapname').className = mp.n.length > 22 ? 'xl' : mp.n.length > 16 ? 'lg' : ''; const ma = $i('maparea'); ma.innerHTML = '<b>' + esc(mp.n) + '</b>' + (mp.lv ? '<small>Nivel ' + mp.lv + (mp.tipo === 'mazmorra' || /cripta|gruta|templo/.test(id) ? ' · Mazmorra' : ' · Campo') + '</small>' : '<small>Ciudad · zona segura</small>'); ma.style.opacity = 1; document.body.classList.add('llega'); clearTimeout(G.llT); G.llT = setTimeout(() => { ma.style.opacity = 0; document.body.classList.remove('llega') }, 2200);
   log('Entras a ' + mp.n + '.', 'sys'); S.seen[id] = 1; save(); updQuest();
 }
 
@@ -597,15 +607,18 @@ function setQAuto(on) { G.caza = null; G.qauto = on; if (!on) { G.goal = null; G
 // salir a buscar un material: camina al mapa y caza al monstruo que lo da hasta juntar lo que falta (lo pide el Camino o la forja)
 function irPor(mob, mat, n) { const mapa = MOB_MAPA[mob]; if (!mapa) return; G.qauto = true; G.caza = { mob, mat, n }; G.goal = null; G.hunt = null; updQuest(); log('Caminando a ' + MAPAS[mapa].n + ' por ' + (mat ? MATS[mat].n : MOBS[mob].n) + '…', 'sys') }
 function cazaPlan() { const c = G.caza, mapa = MOB_MAPA[c.mob]; G.hunt = null;
+  if (c.mat && (S.mats[c.mat] || 0) >= c.n && c.mis) { G.caza = null; G.goal = null; G.tgt = null; toast('¡Juntaste ' + MATS[c.mat].n + '!'); updQuest(); return questPlan() }   // lo pidió la misión: sigue con lo que falte
   if (c.mat && (S.mats[c.mat] || 0) >= c.n) { G.caza = null; G.qauto = false; G.goal = null; toast('¡Juntaste ' + MATS[c.mat].n + '!'); if (typeof CAMINO === 'undefined' || !CAMINO.sigue(c.mat)) updQuest(); return }
   if (G.map !== mapa) { const b = MAPAS[mapa].mobs.find(e => e[0] === c.mob && e[2]); G.goal = { map: mapa, x: b ? b[2].x : MAPAS[mapa].spawn[0], z: b ? b[2].z : MAPAS[mapa].spawn[1] }; return }
   G.goal = null; G.hunt = c.mob }
+// primer material que falta para el arma de la primera etapa (misión de la forja)
+function faltaForja() { const R = FORJA.receta('arma', 0); for (const [mat, n] of Object.entries(R.m)) { const f = FORJA.has(mat) < n && CAMINO.fuente(mat, 0); if (f) return { mat, n, mob: f[0] } } return null }
 function questPlan() {
   if (G.caza) return cazaPlan(); const q = QUESTS[S.q]; G.hunt = null; if (!q) { setQAuto(false); return }
   if (q.k === 'kill') { if (S.qn >= q.n) { G.goal = npcPos('ilsa'); return }
     const mapa = MOB_MAPA[q.m]; if (G.map !== mapa) { const b = MAPAS[mapa].mobs.find(e => e[0] === q.m && e[2]); G.goal = { map: mapa, x: b ? b[2].x : MAPAS[mapa].spawn[0], z: b ? b[2].z : MAPAS[mapa].spawn[1] }; return }
     G.goal = null; G.hunt = q.m; return }
-  if (q.k === 'craft') { G.goal = S.qn >= q.n ? npcPos('ilsa') : npcPos('torvald'); return }
+  if (q.k === 'craft') { const x = S.qn < q.n && faltaForja(); if (x) { irPor(x.mob, x.mat, x.n); G.caza.mis = 1; return cazaPlan() } G.goal = S.qn >= q.n ? npcPos('ilsa') : npcPos('torvald'); return }
   if (q.k === 'adv') { if (ADV[S.cls]) { S.qn = 1; G.goal = npcPos('ilsa'); return }
     if (S.L >= 10) { G.goal = npcPos('oren'); return }
     const mapa = S.L < 5 ? 'pradera' : 'bosque', kind = S.L < 3 ? 'brotin' : S.L < 5 ? 'grillon' : 'seton'; if (G.map !== mapa) { G.goal = { map: mapa, x: 0, z: 0 }; return } G.goal = null; G.hunt = kind }
@@ -613,7 +626,7 @@ function questPlan() {
 function goalTick(dt) {
   const me = G.me, g = G.goal; if (!g || me.dead) return false;
   if (g.map !== G.map) { const r = rutaMapas(G.map, g.map); if (!r) { G.goal = null; return false } const p = G.W.mp.portales.find(p => p.a === r[1]); me.dest = { x: p.x, z: p.z, auto: 1 }; return true }
-  if (dist(me, g) < 1.2 || Math.hypot(me.x - g.x, me.z - g.z) < 3 && g.npc) { G.goal = null; me.dest = null; if (g.npc) talk(g.npc); return false }
+  if (dist(me, g) < 1.2 || Math.hypot(me.x - g.x, me.z - g.z) < 3 && g.npc) { G.goal = null; me.dest = null; if (g.npc) { if (G.qauto) setQAuto(false); talk(g.npc) } return false }
   me.dest = { x: g.x, z: g.z, auto: 1 }; return true;
 }
 function turnIn() {
@@ -623,10 +636,8 @@ function turnIn() {
 function updQuest() {
   const q = QUESTS[S.q], el = $i('quest'); if (q && q.k === 'adv' && ADV[S.cls]) S.qn = 1;   // si ya elegiste clase, la misión está hecha
   if (!q) { el.innerHTML = typeof CAMINO !== 'undefined' ? CAMINO.fila() : ''; el.onclick = e => CAMINO.toca(e); return }
-  const done = S.qn >= q.n, prog = q.k === 'kill' ? `${MOBS[q.m].n} <em>${Math.min(S.qn, q.n)}/${q.n}</em>` : q.k === 'adv' ? (ADV[S.cls] ? 'Clase elegida <em>✔</em>' : 'Nivel <em>' + S.L + '/10</em> · Maestro Oren') : done ? '<em>Hecho ✔</em>' : 'Forja una pieza con Torvald';
-  const dd = S.daily && S.daily.d === hoy() && !S.daily.done ? S.daily : null;
-  el.innerHTML = `<button class="qr${G.qauto && !G.caza ? ' on' : ''}${done ? ' ok' : ''}" data-q="auto" title="Tocar: caminar solo hasta el objetivo"><span><b>${esc(q.t)}</b><small>${done ? '<em>Hecho</em> · vuelve con Ilsa' : prog}</small></span>${linea(G.qauto && !G.caza ? 'alto' : 'ir')}</button>` + (typeof CAMINO !== 'undefined' ? CAMINO.fila() : '')
-    + (dd && innerHeight > 560 ? `<button class="qr" style="--c:#8fb4ff" data-q="dia" title="Caza diaria"><span><b>Caza diaria</b><small>${esc(MOBS[dd.m].n)} <em>${Math.min(dd.n, dd.need)}/${dd.need}</em></small></span>${linea('ver')}</button>` : '');
+  const done = S.qn >= q.n, prog = q.k === 'kill' ? `${MOBS[q.m].n} <em>${Math.min(S.qn, q.n)}/${q.n}</em>` : q.k === 'adv' ? (ADV[S.cls] ? 'Clase elegida <em>✔</em>' : 'Nivel <em>' + S.L + '/10</em> · Maestro Oren') : done ? '<em>Hecho ✔</em>' : (x => x ? `${MATS[x.mat].n} <em>${Math.min(FORJA.has(x.mat), x.n)}/${x.n}</em> · ${MOBS[x.mob].n}` : 'Forja una pieza con Torvald')(typeof CAMINO !== 'undefined' && faltaForja());
+  el.innerHTML = `<button class="qr${G.qauto && !G.caza ? ' on' : ''}${done ? ' ok' : ''}" data-q="auto" title="Tocar: caminar solo hasta el objetivo"><span><b>${esc(q.t)}</b><small>${done ? '<em>Hecho</em> · vuelve con Ilsa' : prog}</small></span>${linea(G.qauto && !G.caza ? 'alto' : 'ir')}</button>` + (typeof CAMINO !== 'undefined' ? CAMINO.fila() : '');
   el.onclick = e => { const b = e.target.closest('[data-q]'); if (b) b.dataset.q === 'cam' ? CAMINO.toca(e) : b.dataset.q === 'auto' ? setQAuto(G.caza ? true : !G.qauto) : misiones() };
 }
 
@@ -656,7 +667,7 @@ function talk(id) {
   if (id === 'tobias' || id === 'yusuf' || id === 'bjorn') {
     const buy = (k, c, n2, f) => ({ t: n2, s: c + 'z', dis: S.z < c, f: () => { S.z -= c; f(); updHud(true); talk(id) } });
     return dlg(n.n, `Pociones frescas, aventurero. Tienes ${S.pots} pociones, ${S.plR} Plumas de Regreso y ${S.plE} Plumas Errantes.`,
-      [buy('p', 40, 'Poción Roja (cura 35%)', () => S.pots++), buy('p10', 380, '10 Pociones Rojas', () => S.pots += 10), buy('r', 80, 'Pluma de Regreso (vuelve a tu punto de retorno)', () => S.plR++), buy('e', 30, 'Pluma Errante (salto al azar dentro del mapa)', () => S.plE++)]);
+      [buy('p', 40, 'Poción Roja (cura 30%)', () => S.pots++), buy('p10', 380, '10 Pociones Rojas', () => S.pots += 10), buy('r', 80, 'Pluma de Regreso (vuelve a tu punto de retorno)', () => S.plR++), buy('e', 30, 'Pluma Errante (salto al azar dentro del mapa)', () => S.plE++)]);
   }
   if (id === 'alba' || id === 'nadia' || id === 'freya') {
     const tp = (m, c) => ({ t: 'Viajar a ' + MAPAS[m].n, s: c + 'z' + (S.seen[m] ? '' : ' · aún no visitado'), dis: S.z < c || !S.seen[m], f: () => { S.z -= c; const p = MAPAS[m].spawn; changeMap(m, p[0], p[1]) } });
@@ -756,21 +767,24 @@ function vestir() { G.map === 'lumen' ? talk('lia') : log('El vestidor está en 
 function log(t, c) { const d = document.createElement('div'); d.className = c || ''; d.textContent = t; const ch = $i('log'); ch.appendChild(d); while (ch.children.length > 40) ch.firstChild.remove() }
 // números de daño: entran de golpe (escala 2,3 → 1 con rebote), suben en arco y cada uno toma su carril para no taparse
 let _carril = 0;
-function floatTxt(x, y, z, t, c) { const p = new T.Vector3(x, G.W.H(x, z) + y, z), ln = (_carril = (_carril + 1) % 4), dx = (ln % 2 ? 1 : -1) * (18 + ln * 16) + rnd(-6, 6), dy = ln * (GFX.movil ? 26 : 34), k = c === 'crit' ? 1.35 : 1, big = c === 'crit' || c === 'alerta';
-  if (c === 'crit') { const st = document.createElement('div'); st.className = 'dmgstar'; OV.appendChild(st); G.dmg.push({ el: st, p, t: 0, dx, dy, k, st: 1 }) }   // estallido detrás del crítico
-  const el = document.createElement('div'); el.className = 'dmg ' + (c || ''); el.textContent = t; OV.appendChild(el); G.dmg.push({ el, p, t: 0, dx, dy, k, big }) }
+// Seis carriles en abanico; el texto va por tiempo real (no por cuadros) y nunca hay más de 7 a la vez: si llegan más, se va el más viejo.
+const CARRIL = [[0, 0], [-1, .55], [1, .55], [-.55, 1.15], [.55, 1.15], [0, 1.7]];
+function floatTxt(x, y, z, t, c) {
+  const mov = GFX.movil, p = new T.Vector3(x, G.W.H(x, z) + y, z), mio = /hurt|heal|cura|xp|combo/.test(c || ''), l = CARRIL[_carril = (_carril + 1) % 6], ax = mov ? 58 : 78, ay = mov ? 24 : 32, big = c === 'crit' || c === 'alerta';
+  const dx = l[0] * ax + rnd(-5, 5), dy = mio ? -6 : l[1] * ay, k = big ? 1.1 : .85, el = document.createElement('div'); el.className = 'dmg ' + (c || ''); el.textContent = typeof t === 'number' ? t.toLocaleString('es') : t; OV.appendChild(el);
+  while (G.dmg.length >= (mov ? 7 : 10)) { const v = G.dmg.shift(); v.el.remove() } G.dmg.push({ el, p, t: 0, dx, dy, k, big }) }
 let hudT = 0;
 function updHud(force) {
   if (!force && (hudT += 1) % 6) return; const m = stats(), me = G.me;
   const hk = Math.max(0, me.hp / m.hp); $i('hpb').style.transform = `scaleX(${hk})`; $i('hpl').style.transform = `scaleX(${hk})`; $i('hpt').textContent = Math.ceil(me.hp).toLocaleString('es') + ' / ' + m.hp.toLocaleString('es');
   $i('spb').style.transform = `scaleX(${me.sp / m.sp})`; $i('spt').textContent = Math.floor(me.sp) + ' / ' + m.sp;
-  const xk = Math.min(1, S.xp / expNivel(S.L)); $i('xpb').style.transform = `scaleX(${xk})`; $i('plv').textContent = 'Nivel ' + S.L + ' · EXP ' + (xk * 100).toFixed(2) + '%' + (EV.feliz() ? ' · Hora feliz ×1,5' : '');
+  const xk = Math.min(1, S.xp / expNivel(S.L)); $i('xpb').style.transform = `scaleX(${xk})`; $i('plv').textContent = 'Nivel ' + S.L + ' · EXP ' + (xk * 100).toFixed(2) + '%' + (EV.feliz() ? ' · EXP ×1,5' : '');
   $i('plvb').textContent = S.L; $i('pname').parentNode.dataset.lv = S.L; $i('pzen').textContent = S.z.toLocaleString('es'); $i('pcris').textContent = S.cris.toLocaleString('es');
-  const now = G.t, b = me.buf || {}, bf = [['atk', '⚔', '#ff9a4a'], ['def', '🛡', '#6fb0ff'], ['spd', '➶', '#7fe0b0']].filter(([k]) => b[k] > now).map(([k, i, c]) => `<b style="border-color:${c}">${i}<small>${Math.ceil(b[k] - now)}</small></b>`).join('');
+  const now = G.t, b = me.buf || {}, bf = [['atk', 'ATQ', '#ff9a4a'], ['def', 'DEF', '#6fb0ff'], ['asp', 'V.ATQ', '#ffd977'], ['crit', 'CRÍ', '#ff8f8f'], ['flee', 'ESQ', '#c9b6ff'], ['spd', 'VEL', '#7fe0b0'], ['reg', 'REG', '#9be88f']].filter(([k]) => b[k] > now).map(([k, i, c]) => `<b style="border-color:${c}">${i}<small>${Math.ceil(b[k] - now)}</small></b>`).join('');
   if ($i('bufs')._h !== bf) { $i('bufs').innerHTML = bf; $i('bufs')._h = bf }
   if ($i('potN')) $i('potN').textContent = S.pots;
   document.querySelectorAll('#act .sk[data-i]').forEach(bt => { const i = +bt.dataset.i, k = G.sks[i]; if (!k) return; bt.classList.toggle('lock', S.L < k.un); bt.classList.toggle('nosp', me.sp < k.r.sp);
-    const left = Math.max(0, G.cds[i] - G.t), r = left / Math.max(1, k.r.cd || 1); bt.querySelector('.cd').style.setProperty('--cd', (r * 100).toFixed(1) + '%'); bt.querySelector('.cdt').textContent = left > 0 ? (left >= 1 ? Math.ceil(left) : left.toFixed(1)) : '';
+    const left = Math.max(0, G.cds[i] - G.t), r = left / Math.max(1, k.r.cd || 1); bt.querySelector('.cd').style.setProperty('--cd', (r * 100).toFixed(1) + '%'); bt.querySelector('.cdt').textContent = left > .05 ? (left >= 1 ? Math.ceil(left) : left.toFixed(1)) : '';
     if (bt._cd > 0 && left <= 0) { bt.classList.remove('ready'); void bt.offsetWidth; bt.classList.add('ready') } bt._cd = left });
   const t = G.tgt && !G.tgt.dead ? G.tgt : null; $i('tgt').hidden = !t;
   if (t) { if (G.tFrame !== t || !$i('timg').getAttribute('src')) tgtFrame(t); const k = Math.max(0, t.hp / t.mhp); $i('thp').style.transform = `scaleX(${k})`; $i('thl').style.transform = `scaleX(${k})`; $i('thpt').textContent = (k * 100).toFixed(k < .1 ? 1 : 0) + '%' }
@@ -783,7 +797,7 @@ function updTags() {
   // zonas de la pantalla con paneles: ningún nombre, globo ni signo se monta encima
   const w = innerWidth, h = innerHeight, q = QUESTS[S.q], vis = []; if (!updTags.z || (updTags.n = (updTags.n || 0) + 1) % 30 === 0) updTags.z = [...document.querySelectorAll('#menu,#quest,#me,#mapbox,#act>*,#chat,#jefeBar.on')].map(n => n.getBoundingClientRect()).filter(r => r.width).map(r => [r.left, r.top, r.right, r.bottom]);
   for (const e of G.ents) {
-    const tg = e.tag; if (!e.o.visible || !e.o.parent || dist(e, G.me) > 48 || e.dead) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue }
+    const tg = e.tag; if (!e.o.visible || !e.o.parent || dist(e, G.me) > 48 || e.dead || e.d && e.d.boss && e === G.tgt && $i('jefeBar') && $i('jefeBar').classList.contains('on')) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue }
     const gy = e.o.position.y; _v.set(e.x, gy - .05, e.z).project(cam); if (_v.z > 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue }
     tg.style.display = ''; tg.style.left = ((_v.x + 1) / 2 * w) + 'px'; tg.style.top = ((1 - _v.y) / 2 * h) + 'px';
     let html, head = '', cls;
@@ -815,11 +829,12 @@ function updTags() {
     const y0 = v.sube ? v.y - tg._hh : v.y, r = [v.x - tg._w / 2 - 3, y0 - 2, v.x + tg._w / 2 + 3, y0 + tg._hh + 2];
     const choca = v.pri > 1 && usados.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1]);
     tg.style.visibility = choca ? 'hidden' : ''; if (!choca) usados.push(r) }
-  for (let i = G.dmg.length - 1; i >= 0; i--) { const d = G.dmg[i]; d.t += 1 / 60; _v.copy(d.p).project(cam); const T_ = d.t / d.k, u = Math.min(1, T_ / .14);
+  const aD = performance.now(), dD = Math.min(.12, (aD - (updTags.t || aD)) / 1000), topD = innerHeight < 500 ? 84 : 110; updTags.t = aD;
+  for (let i = G.dmg.length - 1; i >= 0; i--) { const d = G.dmg[i]; d.t += dD; _v.copy(d.p).project(cam); const T_ = d.t / d.k, u = Math.min(1, T_ / .14);
     // golpe: entra a 2,3× y cae a 1 con un rebote corto; el crítico tiembla al entrar
-    const pop = T_ < .14 ? 2.3 - 1.45 * (1 - Math.pow(1 - u, 3)) : T_ < .24 ? .85 + .15 * Math.sin((T_ - .14) / .1 * Math.PI / 2) : 1, sh = d.big && T_ < .22 ? (Math.random() - .5) * 7 : 0;
+    const pop = T_ < .14 ? 1.75 - .9 * (1 - Math.pow(1 - u, 3)) : T_ < .24 ? .85 + .15 * Math.sin((T_ - .14) / .1 * Math.PI / 2) : 1, sh = d.big && T_ < .22 ? (Math.random() - .5) * 7 : 0;
     const sube = 62 * (1 - Math.pow(1 - Math.min(1, T_ / .9), 2)) + d.dy;
-    d.el.style.left = ((_v.x + 1) / 2 * w + d.dx * Math.min(1, T_ * 1.6) + sh) + 'px'; d.el.style.top = ((1 - _v.y) / 2 * h - sube + sh * .6) + 'px'; d.el.style.opacity = T_ < .7 ? 1 : Math.max(0, 1 - (T_ - .7) / .3); d.el.style.transform = `translate(-50%,-50%) scale(${d.st ? pop * .9 : pop})`;
+    d.el.style.left = ((_v.x + 1) / 2 * w + d.dx * Math.min(1, T_ * 1.6) + sh) + 'px'; d.el.style.top = (Math.max(topD + d.dy * .45, (1 - _v.y) / 2 * h - sube) + sh * .6) + 'px'; d.el.style.opacity = T_ < .7 ? 1 : Math.max(0, 1 - (T_ - .7) / .3); d.el.style.transform = `translate(-50%,-50%) scale(${pop})`;
     if (T_ > 1) { d.el.remove(); G.dmg.splice(i, 1) } }
 }
 // Minimapa redondo centrado en el jugador (norte arriba). Los portales fuera de la vista quedan pegados al borde.
@@ -848,7 +863,7 @@ const _hide = new T.Matrix4().makeScale(0, 0, 0);
 // Rendimiento: celdas de pasto y decoración lejos del jugador no se dibujan (las fuera de cámara ya las descarta three).
 function cullDeco() {
   const me = G.me, rg = PASTO_U.uR.value + 12;
-  for (const im of G.W.g.children) { const u = im.userData; if (!u.cc) continue; const f = u.far < 0 ? rg : u.far; const d = Math.hypot(u.cc[0] - me.x, u.cc[1] - me.z); im.visible = !f || d < f; if (u.N) im.count = Math.ceil(u.N * PASTO_RALO(Math.max(0, d - 13))) }
+  for (const im of G.W.g.children) { const u = im.userData; if (!u.cc || u.items) continue; const f = u.far < 0 ? rg : u.far; const d = Math.hypot(u.cc[0] - me.x, u.cc[1] - me.z); im.visible = !f || d < f; if (u.N) im.count = Math.ceil(u.N * PASTO_RALO(Math.max(0, d - 13))) }
 }
 // Celular: los salones y el héroe son escenas livianas y a pantalla completa; se dibujan a la resolución real de la pantalla
 // (hasta 2,5) para que el ítem y los bordes se vean nítidos sin suavizado por hardware. Al cerrar vuelve la del mundo.
@@ -875,13 +890,22 @@ function autoCalidad(rdt) {
 function huecoTick() { const h = KIT.HUECO.value, me = G.me; cam.updateMatrixWorld(); _hv.set(me.x, me.o.position.y + 1.1, me.z).applyMatrix4(cam.matrixWorldInverse); h.set(_hv.x, _hv.y, _hv.z, G.cine ? 0 : 2.5) }
 const _hv = new T.Vector3();
 function occlude() {
+  cam.updateMatrixWorld(); _frus.setFromProjectionMatrix(_frM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   const me = G.me, ax = me.x, az = me.z, bx = cam.position.x, bz = cam.position.z, dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
-  for (const im of G.W.g.children) { const it = im.userData.items; if (!it) continue; let ch = false;
-    for (let i = 0; i < it.length; i++) { const p = it[i], t = ((p.x - ax) * dx + (p.z - az) * dz) / L2; let h = false;
-      if (t > -.1 && t < 1.2) { const qx = ax + dx * t - p.x, qz = az + dz * t - p.z; h = qx * qx + qz * qz < 14 + t * 16 }
-      if (h !== p.hid) { p.hid = h; im.setMatrixAt(i, h ? _hide : p.m); ch = true } }
-    if (ch) im.instanceMatrix.needsUpdate = true }
+  // de cada celda de árboles se dibujan sólo los que la cámara ve (más 12 m, por las sombras que entran al cuadro); a los lejanos, sin hojas sueltas
+  const fg = scene.fog ? scene.fog.far + 10 : 1e9, lh = GFX.movil ? 30 : 44;
+  for (const im of G.W.g.children) { const u = im.userData, it = u.items; if (!it) continue; const C = im.instanceColor;
+    if (!u.idx) { u.idx = Int32Array.from(it, (_, i) => i); u.n = it.length; u.col = C && C.array.slice(); u.hoja = /follaje/.test(im.material.name || ''); u.tmp = new Int32Array(it.length) }
+    let n = 0, ch = false; const md = u.hoja ? lh : fg;
+    for (let i = 0; i < it.length; i++) { const p = it[i], ex = p.x - ax, ez = p.z - az; if (ex * ex + ez * ez > md * md) continue;
+      const t = (ex * dx + ez * dz) / L2; if (t > -.1 && t < 1.2) { const qx = ax + dx * t - p.x, qz = az + dz * t - p.z; if (qx * qx + qz * qz < 14 + t * 16) continue }
+      _aS.center.set(p.x, p.m.elements[13] + 3, p.z); if (!_frus.intersectsSphere(_aS)) continue;
+      if (u.idx[n] !== i) ch = true; u.tmp[n++] = i }
+    if (!ch && n === u.n) continue; const k = u.tmp; u.tmp = u.idx; u.idx = k; u.n = n; im.count = n; im.visible = n > 0;
+    for (let i = 0; i < n; i++) { im.setMatrixAt(i, it[k[i]].m); if (C) { const a = k[i] * 3, b = i * 3; C.array[b] = u.col[a]; C.array[b + 1] = u.col[a + 1]; C.array[b + 2] = u.col[a + 2] } }
+    im.instanceMatrix.needsUpdate = true; if (C) C.needsUpdate = true }
 }
+const _aS = new T.Sphere(new T.Vector3(), 12);
 // ---------------- entrada ----------------
 const ray = new T.Raycaster(), mouse = new T.Vector2();
 let drag = null;
@@ -969,21 +993,23 @@ function think() {
 function chatter(dt) {
   G.chatT -= dt; if (G.chatT < 0) { G.chatT = rnd(6, 14); const fk = G.ents.filter(e => e.kind === 'fake' && dist(e, G.me) < 45); if (fk.length) { const e = fk[Math.floor(Math.random() * fk.length)]; e.bub = FRASES[Math.floor(Math.random() * FRASES.length)]; e.bubT = G.t + 4.5; log(e.name + ': ' + e.bub, '') } }
   G.wordT -= dt; if (G.wordT < 0) { G.wordT = rnd(18, 35); const n = NOMBRES[Math.floor(Math.random() * NOMBRES.length)];
-    log(['[Mundo] ' + n + ' refinó su Espada Rúnica a +' + (7 + Math.floor(Math.random() * 3)) + '!', '[Mundo] ' + n + ' derrotó a Colmillo Gris en el Bosque Umbrío.', '[Mundo] El Brotín Dorado fue visto en las Praderas de Lumen.', '[Gremio] Reunión en la plaza de Lumen esta noche.'][Math.floor(Math.random() * 4)], 'wd') }
+    log(['[Mundo] ' + n + ' refinó su Espada Rúnica a +' + (7 + Math.floor(Math.random() * 3)) + '!', '[Mundo] ' + n + ' derrotó a Colmillo Gris en el Bosque Umbrío.', '[Mundo] El Brotín Dorado fue visto en las Praderas de Lumen.'][Math.floor(Math.random() * 3)], 'wd') }
 }
 let last = performance.now(), tAll = 0, frame = 0;
 const _frus = new T.Frustum(), _frM = new T.Matrix4(), _frS = new T.Sphere();
 function loop(now) {
   requestAnimationFrame(loop); const rdt = Math.min(.12, (now - last) / 1000); last = now; if (!G.started) return; const dt = typeof JUGO !== 'undefined' ? JUGO.escala(rdt) : rdt; tAll += dt; G.t = tAll; frame++;
   const me = G.me, t = tAll;
-  for (const f of G.wticks) f(t);
+  for (const f of G.wticks) f(t); JEFES.todo(dt);
   updMe(dt); placeEnt(me); charTick(me, t, dt);
   G.think -= dt; if (G.think <= 0) { G.think = .2; think() }
   _frus.setFromProjectionMatrix(_frM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   for (const e of G.ents) { if (e === me) continue; const de = dist(e, me), near = de < 70; _frS.center.set(e.x, e.o.position.y + 1.2, e.z); _frS.radius = 3.2;
     e.o.visible = near && !(G.cine && e !== G.me) && _frus.intersectsSphere(_frS) && !(e.kind === 'mob' && e.dead && e.deadT > (e.glb ? 2.2 : .7));
     // sombras sólo de quien está cerca (cada sombra es otro dibujo de todo el personaje)
-    const sh = de < 26; if (e._sh !== sh && e.o.visible) { e._sh = sh; e.o.traverse(n => { if (n.isMesh) n.castShadow = sh }) }
+    const sh = de < (GFX.movil ? 18 : 26); if (e._sh !== sh && e.o.visible) { e._sh = sh; e.o.traverse(n => { if (n.isMesh) n.castShadow = sh && daSombra(n) }) }
+    // el contorno de los lejanos no se nota y es otro dibujo de cada pieza
+    if (e.o.visible) { const cn = de < (GFX.movil ? 13 : 24) || !!(e.d && e.d.boss), kc = (cn ? 1 : 0) + '|' + (e.P ? e.P.g.id : e.o.children.length); if (e._cn !== kc) { e._cn = kc; e.o.traverse(n => { if (n.userData.contorno) n.visible = cn }) } }
     if (e.kind === 'mob') { if (near || e.dead) { mobTickAI(e, dt, t); if (!e.dead && near) { separar(e, dt); placeEnt(e) } } } else { if (e.kind === 'fake') fakeTick(e, dt, t); else if (e.tick) e.tick(dt, t); placeEnt(e); if (near) charTick(e, t, dt) } }
   fxTick(dt); chatter(dt);
   if (mk && mk.userData.t > 0) { mk.userData.t -= dt * 1.4; mk.material.opacity = Math.max(0, mk.userData.t); mk.scale.setScalar(1 + (1 - mk.userData.t) * .6) }
@@ -995,9 +1021,12 @@ function loop(now) {
   avisosTick(dt); AMB_U.uT.value += dt; AMB_U.uP.value.set(me.x, me.o.position.y, me.z); cieloM && (cieloM.position.copy(cam.position), cieloM.rotation.y += dt * .0025); sun.position.set(me.x + 38, me.o.position.y + 31, me.z + 22); /* sol más bajo (≈35°): sombras largas */ PASTO_U.uP.value.set(me.x, me.o.position.y, me.z); sun.target.position.set(me.x, me.o.position.y, me.z);
   ringTick(dt); eventTick(dt);
   nitidezMenu(typeof SALON !== 'undefined' && SALON.abierto || typeof HEROE !== 'undefined' && HEROE.abierto);
-  if (typeof SALON !== 'undefined' && SALON.abierto) SALON.render(rdt, t); else if (typeof HEROE !== 'undefined' && HEROE.abierto) HEROE.render(rdt, t); else { POST.render(); updTags() } updHud();
+  // el mapa de sombras se rehace un cuadro sí y otro no: es un tercio de los dibujos y no se distingue
+  { const mn = typeof SALON !== 'undefined' && SALON.abierto || typeof HEROE !== 'undefined' && HEROE.abierto; R.shadowMap.autoUpdate = mn; if (!mn && (frame & 1 || rdt > .1)) R.shadowMap.needsUpdate = true }
+  autoCalidad(rdt);   // antes de dibujar: cambiar la resolución borra el lienzo y, si iba después, se veía un pantallazo negro
+  if (typeof SALON !== 'undefined' && SALON.abierto) SALON.render(rdt, t); else if (typeof HEROE !== 'undefined' && HEROE.abierto) HEROE.render(rdt, t); else { if (G.calT && !--G.calT && typeof CALIENTA !== 'undefined') CALIENTA(); POST.render(); updTags() } updHud();
   if (G.vestirLuego && !enMenu()) dressMe(); if (G.portWait != null && !enMenu() && --G.portWait <= 0) { G.portWait = null; const p = retratoMio(); if (p) $i('pimg').src = p; else G.portWait = 40 }
-  huecoTick(); G.mmT -= dt; if (G.mmT <= 0) { G.mmT = .15; drawMini(); occlude(); cullDeco() } autoCalidad(rdt);
+  huecoTick(); G.mmT -= dt; if (G.mmT <= 0) { G.mmT = .15; drawMini(); cullDeco() } if (frame % 3 === 0) occlude();
   G.saveT -= dt; if (G.saveT <= 0) { G.saveT = 10; save() }
 }
 requestAnimationFrame(loop);
@@ -1021,7 +1050,8 @@ function save() { if (S) try { S.x = G.me.x; S.z2 = G.me.z; S.vis = Date.now(); 
   save.mal = 0; return !!S }
 function load() { try { return JSON.parse(localStorage.getItem('elarion_mmo')) } catch (e) { return null } }
 async function begin(data) {
-  const vis0 = data.vis; S = data; S.own = S.own || {}; S.seen = S.seen || { lumen: 1 }; S.kills = S.kills || {}; if (ADV[S.cls] && S.regalo !== S.cls) otorgaClase(S.cls); $i('start').hidden = true; INICIO.fuera(); TINTA.clase(S.cls);
+  const vis0 = data.vis; S = data; if (!S.qv) { if (S.q >= 3) S.q += 2; S.qv = 1 }   // dos misiones nuevas antes de «Un nuevo camino»: quien ya iba más allá sigue donde estaba
+  S.own = S.own || {}; S.seen = S.seen || { lumen: 1 }; S.kills = S.kills || {}; if (ADV[S.cls] && S.regalo !== S.cls) otorgaClase(S.cls); $i('start').hidden = true; INICIO.fuera(); TINTA.clase(S.cls);
   const mp0 = MAPAS[S.map] || MAPAS.lumen; if (mp0.estacion) mp0.lv = String(Math.max(20, S.L)); showLoad(mp0.n, mp0.lv ? 'Nivel ' + mp0.lv : 'Ciudad · zona segura', MAPAS[S.map] ? S.map : 'lumen'); const step = loadStep;
   step(.1, 'Cargando el cuerpo y los conjuntos…');
   const pre = [EPIC.cuerpo, heroeOf(S.cls, S.o) || EPIC.sets + setOf(S.cls, S.o) + '.glb', 'modelos/sets/paladin.glb', 'modelos/sets/berserker.glb', 'modelos/sets/clerigo.glb', 'modelos/sets/servicio.glb', 'modelos/sets/monje.glb', 'modelos/sets/kimono.glb', 'modelos/sets/guardian.glb'];
@@ -1033,7 +1063,7 @@ async function begin(data) {
   step(.9, 'Levantando el mundo (casas, murallas, árboles)…'); await KIT.load(); await KIT.load(KIT.falta(S.map));
   step(.97, 'Levantando el mundo…');
   $i('pname').textContent = S.name; $i('pcls').textContent = (ADV[S.cls] || CL[S.cls]).n;
-  ['me', 'mapbox', 'quest', 'act', 'menu', 'xpbar'].forEach(i => $i(i).hidden = false); buildMenu(); diaria();
+  ['me', 'mapbox', 'quest', 'act', 'menu', 'xpbar'].forEach(i => $i(i).hidden = false); buildMenu();
   hotbar(); const mp = MAPAS[S.map] || MAPAS.lumen; const sx = MAPAS[S.map] && S.x != null ? S.x : mp.spawn[0], sz = MAPAS[S.map] && S.z2 != null ? S.z2 : mp.spawn[1];
   changeMap(MAPAS[S.map] ? S.map : 'lumen', sx, sz); hideLoad(); G.started = true; G.portWait = 30; if (ADV[S.cls]) $i('pimg').src = 'ui/ico/ap/cabeza_c_' + S.cls + '.webp'; setTimeout(() => { if (G.portWait != null && !$i('pimg').getAttribute('src')) { const p = retratoMio(); if (p) { $i('pimg').src = p; G.portWait = null } } }, 1500); document.body.classList.add('enjuego'); if (!$i('gira')) { const gd = document.createElement('div'); gd.id = 'gira'; gd.innerHTML = '<div>↻<br>Gira el teléfono<br><small style="font-weight:500;opacity:.7">Elarion se juega en horizontal</small></div>'; document.body.appendChild(gd) }
   log('Bienvenido a Elarion, ' + S.name + '. Habla con la Capitana Ilsa (!) o toca la misión de la izquierda.', 'sys');
@@ -1047,7 +1077,7 @@ function regreso(vis) {
   const d = document.createElement('div'); d.id = 'regreso';
   d.innerHTML = `<div class="rg"><small>Mientras no estabas · ${tt}${h > 8 ? ' (máx. 8 h)' : ''}</small><h3>De vuelta en Elarion</h3>
     <p>Tu personaje siguió entrenando en ${esc((MAPAS[S.map] || MAPAS.lumen).n)}.</p>
-    <div class="rgf"><span><b>+${fmt(xp)}</b><i>EXP</i></span><span><b>+${fmt(zn)}</b><i>Zeny</i></span></div>
+    <div class="rgf"><span><b>+${fmt(xp)}</b><i>EXP</i></span><span><b>+${fmt(zn)}</b><i>Zeny</i></span></div>${AGENDA.resumen()}
     <button class="go">Recibir</button></div>`;
   document.body.appendChild(d); d.querySelector('button').onclick = () => { gainXp(xp); S.z += zn; save(); updHud(true); log('Recompensa de regreso: +' + fmt(xp) + ' EXP, +' + fmt(zn) + ' zeny.', 'sys'); d.remove() };
 }

@@ -69,6 +69,15 @@
       H.sh('M8 31Q17 30 19 35H52V42Q42 43 40 48V50H47V56H19V50H25V48Q24 43 18 41Q11 39 8 31Z', H.F('acero', 'v')) + H.hl('M21 36.6H50', .8, 1.1) +
       H.sh('M17 33L42 12L47 9L45 14.600L22 35.400Z', H.F('acero', 'h')) + H.sh('M15.600 29.500L24.500 38.500L22.500 40L14 31.500Z', H.F('oro', 'h')) + H.sh(STAR(32, 25, 6.500, 2.700), H.F('oro', 'h')) + H.gem(32, 25, 1.800, '#d8263a'),
     // Cumbre: montaña nevada con la corona rota flotando encima
+    // Calendario: tabla de madera con argollas de oro, hoja de pergamino con días marcados y un sol
+    'Menú Calendario': H => H.bg('arcano') + H.sh('M11 14H53V54H11Z', H.F('madera', 'v')) + H.sh('M14.5 20H49.5V51H14.5Z', H.F('hueso', 'v')) + H.sh('M14.5 16.5H49.5V25H14.5Z', H.F('sangre', 'v')) + H.hl('M16.5 18.4H47', .5, .8) +
+      [0, 1, 2, 3, 4, 5, 6, 7].map(k => { const x = 18 + k % 4 * 8.4, y = 29 + (k > 3 ? 10.6 : 0); return `<rect x="${x}" y="${y}" width="6" height="7.4" rx="1" fill="${k < 5 ? '#c9b48a' : '#a48c60'}" stroke="#5a4526" stroke-width=".6"/>` + (k < 4 ? H.ln(`M${x + 1.2} ${y + 3.8}L${x + 2.6} ${y + 5.6}L${x + 5} ${y + 1.8}`, '#2f7a3c', 1.2) : '') }).join('') +
+      `<circle cx="43" cy="44" r="8.4" fill="${H.F('oro', 'v')}" ${H.K}/>` + H.sh(STAR(43, 44, 7, 3.4), H.F('oro', 'h')) + H.gem(43, 44, 2, '#d8263a') +
+      [20, 32, 44].map(x => `<rect x="${x - 1.6}" y="9.6" width="3.2" height="10" rx="1.6" fill="${H.F('oro', 'v')}" ${H.K}/>`).join(''),
+    // Amigos: dos escudos distintos unidos por una cinta de oro
+    'Menú Amigos': H => H.bg('hielo') + H.sh('M8 16Q19 17 27 12Q35 17 40 16V31Q38 45 24 52Q9 45 8 31Z', H.F('sangre', 'v')) + COSIDO('M11.4 19.4Q20 20 27 15.8Q33 19.4 36.8 19.4V31Q35 42.6 24 48.4Q12.4 42.6 11.4 31Z') + H.sh(STAR(21, 30, 7, 3), H.F('oro', 'h')) +
+      H.sh('M27 20Q38 21 44 16Q51 21 57 20V35Q55.6 48 42 55Q28.6 48 27 35Z', H.F('acero', 'v')) + '<path d="M42 17.4Q50 21 57 20V35Q55.6 48 42 55Z" fill="#000" opacity=".2"/>' + H.ln('M30 23.4Q38 24 43.6 19.6Q49 23.4 54 23.4V35Q52.6 45.6 42 51.4Q31.4 45.6 30 35Z', H.F('oro', 'h'), 1.5) + H.gem(42, 34, 4, '#2f8fe0') + H.ln('M42 25V28.6M42 39.6V46M33.6 34H36.6M47.6 34H50.6', H.F('oro', 'h'), 1.4) +
+      H.sh('M9 45Q32 58 55 46L57 51Q32 63 7 50Z', H.F('oro', 'v')) + H.hl('M12 48Q32 58 52 48.6', .6, .8),
     'Menú Cumbre': H => H.bg('rayo') + H.halo('<circle cx="32" cy="20" r="13" fill="#ffe08a"/>') + H.sh('M6 54L20 34L25 39L34 25L58 54Z', H.F('acero', 'v')) + H.sh('M34 25L43 36L38 35L35 39L31 34L27 36Z', H.F('hueso', 'v')) + H.sh('M20 34L25 41L21 40L18 43L15 41Z', H.F('hueso', 'v')) +
       H.sh('M21 20L19 8L26 13L32 5L38 13L45 8L43 20Z', H.F('oro', 'v')) + H.gem(32, 15.500, 2.200, '#d8263a') + H.hl('M22 18H42', .8, 1.1),
     // Misión: pergamino enrollado con sello de lacre

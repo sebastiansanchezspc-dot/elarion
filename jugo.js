@@ -33,7 +33,7 @@ const JUGO = (() => {
     const boss = m.d && m.d.boss, col = (typeof ELEM_C !== 'undefined' && ELEM_C[me.elem] && me.elem !== 'neutro') ? ELEM_C[me.elem] : (crit ? '#ffcf5a' : '#ffffff');
     st.hs = Math.max(st.hs, kill ? .11 : crit ? .085 : .045);
     st.shk = Math.max(st.shk, kill ? .55 : crit ? .5 : .22);
-    if (kill) st.slow = .32;
+    if (kill) { const cae = (st.cae = (st.cae || []).filter(t => G.t - t < 1.2)); cae.push(G.t); if (boss || m.d.rare || m.mvp || cae.length === 3) st.slow = .32 }   // cámara lenta sólo cuando cae alguien importante o tres seguidos
     for (const f of ownMats(m)) f.t = 0; if (!st.flash.includes(m)) st.flash.push(m); m._ft = 0;
     m._sq = 0; if (!st.sq.includes(m)) st.sq.push(m);
     const dx = m.x - me.x, dz = m.z - me.z, d = Math.hypot(dx, dz) || 1, p = (crit ? .5 : .24) * (boss ? .25 : 1) * (kill ? 1.6 : 1);
@@ -75,7 +75,8 @@ const JUGO = (() => {
     const k = 1 - Math.exp(-dt * 10), ky = 1 - Math.exp(-dt * 5);
     st.ct.x += (me.x - st.ct.x) * k; st.ct.z += (me.z - st.ct.z) * k; st.ct.y += (tgY - st.ct.y) * ky;
     let ox = 0, oz = 0; const t = G.tgt; if (t && !t.dead) { const dx = t.x - me.x, dz = t.z - me.z, d = Math.hypot(dx, dz); if (d < 12) { ox = dx * .2; oz = dz * .2 } }
-    const kl = 1 - Math.exp(-dt * 2.5); st.la.x += (ox - st.la.x) * kl; st.la.z += (oz - st.la.z) * kl;
+    const M_ = G.mira; if (M_) { if (G.t > M_.fin || M_.m.dead) G.mira = null; else { ox = (M_.m.x - me.x) * .7; oz = (M_.m.z - me.z) * .7 } }   // entrada de un jefe: la cámara lo presenta
+    const kl = 1 - Math.exp(-dt * (G.mira ? 5 : 2.5)); st.la.x += (ox - st.la.x) * kl; st.la.z += (oz - st.la.z) * kl;
     st.zm += (G.zoom - st.zm) * (1 - Math.exp(-dt * 8));
     // cámara como Ragnarok: The New World — alta (≈38°) y lejana: el mundo se ve grande y el héroe chico; al acercar baja hacia el horizonte
     const pitch = Math.max(.3, Math.min(1.0, .66 + (st.zm - 1) * .42)), cx = st.ct.x + st.la.x, cz = st.ct.z + st.la.z; let D = 20 * st.zm;

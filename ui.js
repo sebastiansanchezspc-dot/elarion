@@ -1,5 +1,5 @@
 // ui.js — interfaz de Elarion: iconos, retratos de los monstruos y del jugador, ficha del monstruo, bestiario,
-// eventos (hora feliz, invasión dorada, caza diaria, jefes), joystick táctil y pantallas de carga ilustradas.
+// tema del día, joystick táctil y pantallas de carga ilustradas.
 // Se carga antes que juego.js; todo lo que toca del juego (G, S, cam, R...) se usa solo cuando ya existe.
 
 // ---------------- iconos (trazos blancos sobre un círculo de color) ----------------
@@ -62,6 +62,7 @@ function elemMul(atk, k) {
   else if (atk === x.e && atk !== 'neutro') m = .5;
   if (atk === 'neutro' && x.e === 'fantasma') m = .5;
   if (atk === 'sagrado' && (x.r === 'nomuerto' || x.r === 'demonio')) m = Math.max(m, 1.6);
+  if (m < .8 && MOBS[k] && (MOBS[k].boss || MOBS[k].tier === 'mazmorra')) m = .8;   // contra un jefe ninguna clase queda pegando a la mitad
   return m;
 }
 const debilA = e => Object.keys(ELEM_FUERTE).filter(a => (ELEM_FUERTE[a] || []).includes(e));
@@ -89,7 +90,7 @@ function snapPortrait(e, key, opt) {
   const c1 = document.createElement('canvas'); c1.width = c1.height = 512; const g1 = c1.getContext('2d'), id = g1.createImageData(512, 512);
   for (let r = 0; r < 512; r++) id.data.set(px.subarray((511 - r) * 2048, (512 - r) * 2048), r * 2048);
   g1.putImageData(id, 0, 0);
-  const c2 = document.createElement('canvas'); c2.width = c2.height = 256; const g2 = c2.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(c1, 0, 0, 256, 256);
+  const c2 = document.createElement('canvas'); const N = opt.px || 256; c2.width = c2.height = N; const g2 = c2.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(c1, 0, 0, N, N);
   return PORT[key] = c2.toDataURL('image/png');
 }
 function mobPortrait(m) {
@@ -131,51 +132,22 @@ function bestiario() {
 }
 
 // ---------------- eventos ----------------
-// Hora feliz: los primeros 15 minutos de cada hora, EXP ×1,5. Invasión dorada: minutos 30–35, salen Brotines Dorados en la pradera.
+// La pantalla y los eventos viven en ui/agenda.js, que reemplaza estas tres funciones. Aquí queda lo que usan todos.
 const hoy = () => new Date().toLocaleDateString('sv'); // el día cambia a la medianoche de quien juega
-const EV = {
-  feliz() { const m = new Date().getMinutes(); return m < 15 },
-  dorada() { const m = new Date().getMinutes(); return m >= 30 && m < 35 },
-  falta(m0) { const d = new Date(), s = ((m0 - d.getMinutes() + 60) % 60) * 60 - d.getSeconds(); return s <= 0 ? s + 3600 : s },
-};
-const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-function diaria() {
-  if (!S.daily || S.daily.d !== hoy()) {
-    const pool = Object.keys(MOBS).filter(k => !MOBS[k].boss && !MOBS[k].rare && mapasDe(k).length && Math.abs(MOBS[k].lv - S.L) <= 6);
-    const k = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'brotin';
-    S.daily = { d: hoy(), m: k, n: 0, need: 30, done: 0, login: 0 };
-  } return S.daily;
-}
-function eventosPend() { const dd = diaria(); return CALENDARIO.pend() || (dd.n >= dd.need && !dd.done) }
-function eventos() {
-  const dd = diaria(), f = EV.feliz(), g = EV.dorada();
-  const bosses = Object.keys(MOBS).filter(k => MOBS[k].boss && mapasDe(k).length);
-  const row = (ico, t, d, tm, on, btn) => `<div class="ev${on ? ' live' : ''}"><div class="eico">${svgI(ico, 1.8)}</div><div><b>${t}</b><small>${d}</small></div><div class="tm${on ? ' on' : ''}">${tm}${btn ? '<br>' + btn : ''}</div></div>`;
-  win('Eventos', row('gift', 'Calendario de entrada', CALENDARIO.linea(), CALENDARIO.pend() ? 'Disponible' : 'Hoy, listo ✔', CALENDARIO.pend(), '<button class="gbtn" data-a="cal" style="margin-top:4px">' + (CALENDARIO.pend() ? 'Canjear' : 'Ver') + '</button>')
-    + row('sun', 'Hora feliz', 'EXP ×1,5 los primeros 15 minutos de cada hora.', f ? 'ACTIVA · ' + mmss(EV.falta(15)) : 'En ' + mmss(EV.falta(0)), f)
-    + row('coin', 'Invasión dorada', 'Brotines Dorados en las Praderas: siempre sueltan equipo Épico.', g ? 'ACTIVA · ' + mmss(EV.falta(35)) : 'En ' + mmss(EV.falta(30)), g, '<button class="gbtn" data-a="ir" data-m="pradera" style="margin-top:4px">Ir</button>')
-    + row('skull', 'Caza diaria: ' + esc(MOBS[dd.m].n), `Caza ${dd.need} en ${esc(mapasDe(dd.m)[0] || '')}. Premio: ${S.L * 150} zeny, 5 pociones y 30 cristales.`, dd.done ? 'Completada ✔' : Math.min(dd.n, dd.need) + ' / ' + dd.need, dd.n >= dd.need && !dd.done,
-      dd.n >= dd.need && !dd.done ? '<button class="gbtn" data-a="caza" style="margin-top:4px">Cobrar</button>' : dd.done ? '' : `<button class="gbtn" data-a="ir" data-m="${Object.keys(MAPAS).find(id => (MAPAS[id].mobs || []).some(r => r[0] === dd.m))}" style="margin-top:4px">Ir</button>`)
-    + '<div class="lbl">Jefes del mundo</div>' + bosses.map(k => { const d = MOBS[k], mid = Object.keys(MAPAS).find(id => (MAPAS[id].mobs || []).some(r => r[0] === k)), here = G.map === mid && G.mobs.find(m => m.k === k);
-      return row('skull', esc(d.n), `Nivel ${d.lv} · ${esc(MAPAS[mid].n)} · ${d.boss === 2 ? 'jefe de mazmorra' : 'jefe de campo'}. Reaparece cada ${Math.round((d.respawn || 120) / 60 * 10) / 10} min.`,
-        here ? (here.dead ? 'Muerto' : 'VIVO') : 'En su guarida', here && !here.dead, `<button class="gbtn" data-a="ir" data-m="${mid}" style="margin-top:4px">Ir</button>`) }).join(''),
-    ev => { const b = ev.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
-      if (a === 'cal') return CALENDARIO.abrir();
-      if (a === 'caza') { dd.done = 1; S.z += S.L * 150; S.pots += 5; S.cris += 30; log('Caza diaria cobrada: +' + S.L * 150 + ' zeny, +5 pociones, +30 cristales.', 'sys'); toast('¡Caza diaria completada!') }
-      if (a === 'ir') { const m = MAPAS[b.dataset.m]; $i('win').hidden = true; goTo({ map: b.dataset.m, x: m.spawn[0], z: m.spawn[1] }); log('Caminando a ' + m.n + '…', 'sys'); return }
-      save(); updHud(true); eventos() });
-}
-let evT = 0, wasGold = false, wasHappy = null;
-function eventTick(dt) {
-  if ((evT -= dt) > 0) return; evT = 1;
-  const f = EV.feliz(), g = EV.dorada();
-  if (wasHappy !== null && f && !wasHappy) { log('[Evento] ¡Empieza la Hora Feliz! EXP ×1,5 durante 15 minutos.', 'ev'); toast('Hora feliz · EXP ×1,5') } wasHappy = f;
-  if (g && !wasGold) { log('[Evento] ¡Invasión dorada en las Praderas de Lumen!', 'ev'); if (!document.body.classList.contains('heroe-on')) toast('¡Invasión dorada en las Praderas!') }
-  if (g && G.map === 'pradera' && G.goldDone !== new Date().getHours()) { G.goldDone = new Date().getHours(); for (let i = 0; i < 3; i++) makeMob('dorado', freeSpot(20)) }
-  wasGold = g;
-  const dot = $i('evDot'); if (dot) dot.hidden = !eventosPend();
-  $i('clock').textContent = (f ? '☀ EXP ×1,5 · ' : '') + new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
-}
+const EV = { feliz: () => !!(S && S.vela && S.vela.fin > Date.now()) };   // Vela Dorada encendida
+// un tema por día de la semana: TEMA() dice cuál es y TEMA('refino') cuánto multiplica hoy
+const TEMAS = [
+  { n: 'Fin de semana de campeones', d: 'Laureles ×1,5', k: 'laurel', x: 1.5 },
+  { n: 'Lunes de la Aguja', d: 'Sellos ×1,5', k: 'sello', x: 1.5 },
+  { n: 'Martes de cosecha', d: 'Materiales +25%', k: 'mat', x: 1.25 },
+  { n: 'Miércoles de yunque', d: 'Refinar cuesta 20% menos zeny', k: 'refino', x: .8 },
+  { n: 'Jueves de estación', d: 'Bono del jefe de estación ×1,5', k: 'est', x: 1.5 },
+  { n: 'Viernes de arena', d: 'Puntos por ganar +25%', k: 'arena', x: 1.25 },
+];
+function TEMA(k) { const T_ = TEMAS[new Date().getDay() % 6]; return k ? T_.k === k ? T_.x : 1 : T_ }
+function eventosPend() { return false }
+function eventos() { }
+function eventTick() { }
 function toast(t) { const el = $i('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, 2600) }
 
 // ---------------- menú, chat, joystick ----------------
@@ -230,13 +202,13 @@ const TIPS = [
   'Toca el marco del monstruo arriba para ver su <b>ficha</b>: elemento, debilidad, botín y carta.',
   'Las habilidades del elemento contrario hacen <b>+50% de daño</b>. Fuego vence a Tierra, Agua a Fuego, Viento a Agua, Tierra a Viento.',
   'Lo sagrado hace <b>+60%</b> a los no-muertos de la Cripta de Varkh.',
-  'Durante la <b>Hora Feliz</b> (primeros 15 min de cada hora) toda la EXP sube ×1,5.',
+  'La <b>Vela Dorada</b> da EXP ×1,5 por 30 minutos cuando tú quieras. Recibes una al día; se enciende en Eventos.',
   'El botón <b>AUTO</b> caza solo: busca monstruos, usa tus habilidades, toma pociones y recoge el botín.',
   '<b>Toca la misión</b> y tu héroe camina hasta el objetivo, cruza los portales y caza lo que pide la misión.',
   'Los nombres en <b>naranja o rojo</b> son monstruos de nivel más alto que tú. En gris, ya no te dan casi nada.',
-  'La <b>Caza diaria</b> cambia cada día y da zeny, pociones y cristales.',
+  'Cada día hay cinco <b>encargos</b> en Eventos. Con cuatro días completos en la semana ganas una pieza Legendaria.',
   'Lo que brilla (rareza, refinado, auras) solo se gana jugando. La tienda es solo apariencia.',
-  'Tab elige el monstruo más cercano. Espacio ataca.',
+  'Tab elige el monstruo más cercano. Espacio ataca. Mayús esquiva.',
 ];
 let ldTipT = null;
 // cada viaje muestra una foto del lugar al que vas (ia3d/fondos.js las saca del juego)

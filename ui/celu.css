@@ -57,3 +57,7 @@
 }
 /* títulos crema que sobre el panel claro no se leían */
 .ev b,.vj-f b{color:#dbe3ff!important}.ev small,.vj-f small{color:#bccaf5!important;font-size:13px!important}.ev .tm{color:#ffc87a!important;font-size:13px!important}.ev .tm.on{color:#7ff0b0!important}
+
+/* 2026-12-22: el nombre del mapa va en una línea; los largos se achican en vez de pisar la hora y el botón Auto */
+html:root:root body.enjuego #mapname{white-space:nowrap!important;text-align:center;overflow:visible!important}
+@media (max-height:520px){html:root:root body.enjuego #mapname.lg{font-size:10.5px!important;letter-spacing:-.2px!important}html:root:root body.enjuego #mapname.xl{font-size:9.5px!important;letter-spacing:-.3px!important}}

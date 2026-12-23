@@ -35,13 +35,10 @@ window.TITULOS = (() => {
   const mios = () => S.tit || (S.tit = { g: {}, on: '' }), tiene = k => !!mios().g[k];
   function revisar() { if (!S || !G.started || G.prueba) return; const M = mios(), nue = L.filter(t => !M.g[t.k] && t.va() >= t.meta()); if (!nue.length) return;
     nue.forEach(t => { M.g[t.k] = 1; log('Ganaste el título «' + t.n + '».', 'ev') });
-    if (!document.body.classList.contains('heroe-on') && !document.body.classList.contains('cumbre-on') && !G.cine) toast(nue.length > 1 ? nue.length + ' títulos nuevos' : 'Título nuevo: ' + nue[0].n); save() }
+    if (!document.body.classList.contains('heroe-on') && !document.body.matches('.cumbre-on,.escena-on') && !G.cine) toast(nue.length > 1 ? nue.length + ' títulos nuevos' : 'Título nuevo: ' + nue[0].n); save() }
   setInterval(() => { try { revisar() } catch (e) { console.warn('titulos', e) } }, 4000);
   const puesto = () => { const M = S && S.tit; return M && M.on && M.g[M.on] ? T_[M.on] : null };
-  function abrir() { const M = mios(), O = [...L].sort((a, b) => (M.g[b.k] ? 1 : 0) - (M.g[a.k] ? 1 : 0) || b.va() / b.meta() - a.va() / a.meta());
-    win('Títulos', `<p class="bt-p">${L.filter(t => M.g[t.k]).length} de ${L.length} ganados. El que elijas se ve bajo tu nombre.</p><div class="tt-g">${O.map(t => { const g = M.g[t.k], a = Math.min(t.va(), t.meta()), m = t.meta(), on = M.on === t.k;
-      return `<button class="tt${g ? '' : ' no'}${on ? ' on' : ''}" data-t="${t.k}" ${g ? `aria-pressed="${on}"` : 'disabled'}><img src="ui/ico/${t.ic}.png?v=${window.ICV}" alt=""><span><b>${esc(t.n)}</b><small>${esc(t.d)}</small>${g ? '' : `<i style="--p:${a / m * 100}%"></i>`}</span><em>${g ? on ? 'Puesto' : 'Usar' : a.toLocaleString('es') + '/' + m.toLocaleString('es')}</em></button>` }).join('')}</div>`,
-      ev => { const b = ev.target.closest('[data-t]'); if (!b || !tiene(b.dataset.t)) return; M.on = M.on === b.dataset.t ? '' : b.dataset.t; save(); const y = $i('wb').scrollTop; abrir(); $i('wb').scrollTop = y }) }
+  const abrir = () => DIARIO.abrir('tit');   // la pantalla vive en ui/diario.js
   const mu = CAJON.find(c => c[0] === 'Mundo'); mu[1].splice(4, 0, ['best', 'Títulos', 'Menú Títulos', abrir]);
   return { L, abrir, revisar, puesto, bestiario: BEST };
 })();

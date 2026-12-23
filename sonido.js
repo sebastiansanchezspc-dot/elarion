@@ -35,7 +35,7 @@ const SONIDO = (() => {
     return enJefe ? 'jefe' : M.tipo === 'mazmorra' || G.map === 'aguja' ? 'mazmorra' : M.tipo === 'ciudad' ? 'ciudad' : 'campo' }
   function mira(ya) {
     if (!abierto) return; const n = archivo(momento()); if (P.mus <= 0) { if (!D[act].a.paused) D[act].a.pause(); return }
-    const pant = typeof document !== 'undefined' && (document.body.classList.contains('heroe-on') || document.body.classList.contains('cumbre-on')) ? .62 : 1; if (pant !== duck) { duck = pant; gm.gain.setTargetAtTime(P.mus * duck, cx.currentTime, .4) }
+    const pant = typeof document !== 'undefined' && (document.body.classList.contains('heroe-on') || document.body.matches('.cumbre-on,.escena-on')) ? .62 : 1; if (pant !== duck) { duck = pant; gm.gain.setTargetAtTime(P.mus * duck, cx.currentTime, .4) }
     if (n === sonando) { if (D[act].a.paused && !document.hidden) D[act].a.play().catch(() => {}); return }
     const v = D[act], q = D[act = 1 - act], t = cx.currentTime, F = enJefe ? 1.1 : 2.4; sonando = n; clearTimeout(v.t); clearTimeout(q.t); q.a.src = url(n); q.n = n; q.g.gain.cancelScheduledValues(t); q.g.gain.setValueAtTime(0, t);
     const entra = () => { const t = cx.currentTime; q.g.gain.setTargetAtTime(1, t, F / 3); v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, F / 3); v.t = setTimeout(() => { if (D[act] === v) return; v.a.pause(); v.a.removeAttribute('src'); v.a.load(); v.n = '' }, F * 1700) }; q.a.play().then(entra).catch(entra) }
@@ -77,12 +77,9 @@ const SONIDO = (() => {
 
   // ---------- ventana ----------
   const guarda = () => { localStorage.setItem('elarion_mus', P.mus); localStorage.setItem('elarion_fx', P.fx); localStorage.setItem('elarion_pistas', JSON.stringify(P.pis)) };
-  function ventana() {
-    const des = (k, n, v) => `<label class="so-r"><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(v * 100)}" data-s="${k}" aria-label="Volumen de ${n.toLowerCase()}"><span>${Math.round(v * 100)}</span></label>`;
-    win('Sonido', `<div class="so">${des('mus', 'Música', P.mus)}${des('fx', 'Efectos', P.fx)}<h3>¿Qué pista te gusta más?</h3>${['ciudad', 'mazmorra', 'jefe'].map(m => `<div class="so-p"><b>${PISTAS[m].n}</b><div>${['autor', 'propia'].map(k => `<button data-m="${m}" data-p="${k}" class="${P.pis[m] === k ? 'on' : ''}" aria-pressed="${P.pis[m] === k}">${PISTAS[m][k][1]}<small>${k === 'autor' ? 'Licencia libre' : 'Hecha para Elarion'}</small></button>`).join('')}</div></div>`).join('')}<p>Al tocar una, suena mientras esta ventana esté abierta. En el campo suena «${PISTAS.campo.propia[1]}», hecha para Elarion.</p>
-      <details><summary>Créditos de música y sonido</summary>${CRED.map(c => `<p><a href="${c[3]}" target="_blank" rel="noopener">${c[0]}</a>, ${c[1]}, ${c[2]}.</p>`).join('')}<p>Las pistas se convirtieron a otro formato y se igualó su volumen.</p></details></div>`,
-      e => { const b = e.target.closest('[data-m]'); if (b && e.type === 'click') { P.pis[b.dataset.m] = b.dataset.p; prueba = b.dataset.m; guarda(); mira(); b.parentNode.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b) }) } });
-    $i('wb').querySelectorAll('[data-s]').forEach(i => { i.oninput = () => { const v = i.value / 100, k = i.dataset.s; P[k] = v; i.nextElementSibling.textContent = i.value; guarda(); if (!abierto) return; if (k === 'mus') { gm.gain.cancelScheduledValues(cx.currentTime); gm.gain.setTargetAtTime(v * duck, cx.currentTime, .05); mira() } else gf.gain.setTargetAtTime(v, cx.currentTime, .02) }; i.onchange = () => { if (i.dataset.s === 'fx') toca('exito') } }) }
-  setInterval(() => { if (prueba && ($i('win').hidden || !document.querySelector('#win .so'))) prueba = '' }, 400);
-  return { toca, ventana, mira, P, PISTAS, CRED, get estado() { return { abierto, ctx: cx && cx.state, sonando, ext: EXT, momento: momento(), d: D.map(d => [d.n, d.a.paused, +d.a.currentTime.toFixed(1), +d.g.gain.value.toFixed(2)]), tira: !!tira && tira !== 'ya' } } };
+  // la pantalla vive en Ajustes (ui/vista.js); aquí queda lo que hace cada control
+  const ventana = () => ajustes('son');
+  function volumen(k, v) { P[k] = v; guarda(); if (!abierto) return; if (k === 'mus') { gm.gain.cancelScheduledValues(cx.currentTime); gm.gain.setTargetAtTime(v * duck, cx.currentTime, .05); mira() } else gf.gain.setTargetAtTime(v, cx.currentTime, .02) }
+  const ponPrueba = m => { if (prueba !== m) { prueba = m; mira() } }, elige = (m, k) => { P.pis[m] = k; prueba = m; guarda(); mira() };   // al elegir una pista, suena mientras Ajustes esté abierto
+  return { toca, ventana, volumen, elige, prueba: ponPrueba, mira, P, PISTAS, CRED, get estado() { return { abierto, ctx: cx && cx.state, sonando, ext: EXT, momento: momento(), d: D.map(d => [d.n, d.a.paused, +d.a.currentTime.toFixed(1), +d.g.gain.value.toFixed(2)]), tira: !!tira && tira !== 'ya' } } };
 })();

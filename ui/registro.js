@@ -75,7 +75,7 @@ const REGISTRO = (() => {
 
   // ---------- la versión: toque largo ----------
   const etiqueta = () => `<button class="ver" type="button" aria-label="Versión ${es(VER)}. Mantén apretado para ver el registro">v${es(VER)}${E.length ? `<i>${E.length}</i>` : ''}</button>`;
-  function marca() { document.querySelectorAll('.ver').forEach(b => { b.innerHTML = `v${es(VER)}${E.length ? `<i>${E.length}</i>` : ''}` }) }
+  function marca() { document.querySelectorAll('button.ver').forEach(b => { b.innerHTML = `v${es(VER)}${E.length ? `<i>${E.length}</i>` : ''}` }) }
   let reloj = 0, px = 0, py = 0; const suelta = () => clearTimeout(reloj);
   document.addEventListener('pointerdown', e => { suelta(); if (!e.target.closest || !e.target.closest('.ver')) return; px = e.clientX; py = e.clientY; reloj = setTimeout(abrir, 600) }, true);
   document.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - px, e.clientY - py) > 14) suelta() }, true);

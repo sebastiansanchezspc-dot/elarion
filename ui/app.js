@@ -24,5 +24,5 @@ const APP = (() => {
   // filas de Ajustes
   const filas = fila => (instalable() ? fila('Instalar Elarion', 'Con su ícono, a pantalla completa y listo para seguir sin internet lo que ya visitaste', 'app', [['ya', 'Instalar']], '') : '') + (!enApp() && puede() ? fila('Pantalla completa', 'Sin la barra del navegador', 'llena', [['no', 'Normal'], ['si', 'Completa']], llena() ? 'si' : 'no') : '');
   const toca = (k, v) => k === 'app' ? (instala(), true) : k === 'llena' ? (completa(v === 'si').then(() => setTimeout(() => typeof ajustes === 'function' && ajustes(), 250)), true) : false;
-  return { enApp, instalable, instala, guia, completa, filas, toca };
+  return { enApp, instalable, instala, guia, completa, llena, puedeLlenar: () => !enApp() && puede(), filas, toca };
 })();

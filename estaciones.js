@@ -136,6 +136,6 @@ const ESTACION = (() => {
   // al entrar, cada monstruo toma tu nivel
   const cm = changeMap; changeMap = function (id) { const mq = MAPAS[id]; if (mq && mq.estacion) mq.lv = String(Math.max(NIV, S.L)); const r = cm.apply(this, arguments); try { if ((MAPAS[id] || {}).estacion) for (const m of G.mobs) if (M[m.k]) { m.d = Object.assign({}, m.d, numeros(m.k, Math.max(NIV, S.L))); m.hp = m.mhp = m.d.hp; if (m.tag) m.tag._h = null } } catch (e) { console.warn('estacion', e) } return r };
   // el primer jefe del día da 6 materiales más
-  const km = killMob; killMob = function (m) { const v = m && !m.dead, r = km.apply(this, arguments); if (v && m.d.est && m.d.boss && (MAPAS[G.map] || {}).estacion && !hoy()) { const a = MAT[m.d.est]; S.est = { d: dia() }; S.mats[a] = (S.mats[a] || 0) + 6; log('Bono del día: ' + MATS[a].n + ' ×6', 'loot'); save() } return r };
+  const km = killMob; killMob = function (m) { const v = m && !m.dead, r = km.apply(this, arguments); if (v && m.d.est && m.d.boss && (MAPAS[G.map] || {}).estacion && !hoy()) { const a = MAT[m.d.est]; S.est = { d: dia() }; const n = Math.round(6 * TEMA('est')); S.mats[a] = (S.mats[a] || 0) + n; log('Bono del día: ' + MATS[a].n + ' ×' + n, 'loot'); save() } return r };
   return { arma, pieza, ARM, NIV, M, MP, D, SUR, ahora, dias, otras, hoy, entrar, hacer, numeros, pon, de: e => MP[e].n };
 })();

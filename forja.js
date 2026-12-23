@@ -279,7 +279,7 @@ const FORJA = (() => {
   }
 
   // ---------------- refinado (Mara) ----------------
-  function refCosto(it) { const r = it.r, b = REF_CH[r] || 0; return { z: Math.round((60 + it.t * 90) * (r + 1) * (1 + r * .35)), p: r >= 12 ? 4 : r >= 9 ? 3 : r >= 6 ? 2 : 1, base: b, ch: Math.min(1, b + (it.pf || 0)) } }
+  function refCosto(it) { const r = it.r, b = REF_CH[r] || 0; return { z: Math.round(TEMA('refino') * (60 + it.t * 90) * (r + 1) * (1 + r * .35)), p: r >= 12 ? 4 : r >= 9 ? 3 : r >= 6 ? 2 : 1, base: b, ch: Math.min(1, b + (it.pf || 0)) } }
   // un intento de refinado (sin interfaz): lo usan Mara, Sabah, Ulfr y la pantalla del héroe
   function refinarPieza(it) {
     const c = refCosto(it); if (it.r >= MAXR || S.z < c.z || has('temple') < c.p) return null;
@@ -301,27 +301,30 @@ const FORJA = (() => {
   }
   function revertirEnc(it, i, old) { it.e[i] = old; ver++; sync() }
   // ---------------- tienda (Mercader Pim) ----------------
-  const CONS = [['pot', 'Poción Roja', 'cura 35% de tu vida', 40, 'pocion', () => S.pots++], ['pot10', '10 Pociones Rojas', 'paquete con descuento', 380, 'pocion', () => S.pots += 10],
-    ['plr', 'Pluma de Regreso', 'vuelve a tu punto de retorno', 80, 'alas', () => S.plR++], ['ple', 'Pluma Errante', 'salto al azar dentro del mapa', 30, 'alas', () => S.plE++],
-    ['temple', 'Piedra de Temple', 'para refinar con Mara', 320, 'piedra_temple', () => S.mats.temple = has('temple') + 1], ['temple5', '5 Piedras de Temple', 'paquete de herrero', 1500, 'piedra_temple', () => S.mats.temple = has('temple') + 5],
-    ['polvo', 'Polvo Arcano', 'para los grimorios de Selene', 480, 'estrella', () => S.mats.polvo = has('polvo') + 1]];
+  const CONS = [['pot', 'Poción Roja', 'Cura el 35% de tu vida.', 40, 'pocion', () => S.pots++], ['pot10', '10 Pociones Rojas', 'Paquete con descuento.', 380, 'pocion', () => S.pots += 10],
+    ['plr', 'Pluma de Regreso', 'Vuelve a tu punto de retorno.', 80, 'alas', () => S.plR++], ['ple', 'Pluma Errante', 'Salto al azar dentro del mapa.', 30, 'alas', () => S.plE++],
+    ['temple', 'Piedra de Temple', 'Para refinar con Mara.', 320, 'piedra_temple', () => S.mats.temple = has('temple') + 1], ['temple5', '5 Piedras de Temple', 'Paquete de herrero.', 1500, 'piedra_temple', () => S.mats.temple = has('temple') + 5],
+    ['polvo', 'Polvo Arcano', 'Para los grimorios de Selene.', 480, 'estrella', () => S.mats.polvo = has('polvo') + 1]];
+  // Bazar de Pim: vitrina con lo elegido en grande y casillas al lado (ESCENA)
+  let vit = null, panT = null; const gz = n => n.toLocaleString('de-DE'), comun = () => S.inv.filter(i => !i.x && i.q === 0 && !i.r && !i.e.some(Boolean)), precioEq = () => ETAPAS[0].z * 3;
+  const dibG = it => { const f = icono(it); return /^(ep|oc)\//.test(f) ? 'ui/ico/gr/' + f.slice(3) + '.webp?v=' + window.ICV : (ico(f, '#fff').match(/src="([^"]+)"/) || [])[1] };
+  function vitrina(tab) {
+    const E = ESCENA, L = tab === 'eq' ? SLOT_K.map(s => { const it = nuevo(s, 0, 0, { shop: 1 }); return { v: s, it, n: nombre(it), d: Object.entries(base(it)).map(([k, x]) => NOMK(k) + ' ' + fmtK(k, x)).join(', ') + '.', z: precioEq(), a: 'buyeq', b: 'Comprar por ' } })
+      : tab === 'mat' ? CONS.map(c => ({ v: c[0], n: c[1], d: c[2], z: c[3], ic: c[4], a: 'buy', b: 'Comprar por ', q: (c[1].match(/^\d+/) || [])[0] }))
+      : S.inv.filter(i => !i.x).map(it => ({ v: it.u, it, n: nombre(it) + (it.r ? ' +' + it.r : ''), d: RAR[it.q].n + ', etapa ' + ETAPAS[it.t].n + '.', z: precio(it), a: 'sell', b: 'Vender por ' }));
+    const x = L.find(q => q.v === vit) || L[0], com = comun(); if (x) vit = x.v; const cara = q => q.it ? `<img src="${(ico(icono(q.it), '#fff').match(/src="([^"]+)"/) || [])[1]}" alt="">` : ico(q.ic, '#ffd34a');
+    return { fondo: E.foto('lumen'), cls: 'di ti', html: `<div class="di-iz">${x ? `<div class="es-fi ti-g">${x.it ? `<img src="${dibG(x.it)}" alt="">` : ico(x.ic, '#ffd34a').replace('class="i3', 'class="i3 gr')}</div><div class="di-t"><h2 class="es-h2">${esc(x.n)}</h2><p class="es-tx">${esc(x.d)}</p>${E.B(x.a, x.v, x.b + gz(x.z) + ' zeny', x.a === 'sell' || S.z >= x.z ? '' : 'no')}</div>` : '<div class="di-t"><h2 class="es-h2">Nada que vender</h2><p class="es-tx">Tu bolsa no tiene equipo suelto. El que llevas puesto y las armas ocultas no se venden.</p></div>'}</div>
+      <aside class="di-p es-pn"><div class="di-g ti-c" data-rueda>${L.map(q => `<button class="ti-i${q === x ? ' on' : ''}" ${q.it && tab === 'sell' ? `style="--rc:${q.it.q ? RAR[q.it.q].c : '#6d7aa8'}"` : ''} data-a="ver" data-v="${q.v}" aria-label="${esc(q.n)}"><i>${cara(q)}</i>${q.q ? `<em>×${q.q}</em>` : ''}<b>${gz(q.z)}</b></button>`).join('')}</div>${tab === 'sell' && com.length ? E.B('sellcom', '', `Vender lo común (${com.length}) por ${gz(com.reduce((t, i) => t + precio(i), 0))} zeny`, 'sec') : ''}</aside>` } }
   function tienda() {
-    closeDlg(); const tab = ui.shop; let body = '';
-    if (tab === 'eq') body = `<p class="fj-desc">Equipo de Bronce básico, sin rareza ni brillo. Lo que brilla se forja jugando.</p><div class="fj-shop">${SLOT_K.map(s => { const it = nuevo(s, 0, 0, { shop: 1 }), z = ETAPAS[0].z * 3;
-      return `<div class="fj-it">${card(it)}<span><b>${esc(nombre(it))}</b><small>${Object.entries(base(it)).map(([k, v]) => NOMK(k) + ' ' + fmtK(k, v)).join(' · ')}</small></span><button class="fj-btn${S.z >= z ? '' : ' dis'}" data-a="buyeq" data-v="${s}">${z}z</button></div>` }).join('')}</div>`;
-    else if (tab === 'mat') body = `<div class="fj-shop">${CONS.map(c => `<div class="fj-it"><div class="fj-card q0" style="--tc:#9fb6d8;--rc:#d9d9d9"><i class="fj-plate"></i>${ico(c[4], '#ffd34a')}</div><span><b>${c[1]}</b><small>${c[2]}</small></span><button class="fj-btn${S.z >= c[3] ? '' : ' dis'}" data-a="buy" data-v="${c[0]}">${c[3].toLocaleString('es')}z</button></div>`).join('')}</div>`;
-    else { const L = S.inv.filter(i => !i.x); const com = L.filter(i => i.q === 0 && !i.r && !i.e.some(Boolean));
-      body = L.length ? `<div class="fj-row" style="justify-content:space-between"><p class="fj-desc">Vende lo que no uses. El equipo puesto y las armas ocultas no se venden.</p><button class="fj-btn sec${com.length ? '' : ' dis'}" data-a="sellcom">Vender lo común (${com.length})</button></div>
-        <div class="fj-shop">${L.map(it => `<div class="fj-it">${card(it)}<span><b>${esc(nombre(it))}${it.r ? ' +' + it.r : ''}</b><small style="color:${RAR[it.q].c}">${RAR[it.q].n}</small></span><button class="fj-btn sec" data-a="sell" data-v="${it.u}">+${precio(it)}z</button></div>`).join('')}</div>` : '<p class="fj-vacio">Tu bolsa no tiene equipo para vender.</p>' }
-    abrir('Bazar de Pim', `<div class="fj"><div class="fj-tabs">${[['eq', 'Equipo'], ['mat', 'Materiales'], ['sell', 'Vender'], ['look', 'Apariencia']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${n}</button>`).join('')}<span class="fj-z">${ico('moneda', '#ffd34a')} ${S.z.toLocaleString('es')}z</span></div>${body}</div>`,
-      ev => { const b = ev.target.closest('[data-a]'); if (!b || ev.type !== 'click') return; const a = b.dataset.a, v = b.dataset.v;
-        if (a === 'tab') { if (v === 'look') { $i('win').hidden = true; HEROE.st.cat = 'full'; return HEROE.abrir('ap') } ui.shop = v; $i('wb').scrollTop = 0 }
-        else if (a === 'buyeq') { const z = ETAPAS[0].z * 3; if (S.z < z) return; if (S.inv.length >= BAG) return toast('Tu bolsa está llena: vende algo primero.'); const it = nuevo(v, 0, 0, { shop: 1 }); if (guardar(it)) { S.z -= z; log('Compraste ' + nombre(it) + '.', 'loot') } }
-        else if (a === 'buy') { const c = CONS.find(c => c[0] === v); if (!c || S.z < c[3]) return; S.z -= c[3]; c[5](); log('Compraste ' + c[1] + '.', 'loot') }
-        else if (a === 'sell') { const i = S.inv.findIndex(x => x.u === v); if (i < 0) return; const it = S.inv[i]; S.z += precio(it); S.inv.splice(i, 1); log('Vendiste ' + nombre(it) + ' por ' + precio(it) + 'z.', 'loot') }
-        else if (a === 'sellcom') { let z = 0; S.inv = S.inv.filter(it => { if (it.q === 0 && !it.r && !it.e.some(Boolean)) { z += precio(it); return false } return true }); S.z += z; log('Vendiste el equipo común por ' + z + 'z.', 'loot') }
-        ver++; updHud(true); save(); tienda() });
-  }
+    closeDlg(); panT = panT || ESCENA.nueva('bazar', { tabs: [['eq', 'Equipo'], ['mat', 'Objetos'], ['sell', 'Vender'], ['look', 'Apariencia']], pinta: vitrina, cambia(v) { vit = null; if (v === 'look') setTimeout(() => { panT.cerrar(); HEROE.st.cat = 'full'; HEROE.abrir('ap') }, 0) },
+      clic(a, v) {
+        if (a === 'ver') { vit = v; return panT.pinta() }
+        if (a === 'buyeq') { const z = precioEq(); if (S.z < z) return; if (S.inv.length >= BAG) return toast('Tu bolsa está llena: vende algo primero.'); const it = nuevo(v, 0, 0, { shop: 1 }); if (guardar(it)) { S.z -= z; toast('Compraste ' + nombre(it)) } }
+        else if (a === 'buy') { const c = CONS.find(c => c[0] === v); if (!c || S.z < c[3]) return; S.z -= c[3]; c[5](); toast('Compraste ' + c[1]) }
+        else if (a === 'sell') { const i = S.inv.findIndex(x => x.u === v); if (i < 0) return; const it = S.inv[i]; S.z += precio(it); S.inv.splice(i, 1); vit = null; log('Vendiste ' + nombre(it) + ' por ' + precio(it) + 'z.', 'loot') }
+        else if (a === 'sellcom') { const C = new Set(comun()); let z = 0; C.forEach(it => z += precio(it)); S.inv = S.inv.filter(it => !C.has(it)); S.z += z; vit = null; toast('Vendiste el equipo común por ' + gz(z) + ' zeny') }
+        ver++; updHud(true); save(); panT.pinta() } });
+    panT.abrir(['eq', 'mat', 'sell'].includes(ui.shop) ? ui.shop : 'eq'); ui.shop = 'eq' }
 
   // ---------------- bolsa nueva (equipo · objetos · materiales) ----------------
   function equipar(u) {

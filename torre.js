@@ -22,7 +22,7 @@ const TORRE = (() => {
   const cercanos = (L, lista, n) => lista.slice().sort((a, b) => Math.abs(L - MOBS[a].lv) - Math.abs(L - MOBS[b].lv)).slice(0, n);
   // semana de juego: cambia los lunes a la medianoche de quien juega
   const sem = () => Math.floor(((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5 + 3) / 7);
-  let piso = 0, limpio = false, panel = null;
+  let piso = 0, limpio = false, t0 = 0, panel = null;
   function mapaPiso(f) {
     const L = nivelDe(f), tono = TONOS[Math.min(3, Math.floor((f - 1) / 25))], jefe = f % 10 === 0, sd = f * 7919 % 9973;
     const pool = cercanos(L, normales(), f > 100 ? 9 : 4), r = i => pool[(sd + i * 3) % pool.length];
@@ -41,34 +41,27 @@ const TORRE = (() => {
     m.d = d; m.hp = m.mhp = d.hp; m.name = d.n; if (m.tag) m.tag._h = null;
   }
   function entrar(f) {
-    f = Math.max(1, f | 0); S.torre = S.torre || { max: 0 }; const { L, jefe } = mapaPiso(f); piso = f; limpio = false; cierra();
+    f = Math.max(1, f | 0); S.torre = S.torre || { max: 0 }; const { L, jefe } = mapaPiso(f); piso = f; limpio = false; t0 = G.t; cierra();
     const B = S.boss; S.boss = {}; try { changeMap('aguja') } finally { S.boss = B } for (const m of G.mobs) escala(m, L, f, jefe);
     if (typeof EPICO !== 'undefined') EPICO.nombre('Aguja del Alba · Piso ' + f, jefe ? '#ff9a5a' : '#9fd0ff');
     log('Subes al piso ' + f + ' de la Aguja del Alba (nivel ' + L + ').' + (jefe ? ' Un guardián espera.' : ''), 'sys');
   }
   function cierra() { if (panel) { panel.remove(); panel = null } }
   function premio(f) {
-    const z = Math.round(120 * f * (1 + f / 40)), s = 2 + Math.floor(f / 5); S.z += z; S.mats.sello_aguja = (S.mats.sello_aguja || 0) + s;
+    const z = Math.round(120 * f * (1 + f / 40)), s = Math.round((2 + Math.floor(f / 5)) * TEMA('sello')); S.z += z; S.mats.sello_aguja = (S.mats.sello_aguja || 0) + s;
     const w = sem(), T_ = S.torre; if (!T_.sem || T_.sem.w !== w) { if (T_.sem && T_.sem.m) T_.hist = [T_.sem].concat(T_.hist || []).slice(0, 6); T_.sem = { w, m: 0, c: 0 } } T_.sem.m = Math.max(T_.sem.m, f);
     const nuevo = f > (S.torre.max || 0); if (nuevo) { S.torre.max = f; if (f % 10 === 0) { S.cris = (S.cris || 0) + 20 + f; } }
-    save(); return { z, s, nuevo };
+    AGENDA.suma('aguja'); save(); return { z, s, nuevo };
   }
   function muestra(f, p) {
     cierra(); panel = document.createElement('div'); panel.id = 'torreFin';
-    panel.innerHTML = `<b>Piso ${f} superado</b><small>${p.nuevo ? 'Nuevo récord · ' : ''}+${p.z.toLocaleString('es')} zeny · +${p.s} Sellos de la Aguja${p.nuevo && f % 10 === 0 ? ' · +' + (20 + f) + ' cristales' : ''}</small>
-      <div><button class="gbtn" data-t="sube">Subir al piso ${f + 1}</button><button class="gbtn sec" data-t="sale">Salir</button></div>`;
-    panel.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'sube') entrar(f + 1); else { cierra(); changeMap('lumen') } };
+    const rt = AMIGOS.contraReto(f, p.t); panel.innerHTML = `<b>Piso ${f} superado</b><small>${rt ? esc(rt) + '<br>' : 'En ' + AMIGOS.seg(p.t) + ' · '}${p.nuevo ? 'Nuevo récord · ' : ''}+${p.z.toLocaleString('es')} zeny · +${p.s} Sellos de la Aguja${p.nuevo && f % 10 === 0 ? ' · +' + (20 + f) + ' cristales' : ''}</small>
+      <div><button class="gbtn" data-t="sube">Subir al piso ${f + 1}</button><button class="gbtn sec" data-t="reta">Retar amigo</button><button class="gbtn sec" data-t="sale">Salir</button></div>`;
+    panel.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'reta') return AMIGOS.retaPiso(f, p.t); if (b.dataset.t === 'sube') entrar(f + 1); else { cierra(); changeMap('lumen') } };
     document.body.appendChild(panel);
   }
   setInterval(() => { try { if (G.map !== 'aguja') { cierra(); piso = 0; if (MAPAS.aguja && S.map !== 'aguja') delete MAPAS.aguja; return } if (limpio || !piso || !G.mobs.length) return;
-    if (G.mobs.every(m => m.dead)) { limpio = true; const p = premio(piso); toast('¡Piso ' + piso + ' superado!'); muestra(piso, p) } } catch (e) { } }, 400);
-  // en Eventos: la Aguja arriba de todo
-  if (typeof eventos === 'function') { const ev0 = eventos; eventos = function () { const r = ev0.apply(this, arguments); try {
-    const b = document.getElementById('wb'), mx = (S.torre && S.torre.max) || 0, sig = mx + 1; if (!b || b.querySelector('.ev.torre')) return r;
-    const d = document.createElement('div'); d.className = 'ev torre live'; d.innerHTML = `<div class="eico">${svgI('skull', 1.8)}</div><div><b>Aguja del Alba</b><small>100 pisos, del nivel 5 al 120, y después no termina. Guardián cada 10 pisos. Récord: piso ${mx}. Sellos: ${(S.mats.sello_aguja || 0).toLocaleString('es')}.</small></div>
-      <div class="tm on">Piso ${sig}<br><button class="gbtn" style="margin-top:4px">Subir</button><br><button class="gbtn sec" data-t="tienda" style="margin-top:4px">Canjear</button>${mx >= 10 ? `<br><button class="gbtn sec" data-p="${Math.floor(mx / 10) * 10 - 9}" style="margin-top:4px">Desde ${Math.floor(mx / 10) * 10 - 9}</button>` : ''}</div>`;
-    d.addEventListener('click', e => { const bt = e.target.closest('button'); if (!bt) return; e.stopPropagation(); if (bt.dataset.t === 'tienda') return tienda(); closeDlg && closeDlg(); $i('win').hidden = true; entrar(bt.dataset.p ? +bt.dataset.p : sig) });
-    b.prepend(d) } catch (e) { } return r } }
+    if (G.mobs.every(m => m.dead)) { limpio = true; const p = premio(piso); p.t = G.t - t0; toast('¡Piso ' + piso + ' superado!'); muestra(piso, p) } } catch (e) { } }, 400);
   // ---------- Intendencia de la Aguja: los Sellos se canjean por consumibles, cofres y piezas con nombre propio ----------
   const etapaR = () => { const L = nivelDe((S.torre && S.torre.max) || 1); let t = 1; FORJA.ETAPAS.forEach((e, i) => { if (e.lv <= L) t = Math.max(1, i) }); return t };
   const PIEZAS = [

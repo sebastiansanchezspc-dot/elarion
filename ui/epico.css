@@ -421,3 +421,8 @@ html:root #salon .sl-et button:first-child{margin-left:auto}html:root #salon .sl
 /* ===== presentación de capítulo o clase en pantallas bajas: entra completa ===== */
 @media (max-height:520px){html:root:root #asc .tx{width:min(440px,50vw)!important}html:root:root #asc .k{font-size:14px!important}html:root:root #asc h2{font-size:28px!important;margin:3px 0 1px!important}html:root:root #asc .l{font-size:14px!important;line-height:1.25!important;margin:0!important}
 html:root:root #asc .g{margin-top:5px!important}html:root:root #asc .r{padding:4px 0!important}html:root:root #asc .r small{font-size:12px!important}html:root:root #asc .r b{font-size:16px!important}html:root:root #asc .r p{font-size:13px!important;line-height:1.18!important}html:root:root #asc button{margin-top:6px!important}}
+
+/* 2026-12-22: el nombre de la habilidad va abajo, donde no tapa al jefe ni a los números */
+#skNombre{letter-spacing:1.5px!important;font-size:22px!important;top:74%!important}
+@media (max-width:900px),(max-height:520px){#skNombre{font-size:15px!important;letter-spacing:1px!important;top:78%!important}#skNombre::before,#skNombre::after{width:28px!important}
+  html:root:root body .dmg.crit{font-size:27px!important}html:root:root body .dmg{font-size:19px!important}}

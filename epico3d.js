@@ -26,7 +26,7 @@ const EPICO = (() => {
   let cartel = null, cT = 0;
   function nombre(t, c) { if (!cartel) { cartel = document.createElement('div'); cartel.id = 'skNombre'; document.body.appendChild(cartel) }
     cartel.textContent = t; cartel.style.setProperty('--c', c); cartel.classList.remove('va'); void cartel.offsetWidth; cartel.classList.add('va'); clearTimeout(cT); cT = setTimeout(() => cartel.classList.remove('va'), 1300) }
-  function bucle() { const dt = 1 / 60; for (let i = vivos.length - 1; i >= 0; i--) { const v = vivos[i]; v.t += dt; const k = Math.min(1, v.t / v.d); v.f(k, v.o); if (k >= 1) { root.remove(v.o); v.o.geometry.dispose(); v.o.material.dispose(); vivos.splice(i, 1) } } if (vivos.length) requestAnimationFrame(bucle); else corre = false }
+  let ub = 0; function bucle() { const ah = performance.now(), dt = Math.min(.05, ub && ah - ub < 400 ? (ah - ub) / 1000 : 1 / 60); ub = ah; for (let i = vivos.length - 1; i >= 0; i--) { const v = vivos[i]; v.t += dt; const k = Math.min(1, v.t / v.d); v.f(k, v.o); if (k >= 1) { root.remove(v.o); v.o.geometry.dispose(); v.o.material.dispose(); vivos.splice(i, 1) } } if (vivos.length) requestAnimationFrame(bucle); else corre = false }
   let corre = false; const arranca = () => { if (!corre) { corre = true; requestAnimationFrame(bucle) } };
   // envuelve useSkill: si la habilidad salió de verdad (puso su recarga), florece
   const orig = useSkill; useSkill = function (i) { const antes = G.cds[i]; const r = orig.apply(this, arguments); try { if (G.cds[i] !== antes && G.sks[i]) lanza(G.sks[i]) } catch (e) { } return r };

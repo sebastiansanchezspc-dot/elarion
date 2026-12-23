@@ -19,7 +19,7 @@
     serafon: { n: 'Serafón, Grifo de la Corona', tier: 'campo', hab: 'corona', lv: 118, xp: 560000, g: [27000, 36000], sp: 100, r: 48, agg: 310, boss: 1, respawn: 180, drops: [['pluma_real', 1, 4], ['hoja_aurio', 1, 4], ['marfil_rey', 1, 2]], eq: 1, neq: 3, x: ['viento', 'bestia', 'g'] },
     elarion: { n: 'Elarion, el Primer Rey', tier: 'mazmorra', hab: 'trono', lv: 120, xp: 720000, g: [34000, 46000], sp: 70, r: 42, agg: 340, boss: 2, respawn: 300, drops: [['sello_rey', 1], ['marfil_rey', 1, 3], ['lapis_real', 1, 6]], eq: 1, neq: 5, x: ['sagrado', 'dragon', 'g'] },
   };
-  const VARB = { ciervo_alba: [.95, 1.05], aguila_estandarte: [.98, 1.1], centinela_cumbre: [1.1, 1.1], cortesana: [.96, 1.12], leon_marmol: [1.35, 1.05], serafon: [1.08, 1.05], elarion: [1.35, 1.1] };
+  const VARB = { ciervo_alba: [.95, 1.05], aguila_estandarte: [.98, 1.1], centinela_cumbre: [1.1, 1.1], cortesana: [.96, 1.12], leon_marmol: [1.35, 1.05], serafon: [1.08, 1.05], elarion: [1, 1.1] };
   for (const k in M) { const d = M[k], r = BAL.R[d.tier], m = BAL.mob(d.lv, d.tier, VARB[k]); d.hp = m.hp; d.atk = m.atk; d.xp = Math.round(d.xp * r.xp); d.g = d.g.map(x => Math.round(x * r.z)); d.bal = 1; MOBS[k] = d }
   Object.assign(MOBGLB.VAR, {
     ciervo_alba: { b: 'lobo', d: '#5a3a1e', l: '#c08a50', glow: '#ffd27a' }, aguila_estandarte: { b: 'abejon', d: '#4a3826', l: '#f4ead4', glow: '#ffd27a' }, centinela_cumbre: { b: 'esque', d: '#4a4438', l: '#f0e4c8', glow: '#8ab8ff' },

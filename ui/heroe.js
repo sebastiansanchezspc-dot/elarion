@@ -108,7 +108,7 @@ const HEROE = (() => {
   function pApariencia() {
     const c = st.cat, nv = Object.keys(S.fnv || {}).length, chips = `<div class="hx-cats">${AX.concat('fondo').map(x => `<button class="${c === x ? 'on' : ''}" data-a="cat" data-v="${x}"><img src="ui/ico/${x === 'fondo' ? 'mapa' : CAT[x].ico}.png?v=${window.ICV}" alt="">${ANC[x] || (x === 'fondo' ? 'Fondo' : CAT[x].n)}${x === 'fondo' && nv ? '<i class="dot"></i>' : ''}</button>`).join('')}</div>`; if (c === 'fondo') return chips + pFondos(); const L = items(c), k0 = actual(c), pv = st.prev && st.prev.c === c ? st.prev.k : null;
     let h = chips + `<div class="hx-h">${CAT[c].n} <small>${c === 'aura' ? 'se gana jugando' : 'apariencia'}</small></div>
-      <p class="hx-p">${VISIBLE.includes(c) ? 'Luce cualquier pieza que hayas tenido y conserva el poder de la que llevas.' : 'Lo de la tienda es sólo apariencia: no brilla ni da poder.'} Toca algo para probártelo.</p>
+      <p class="hx-p">${VISIBLE.includes(c) ? 'Luce cualquier pieza que hayas tenido sin perder poder.' : 'Lo de la tienda es sólo apariencia: no brilla ni da poder.'}</p>
       ${detalleAp(c, L, k0, pv)}<div class="hx-aps">${Object.entries(L).map(([k, it]) => { const o = origen(c, it), mio = tuyo(c, k), on = k0 === k, pr = pv === k;
         return `<button class="hx-ap${on ? ' on' : ''}${pr ? ' pr' : ''}${mio ? '' : ' lk'} o-${k === 'none' ? 'none' : o}" data-a="ap" data-v="${k}" aria-label="${esc2(it.n)}" style="${it.c ? '--ac:' + it.c : ''}">
           <span class="hx-ai">${it.ic ? F.ico(it.ic, it.c || '#fff') : k === 'none' || k === 'no' ? '' : `<img class="hx-af" src="ui/ico/ap/${c}_${k}.webp?v=${window.ICV}" alt="" loading="lazy" draggable="false" onerror="this.outerHTML='<b>'+this.closest('button').getAttribute('aria-label')+'</b>'">`}${mio || o === 'tienda' ? '' : '<i class="hx-lk"></i>'}</span><small>${k === 'none' ? VISIBLE.includes(c) ? 'Tu equipo' : 'Nada' : k === 'no' ? 'Ocultar' : mio || o !== 'tienda' ? esc2(it.n) : '300 ✦'}</small></button>` }).join('')}</div>`;
@@ -145,7 +145,7 @@ const HEROE = (() => {
       <div class="hx-top">
         <div class="hx-brand"></div>
         <div class="hx-modos"><button class="${eq ? 'on' : ''}" data-a="modo" data-v="eq">Equipo</button><button class="${eq ? '' : 'on'}" data-a="modo" data-v="ap">Apariencia</button></div>
-        <div class="hx-cur"><span>${F.ico('moneda', '#ffd34a')}<b>${nf(S.z)}</b></span><span class="cr"><i>✦</i><b>${nf(S.cris)}</b></span><span>${F.orb('temple')}<b>${F.has('temple')}</b></span><span>${F.orb('polvo')}<b>${F.has('polvo')}</b></span></div>
+        <div class="hx-cur"><span>${F.ico('moneda', '#ffd34a')}<b>${nf(S.z)}</b></span><span class="cr">${F.ico('gema', '#7fd0ff')}<b>${nf(S.cris)}</b></span><span>${F.orb('temple')}<b>${F.has('temple')}</b></span><span>${F.orb('polvo')}<b>${F.has('polvo')}</b></span></div>
         <button class="hx-x" data-a="x" aria-label="Cerrar"><i>×</i></button></div>
       <div class="hx-main">
         <div class="hx-col">${(eq ? GL : AL).map((s, i) => (eq ? slotEq(s) : slotAp(s)).replace('class="hx-slot', `style="--i:${i}" class="hx-slot`)).join('')}</div>

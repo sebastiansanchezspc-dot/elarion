@@ -776,3 +776,39 @@ function fundirEstatico(root) {
   }
   return quitadas;
 }
+
+// Los adornos chicos (flores, piedras, cajas, matas) llegan como un InstancedMesh por especie, pieza y celda: en Lumen eran ~200 dibujos de
+// unos pocos triángulos. Los de pocos vértices se hornean por material y celda en una sola malla, con el color de cada copia ya multiplicado.
+function fundirInstancias(root) {
+  const CEL = 64, MAX = 12000, G_ = new Map(), M = new T.Matrix4(), W = new T.Matrix4(), v = new T.Vector3(), q = new T.Color(); root.updateMatrixWorld(true);
+  const inv = new T.Matrix4().copy(root.matrixWorld).invert();
+  for (const n of [...root.children]) {
+    if (!n.isInstancedMesh || !n.visible || Array.isArray(n.material) || n.material.transparent || n.userData.items || n.userData.N || n.userData.mueve || n.userData.libre || n.userData.far < 0) continue;
+    const g = n.geometry, a = g.attributes, nv = a.position.count; if (!g.userData.kit || !n.count || nv * n.count > MAX || Object.keys(a).some(k => a[k].isInstancedBufferAttribute || a[k].isInterleavedBufferAttribute)) continue;
+    if (n.instanceColor && !(n.material.vertexColors && a.color)) continue;
+    const c = n.userData.cc, far = n.userData.far || 0; let x, z; if (c) [x, z] = c; else { n.getMatrixAt(0, M); v.setFromMatrixPosition(M); x = v.x; z = v.z }
+    const k = [n.material.uuid, n.castShadow, n.receiveShadow, n.customDepthMaterial ? n.customDepthMaterial.uuid : '', Object.keys(a).sort().join(), !!g.index, far ? Math.ceil(far / 12) : 0, Math.floor(x / CEL), Math.floor(z / CEL)].join('|');
+    (G_.get(k) || G_.set(k, []).get(k)).push(n);
+  }
+  let quita = 0;
+  for (const L of G_.values()) {
+    if (L.length < 2) continue; const a0 = L[0], nms = Object.keys(a0.geometry.attributes); let nv = 0, ni = 0;
+    for (const n of L) { nv += n.geometry.attributes.position.count * n.count; ni += n.geometry.index ? n.geometry.index.count * n.count : 0 }
+    const out = {}; for (const nm of nms) out[nm] = new Float32Array(nv * a0.geometry.attributes[nm].itemSize);
+    const idx = a0.geometry.index ? (nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni)) : null, N3 = new T.Matrix3(); let vo = 0, io = 0;
+    for (const n of L) { const g = n.geometry, c = g.attributes.position.count, get = [(t, i) => t.getX(i), (t, i) => t.getY(i), (t, i) => t.getZ(i), (t, i) => t.getW(i)];
+      W.multiplyMatrices(inv, n.matrixWorld);
+      for (let j = 0; j < n.count; j++) { n.getMatrixAt(j, M); M.premultiply(W); N3.getNormalMatrix(M); if (n.instanceColor) q.fromArray(n.instanceColor.array, j * 3); else q.setRGB(1, 1, 1);
+        for (const nm of nms) { const t = g.attributes[nm], s = t.itemSize, d = out[nm], A = t.array, dv = t.normalized ? (A instanceof Uint8Array ? 255 : A instanceof Uint16Array ? 65535 : A instanceof Int8Array ? 127 : A instanceof Int16Array ? 32767 : 1) : 1;
+          for (let i = 0; i < c; i++) { const o = (vo + i) * s;
+            if (nm === 'position') { v.fromBufferAttribute(t, i).applyMatrix4(M); d[o] = v.x; d[o + 1] = v.y; d[o + 2] = v.z }
+            else if (nm === 'normal') { v.set(t.getX(i), t.getY(i), t.getZ(i)).applyMatrix3(N3).normalize(); d[o] = v.x; d[o + 1] = v.y; d[o + 2] = v.z }
+            else for (let y = 0; y < s; y++) d[o + y] = get[y](t, i) / dv * (nm === 'color' && y < 3 ? (y ? y > 1 ? q.b : q.g : q.r) : 1) } }
+        if (idx) { const ix = g.index.array; for (let i = 0; i < ix.length; i++) idx[io + i] = ix[i] + vo; io += ix.length } vo += c } }
+    const geo = new T.BufferGeometry(); for (const nm of nms) geo.setAttribute(nm, new T.BufferAttribute(out[nm], a0.geometry.attributes[nm].itemSize)); if (idx) geo.setIndex(new T.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
+    const m = new T.Mesh(geo, a0.material); m.castShadow = a0.castShadow; m.receiveShadow = a0.receiveShadow; if (a0.customDepthMaterial) m.customDepthMaterial = a0.customDepthMaterial; m.userData.fundida = 1;
+    const fr = Math.max(...L.map(n => n.userData.far || 0)); if (fr) { m.userData.cc = [geo.boundingSphere.center.x, geo.boundingSphere.center.z]; m.userData.far = fr + CEL / 3 }
+    root.add(m); for (const n of L) { root.remove(n); n.dispose && n.dispose() } quita += L.length - 1;
+  }
+  return quita;
+}

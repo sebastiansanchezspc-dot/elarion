@@ -53,7 +53,7 @@ const CAMINO = (() => {
     ['cola', 'dragon', 'Despierta una clase oculta.', () => [['Clase oculta', ADV[S.cls] && ADV[S.cls].hidden ? 1 : 0, 1]]],
   ].forEach(a => pon(...a));
   const avance = k => META[k] ? META[k]().map(([n, a, b]) => [n, Math.min(a, b), b]) : null, listo = k => avance(k).every(([, a, b]) => a >= b), tengo = k => S.own[k.includes(':') ? k : 'aura:' + k];
-  const libre = () => !window.REVISOR && !document.body.classList.contains('cumbre-on') && !document.querySelector('#regreso,#asc') && !document.body.dataset.prog && S && S.eq && G.started && !G.cine && !F.ui.busy && !G.me.dead && $i('win').hidden && $i('dlg').hidden && !on && !document.body.classList.contains('heroe-on') && !document.body.classList.contains('llega') && !G.mobs.some(m => !m.dead && m.aggro && dist(m, G.me) < 12);
+  const libre = () => !window.REVISOR && !document.body.matches('.cumbre-on,.escena-on') && !document.querySelector('#regreso,#asc') && !document.body.dataset.prog && S && S.eq && G.started && !G.cine && !F.ui.busy && !G.me.dead && $i('win').hidden && $i('dlg').hidden && !on && !document.body.classList.contains('heroe-on') && !document.body.classList.contains('llega') && !G.mobs.some(m => !m.dead && m.aggro && dist(m, G.me) < 12);
   function revisar() {
     if (!libre()) return; S.own = S.own || {};
     for (let t = 0; t < CAP.length; t++) {
@@ -69,8 +69,8 @@ const CAMINO = (() => {
       }
     }
     for (const k in META) if (k.includes(':') && !tengo(k) && listo(k)) { S.own[k] = 1; const n = dato(...k.split(':')).n; toast('Ganaste: ' + n); log('Nueva apariencia ganada: ' + n + '. Pruébatela en Equipo · Apariencia.', 'sys'); save() }
-    // al alcanzar el nivel de una etapa se abre su capítulo, con su presentación (el primero, al entrar al juego)
-    const a = etapaNv(); if ((S.capV == null ? -1 : S.capV) < a) {
+    // al alcanzar el nivel de una etapa se abre su capítulo, con su presentación (el primero, al cobrar la primera misión)
+    const a = etapaNv(); if ((S.capV == null ? -1 : S.capV) < a && (S.q > 0 || a > 0)) {
       S.capV = a; save(); updQuest(); const C = CAP[a], E = F.ETAPAS[a];
       ASCENSO.escena({ c: E.c, k: 'Capítulo ' + F.ROM[a], h2: C.n, l: C.l.replace(/\.$/, ''), filas: [['Conjunto', F.icono(F.nuevo('cuerpo', a, 0)), 'Ocho piezas ' + E.set, 'Materiales de ' + C.m.map(m => MAPAS[m].n).join(' y ') + '.'],
         ['Trofeo', icoT(C.t[0]), dato(...C.t).n, C.j[2] + ' ' + MOBS[C.j[0]].n + ' con el conjunto reunido.'], ['Aura', 'halo', AURAS[C.a].n, 'Las ocho piezas a +7.']], nota: 'Toca el Camino, bajo tu misión, para ver qué te falta.', D: 5.6 });
@@ -146,8 +146,9 @@ const CAMINO = (() => {
   let caja = null;
   function chip(ic, n, d, c, it) {   // it: pieza épica o legendaria, su aviso queda más rato y se puede compartir
     if (!caja) { caja = document.createElement('div'); caja.id = 'botin'; document.body.appendChild(caja) }
-    const e = document.createElement('div'); e.className = 'bt'; if (c) e.style.setProperty('--c', c); e.innerHTML = `${ic}<span><b>${n}</b><small>${d}</small></span>${it ? '<button class="bt-c">Compartir</button>' : ''}`; if (it) e.querySelector('button').onclick = () => { e.remove(); COMPARTIR.abrir(it) }; caja.appendChild(e);
-    while (caja.children.length > 3) (caja.querySelector('.bt:not(:has(.bt-c))') || caja.firstChild).remove(); const q = it ? 9000 : 2300; setTimeout(() => e.classList.add('va'), q); setTimeout(() => e.remove(), q + 400);
+    if (it) { const v = caja.querySelector('.bt-c'), p = x => (x.x ? 9 : x.q); if (v && p(v.it) > p(it)) it = null; else if (v) v.remove() }   // un solo botón a la vez: el de la mejor pieza
+    const e = document.createElement('div'); e.className = 'bt'; if (c) e.style.setProperty('--c', c); e.innerHTML = `${ic}<span><b>${n}</b><small>${d}</small></span>${it ? '<button class="bt-c">Compartir</button>' : ''}`; if (it) e.querySelector('button').it = it, e.querySelector('button').onclick = () => { e.remove(); COMPARTIR.abrir(it) }; caja.appendChild(e);
+    while (caja.children.length > (innerHeight < 500 ? 2 : 3)) (caja.querySelector('.bt:not(:has(.bt-c))') || caja.firstChild).remove(); const q = it ? 9000 : 2300; setTimeout(() => e.classList.add('va'), q); setTimeout(() => e.remove(), q + 400);
   }
   const _k = killMob; killMob = function (m) {
     const a = Object.assign({}, S.mats), inv = new Set(S.inv), o = S.eq && objetivo(), R = o && F.receta(o.s, o.t), antes = R && F.puede(R), r = _k.apply(this, arguments);

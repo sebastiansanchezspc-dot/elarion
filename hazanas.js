@@ -24,7 +24,7 @@ const HAZ = (() => {
   const avance = k => META[k] ? META[k]().map(([n, a, b]) => [n, Math.min(a, b), b]) : null;
   const lista = k => S.own['aura:' + k];
   // revisa las metas; si se cumplió una, la entrega con su ceremonia (nunca en medio de otra ni de la forja)
-  function revisar() { if (document.querySelector("#regreso,#asc") || document.body.dataset.prog || !S || !G.started || G.cine || F.ui.busy || G.me.dead || !$i('win').hidden || document.body.classList.contains('heroe-on') || document.body.classList.contains('cumbre-on') || G.mobs.some(m => !m.dead && m.aggro && dist(m, G.me) < 12)) return;
+  function revisar() { if (document.querySelector("#regreso,#asc") || document.body.dataset.prog || !S || !G.started || G.cine || F.ui.busy || G.me.dead || !$i('win').hidden || document.body.matches('.heroe-on,.escena-on,.salon-on') || document.body.matches('.cumbre-on,.escena-on') || G.mobs.some(m => !m.dead && m.aggro && dist(m, G.me) < 12)) return;
     for (const k in META) if (!lista(k) && avance(k).every(([, a, b]) => a >= b)) { S.own['aura:' + k] = 1; S.o.aura = k; save(); const A = AURAS[k]; log('[Mundo] ' + S.name + ' ganó el aura ' + A.n + '!', 'wd');
       ASCENSO.escena({ c: A.c, k: 'Hazaña cumplida', h2: A.n, l: 'Todo Elarion lo verá', filas: [['Aura de hazaña', 'halo', A.n, A.d]], nota: 'Ya la llevas puesta. Reemplaza al aura de tu clase; puedes volver a ella en Equipo · Apariencia.', D: 6.2 }); return } }
 
