@@ -843,7 +843,7 @@ function buildMap(id) {
   KIT.SNOW.value = mp.nieve || 0; KIT.SNOWC.value.set(mp.nieveC || '#dfe8f4').convertSRGBToLinear();
   if (mp.tipo === 'ciudad') (mp.estilo === 'desierto' ? ciudadAmbar : ciudadLumen)(g, obs, R0, mp);
   // césped con briznas también en las ciudades verdes (ARTE.md §5): fuera de la plaza, las calles y lo construido
-  if (mp.tipo === 'ciudad' && id === 'lumen') PASTO(g, id, mp, H, (x, z) => Math.abs(x) < W / 2 - 2 && Math.abs(z) < Hh / 2 - 2 && Math.hypot(x, z) > 20 && Math.abs(x) > 4.6 && Math.abs(z) > 4.6 && !enCalleLumen(x, z, .25) &&
+  if (mp.tipo === 'ciudad' && /^(lumen|asedio)$/.test(id)) PASTO(g, id, mp, H, (x, z) => Math.abs(x) < W / 2 - 2 && Math.abs(z) < Hh / 2 - 2 && Math.hypot(x, z) > 20 && Math.abs(x) > 4.6 && Math.abs(z) > 4.6 && !enCalleLumen(x, z, .25) &&
     !obs.some(o => o.hw ? Math.abs(x - o.x) < o.hw + .6 && Math.abs(z - o.z) < o.hd + .6 : Math.hypot(x - o.x, z - o.z) < (o.r || 0) + .5));
   if (mp.tipo === 'mazmorra') ({ cripta: mazCripta, gruta: mazGruta, templo: mazTemplo, salas: mazSalas })[mp.estilo || 'cripta'](g, obs, mp, R0, W, Hh, mp.deco || {});
   if (mp.tipo === 'mazmorra' && typeof MAZ !== 'undefined') MAZ.vestir(g, obs, mp, R0, W, Hh);

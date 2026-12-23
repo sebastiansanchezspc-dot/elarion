@@ -772,7 +772,7 @@ let _carril = 0;
 // Seis carriles en abanico; el texto va por tiempo real (no por cuadros) y nunca hay más de 7 a la vez: si llegan más, se va el más viejo.
 const CARRIL = [[0, 0], [-1, .55], [1, .55], [-.55, 1.15], [.55, 1.15], [0, 1.7]];
 function floatTxt(x, y, z, t, c) {
-  const mov = GFX.movil, p = new T.Vector3(x, G.W.H(x, z) + y, z), mio = /hurt|heal|cura|xp|combo/.test(c || ''), l = CARRIL[_carril = (_carril + 1) % 6], ax = mov ? 74 : 92, ay = mov ? 26 : 34, big = c === 'crit' || c === 'alerta';
+  const mov = GFX.movil, p = new T.Vector3(x, G.W.H(x, z) + y, z), mio = /hurt|heal|cura|xp|combo/.test(c || ''), l = CARRIL[_carril = (_carril + 1) % 6], ax = mov ? 80 : 98, ay = mov ? 40 : 48, big = c === 'crit' || c === 'alerta';
   const dx = l[0] * ax + rnd(-5, 5), dy = mio ? -6 : l[1] * ay, k = big ? 1.1 : .85, el = document.createElement('div'); el.className = 'dmg ' + (c || ''); el.textContent = typeof t === 'number' ? t.toLocaleString('es') : t; OV.appendChild(el);
   while (G.dmg.length >= (mov ? 7 : 10)) { const v = G.dmg.shift(); v.el.remove() } G.dmg.push({ el, p, t: 0, dx, dy, k, big }) }
 let hudT = 0;
