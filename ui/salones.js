@@ -139,7 +139,7 @@ const SALON = (() => {
   }
 
   // ================= interfaz (mismo estilo de Equipo: ui/equipo.css) =================
-  const tile = y => `<button class="hx-tile q${y.it.q}${y.it.u === st.u ? ' on' : ''}" data-a="u" data-v="${y.it.u}" title="${es(F.nombre(y.it))}">${F.ico(F.icono(y.it), '#fff')}<b class="hx-tr">${F.ROM[y.it.t]}</b>${y.it.r ? `<b class="hx-rf">+${y.it.r}</b>` : ''}${y.eq ? '<i class="sl-eq">Puesto</i>' : ''}</button>`;
+  const tile = y => `<button class="hx-tile q${y.it.q}${y.it.u === st.u ? ' on' : ''}" data-a="u" data-v="${y.it.u}" title="${es(F.nombre(y.it))}">${F.ico(F.icono(y.it), '#fff')}<b class="hx-tr">${F.ROM[y.it.t]}</b>${y.it.r ? `<b class="hx-rf">+${y.it.r}</b>` : ''}${y.eq ? '<i class="sl-eq" aria-label="Puesto">✓</i>' : ''}</button>`;
   const fila = (ic, n, a, b, d) => `<div class="hx-req${a >= b ? ' ok' : ''}"><span class="hx-ri">${ic}</span><span>${n}${d && a < b ? `<small class="sl-don">${d}</small>` : ''}</span><b>${nf(a)}<i>/${nf(b)}</i></b></div>`, zeny = z => fila(F.ico('moneda', '#ffd34a'), 'Zeny', S.z, z);
   const pc = v => (v < .0995 && v * 100 % 1 > .05 ? (v * 100).toFixed(1).replace('.', ',') : Math.round(v * 100)) + ' %', barra = L => `<div class="sl-odds">${L.map(([n, p, k]) => `<div style="--c:${k}"><i></i><span>${n}</span><b>${pc(p)}</b></div>`).join('')}</div>`;
   const boton = (ok, t) => `<button class="hx-btn xl${ok ? '' : ' dis'}" data-a="hacer">${ok ? t : 'Faltan materiales'}</button>`, GC = ['#6f8fd0', '#2f86e0', '#9048e0', '#c9780f'];

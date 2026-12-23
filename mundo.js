@@ -39,7 +39,7 @@ const MAPAS = {
     mobs: [['murci', 10], ['esque', 12], ['espectro', 6], ['necro', 6], ['varkh', 1, { x: 0, z: -58 }]],
     deco: { pilar: 26, vela: 30, hueso: 70, sarcofago: 10, lapida: 18 },
     spawn: [0, 62] },
-  dunas: { n: 'Dunas de Sal-Ámbar', tipo: 'campo', w: 240, h: 240, seed: 41, amp: 4.2, lv: '14–20',
+  dunas: { n: 'Dunas de Sal-Ámbar', expo: .82, tipo: 'campo', w: 240, h: 240, seed: 41, amp: 4.2, lv: '14–20',
     cielo: ['#3d8fe0', '#bfe0f2'], niebla: ['#ecd8b4', 70, 210], sol: 1.0,
     suelo: ['#c49a62', '#d4b07a'], camino: '#a8804e',
     caminos: [[[-120, 0], [-50, 10], [0, 0], [-6, -60], [0, -120]], [[0, 0], [10, 60], [0, 120]], [[0, 0], [50, -30], [75, -72]]],
@@ -49,7 +49,7 @@ const MAPAS = {
     mobs: [['escaram', 18], ['serpiente', 14], ['escorpion', 10], ['golem', 6], ['zahrek', 1, { x: 78, z: -78 }]],
     deco: { palmera: 60, cactus: 90, roca_arena: 120, tronco: 24, arbusto_seco: 220, pasto_seco: 700 },
     spawn: [-108, 0] },
-  ambar: { n: 'Ciudad de Ámbar', tipo: 'ciudad', estilo: 'desierto', w: 150, h: 150, seed: 43, amp: 0,
+  ambar: { n: 'Ciudad de Ámbar', expo: .82, tipo: 'ciudad', estilo: 'desierto', w: 150, h: 150, seed: 43, amp: 0,
     cielo: ['#3d8fe0', '#bfe0f2'], niebla: ['#ecd8b4', 70, 190], sol: 1.0,
     suelo: ['#c49a62', '#cca472'], camino: '#b89868', bgm: 'pueblo',
     caminos: [[[-75, 0], [75, 0]], [[0, -75], [0, 75]]],
@@ -87,7 +87,7 @@ const MAPAS = {
     caminos: [[[-75, 0], [75, 0]], [[0, -75], [0, 75]]],
     portales: [{ x: -70, z: 0, a: 'pantano', tx: 0, tz: -108, n: 'Ciénaga Brumosa' }, { x: 70, z: 0, a: 'picos', tx: -108, tz: 0, n: 'Cumbres de Escarcha' }],
     spawn: [0, 6] },
-  picos: { n: 'Cumbres de Escarcha', tipo: 'campo', w: 240, h: 240, seed: 71, amp: 5, lv: '30–36', nieve: .75,
+  picos: { n: 'Cumbres de Escarcha', expo: .82, tipo: 'campo', w: 240, h: 240, seed: 71, amp: 5, lv: '30–36', nieve: .75,
     cielo: ['#4f86cc', '#cfe0f2'], niebla: ['#b8c8dc', 45, 175], sol: .82,
     suelo: ['#93a4ba', '#b4c2d4'], camino: '#a2a8b4',
     caminos: [[[-120, 0], [-40, -8], [0, 0], [8, -60], [0, -120]], [[0, 0], [60, 20], [120, 0]], [[0, 0], [-40, 50], [-76, 76]]],
@@ -285,7 +285,7 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
         sh.fragmentShader = 'uniform vec4 uHueco;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 { vec3 hf = -vViewPosition; float ht = dot(hf, uHueco.xyz) / max(dot(uHueco.xyz, uHueco.xyz), 1e-3);
   if (uHueco.w > 0. && ht < .93) { float hd = length(hf - uHueco.xyz * ht) / max(ht, .02) / uHueco.w;   // y lo que está pegado a la cámara (un techo, una copa) se deshace entero
-    if (min(smoothstep(.62, 1., hd), smoothstep(.3, .56, length(hf) / length(uHueco.xyz))) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * .98 + .01) discard; } }`) };
+    if (min(smoothstep(.62, 1., hd), smoothstep(.4, .68, length(hf) / length(uHueco.xyz))) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * .98 + .01) discard; } }`) };
       m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|hueco'; m.needsUpdate = true };
   // copas: el GLB trae normal y color por cara (se veían facetadas); se promedian por posición (2026-12-16)
   function alisar(geo) {
@@ -356,8 +356,8 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
 const DECO = {
   roble: ['natura', ['roble1', 'roble2', 'roble3'], .55, [.7, 1.12], null, 1, 1],
   roble_osc: ['natura', ['roble_oscuro'], .55, [.8, 1.25], null, 1, 1],
-  pino: ['natura', ['pino1', 'pino2'], .45, [.75, 1.2], null, 1, 1],
-  pino_osc: ['natura', ['pino_oscuro', 'pino2'], .45, [.8, 1.35], null, 1, 1],
+  pino: ['natura', ['pino1', 'pino2'], .45, [.6, 1], '#f2e2cc', 1, 1],
+  pino_osc: ['natura', ['pino_oscuro', 'pino2', 'pino1'], .45, [.52, 1.02], '#f0dcc4', 1, 1],
   arbusto: ['natura', ['arbusto1', 'arbusto2'], 0, [.7, 1.3], null, 0, 1],
   arbusto_osc: ['natura', ['arbusto_oscuro'], 0, [.7, 1.4], null, 0, 1],
   arbusto_seco: ['natura', ['arbusto1'], 0, [.45, .85], '#c09048', 0, 1],

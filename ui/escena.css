@@ -28,7 +28,7 @@ body.escena-on :is(#hud,#menu,#me,#tgt,#quest,#mapbox,#act,#chat,#joy,#ov,#xpbar
 /* ---------- Eventos ---------- */
 .hev{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,372px);gap:14px}
 .hev-iz{position:relative;min-width:0}.hev .es-fi{left:26%;right:-6%;top:-6%;bottom:4%}
-.hev-t{position:absolute;left:0;bottom:4px;width:min(66%,380px);z-index:2;display:grid;gap:7px;justify-items:start}
+.hev-t{position:absolute;left:0;bottom:4px;width:min(50%,380px);z-index:2;display:grid;gap:7px;justify-items:start}
 .hev-g{align-self:end;display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:100%;overflow-y:auto;scrollbar-width:none;padding:2px}
 .esc .hev-p{position:relative;min-height:75px;border-radius:9px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding:8px 10px;background:linear-gradient(90deg,rgba(9,12,42,.9) 30%,rgba(9,12,42,.25)),var(--im,none) center/cover,#18215c;box-shadow:inset 0 0 0 1px rgba(196,210,255,.28)}
 .esc .hev-p img.mo,.esc .hev-p>.i3{position:absolute!important;right:-4px!important;left:auto!important;top:2px!important;width:72px!important;height:72px!important;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(4,6,28,.7))}
@@ -199,3 +199,16 @@ html:root:root:root #equipo .hx-ap.lk .hx-af{filter:saturate(.75) brightness(.9)
   html:root:root:root:root #equipo .hx-aps{grid-template-columns:repeat(5,1fr)!important;gap:14px 10px!important}
   html:root:root:root:root #equipo .hx-ap small{font-size:12.5px!important;line-height:1.15!important;-webkit-line-clamp:3!important;hyphens:none;margin:2px 0 0!important;overflow-wrap:normal!important}
 }
+
+/* Amigos: en las celdas se ve la cara completa, no un recorte del sombrero */
+html:root:root .esc .ham-c i img{width:100%!important;height:100%!important;object-fit:contain!important;transform:none!important}
+html:root:root .esc .ham-c i[data-cf]{overflow:hidden!important;place-items:start center!important;display:grid!important}
+html:root:root .esc .ham-c i[data-cf] img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:50% 45%!important;filter:none!important}
+.esc .ham-c small{font:500 11.5px/1.1 var(--f-ui);color:#c3ceff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* Refinar y Encantar: lo puesto lleva una marca chica en la esquina */
+html:root:root:root #salon .hx-tile .sl-eq{left:3px!important;right:auto!important;top:3px!important;margin:0!important;width:16px!important;height:16px!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center!important;font:800 11px/1 var(--f-ui)!important;background:#1f9d63!important;color:#fff!important;box-shadow:0 0 0 1.5px rgba(8,12,34,.7)!important}
+
+/* Ceremonias (hazaña, capítulo, ascenso): título limpio, botón dorado y nada del combate encima */
+html:root:root:root #asc h2{color:#ffe6b0!important;text-shadow:0 1px 2px #04061c,0 0 14px rgba(4,6,28,.7)!important;-webkit-text-stroke:0!important;margin-bottom:6px!important}
+html:root:root:root #asc button{min-height:46px!important;padding:0 26px!important;border:0!important;border-radius:7px!important;background:linear-gradient(180deg,#ffe09a,#dd9f3e)!important;color:#1b1430!important;text-shadow:none!important;box-shadow:inset 0 0 0 1px #fff0c8,0 4px 16px rgba(4,6,28,.5)!important;font:700 17px/1 var(--f-tit)!important}
+html:root:root body.asc :is(#tgt,#jefeBar,#ov,#maparea,#chat),html:root:root body:has(#dlg:not([hidden])) #jefeBar{opacity:0!important;visibility:hidden!important}

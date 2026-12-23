@@ -61,3 +61,11 @@
 /* 2026-12-22: el nombre del mapa va en una línea; los largos se achican en vez de pisar la hora y el botón Auto */
 html:root:root body.enjuego #mapname{white-space:nowrap!important;text-align:center;overflow:visible!important}
 @media (max-height:520px){html:root:root body.enjuego #mapname.lg{font-size:10.5px!important;letter-spacing:-.2px!important}html:root:root body.enjuego #mapname.xl{font-size:9.5px!important;letter-spacing:-.3px!important}}
+/* 2026-12-22, segunda revisión del HUD: apoyo oscuro arriba y bajo el chat, sin hora encima del Auto, cartel del mapa en una línea */
+body.enjuego::before{content:"";position:fixed;left:0;right:0;top:0;height:74px;z-index:auto;pointer-events:none;background:linear-gradient(180deg,rgba(6,9,30,.5),rgba(6,9,30,0))}
+html:root:root #log>div{text-shadow:0 0 2px #04061c,0 1px 2px #04061c,0 0 6px rgba(4,6,28,.7)!important}
+@media (max-height:520px){
+  html:root:root body.enjuego #clock{display:none!important}
+  html:root:root body.enjuego #chat{background:linear-gradient(90deg,rgba(6,9,30,0),rgba(6,9,30,.5) 8%,rgba(6,9,30,.5) 78%,rgba(6,9,30,0))!important;border-radius:0!important}
+  html:root:root #maparea{top:27%!important;padding:6px 48px!important;white-space:nowrap}html:root:root #maparea b{font-size:26px!important;color:#fff!important;text-shadow:0 1px 2px #04061c,0 0 12px rgba(4,6,28,.8)!important}html:root:root #maparea small{font-size:13px!important}
+}

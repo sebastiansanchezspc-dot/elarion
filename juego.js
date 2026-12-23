@@ -571,6 +571,8 @@ function changeMap(id, x, z) {
     // se devuelve la memoria gráfica de la gente y los monstruos que quedaron atrás (antes se acumulaba con cada viaje)
     e.tok = (e.tok || 0) + 1; if (e.P) sueltaChar(e.P.g); else if (e.anim && e.anim.P) sueltaChar(e.anim.P.g); e.o.traverse(n => n.skeleton && n.skeleton.dispose()) }
   G.ents = [G.me]; G.mobs = []; G.tgt = null; G.me.dest = null; G.me.attacking = false; G.me.act = null;
+  // las texturas pintadas del mapa viejo se sueltan de la tarjeta gráfica (las que se usen de nuevo se suben solas)
+  if (G.W) { const vt = new Set(); G.W.g.traverse(n => { for (const m of [].concat(n.material || [])) for (const k in m) { const t = m[k]; if (t && t.isCanvasTexture) vt.add(t) } }); vt.forEach(t => t.dispose()) } if (skyTex) skyTex.dispose();
   if (G.W) { root.remove(G.W.g); G.W.g.traverse(n => { n.geometry && !n.geometry.userData.kit && n.geometry.dispose(); n.isInstancedMesh && n.dispose && n.dispose() }); KIT.recicla() }
   FXL.forEach(f => f.o.parent && f.o.parent.remove(f.o)); FXL.length = 0; AVISOS.forEach(a => root.remove(a.g)); AVISOS.length = 0;
   ticks = []; G.W = buildMap(id); G.wticks = ticks; ticks = []; root.add(G.W.g);
@@ -592,12 +594,12 @@ function changeMap(id, x, z) {
   scene.background = skyTex; const abierto = mp.tipo !== 'mazmorra', nf = abierto ? 1.6 : 1; cieloDomo(mp, abierto); ambiente(mp, id);
   scene.fog = new T.Fog(new T.Color(mp.niebla[0]).convertSRGBToLinear(), mp.niebla[1] * nf + (abierto ? 8 : 16), mp.niebla[2] * nf + (abierto ? 20 : 30));   // la cámara ahora va más lejos: la niebla empieza después del héroe
   hemi.color = new T.Color(mp.cielo[1]).convertSRGBToLinear(); hemi.groundColor = new T.Color(mp.suelo[0]).convertSRGBToLinear().multiplyScalar(.6).lerp(new T.Color('#6a7fae').convertSRGBToLinear(), .35); hemi.intensity = .5 + .4 * mp.sol; sun.intensity = 1.9 * mp.sol;   /* luz alta y sombras claras, como RO NW / RO3 */ if (!abierto) { hemi.intensity = Math.max(hemi.intensity, .72); sun.intensity = Math.max(sun.intensity, 1.5) }   /* mazmorras legibles, como en el video */
-  sun.color.set(mp.solC || '#fff0d8').convertSRGBToLinear(); R.toneMappingExposure = 1.0; scene.environment = envMap();   // (estaba dentro del comentario: el sol no era cálido y no había luz de cielo)
+  sun.color.set(mp.solC || '#fff0d8').convertSRGBToLinear(); R.toneMappingExposure = mp.expo || 1; scene.environment = envMap();   // (estaba dentro del comentario: el sol no era cálido y no había luz de cielo)
   G.me.x = x; G.me.z = z; G.me.face = Math.atan2(-x, -z); placeEnt(G.me); G.me.o.parent || root.add(G.me.o);
   for (const [k, n, fix] of mp.mobs || []) for (let i = 0; i < n; i++) { const e = makeMob(k, fix ? Object.assign({ fix: 1 }, fix) : freeSpot()), T0 = (S.boss || {})[k]; if (T0 && (e.d.boss || e.d.rare)) { const s = (Date.now() - T0) / 1000; if (s >= 0 && s < (e.d.respawn || 9)) { e.dead = true; e.hp = 0; e.deadT = Math.max(3, s); e.o.visible = false } } }
   spawnCity(id);
   $i('mapname').textContent = mp.n; $i('mapname').className = mp.n.length > 22 ? 'xl' : mp.n.length > 16 ? 'lg' : ''; const ma = $i('maparea'); ma.innerHTML = '<b>' + esc(mp.n) + '</b>' + (mp.lv ? '<small>Nivel ' + mp.lv + (mp.tipo === 'mazmorra' || /cripta|gruta|templo/.test(id) ? ' · Mazmorra' : ' · Campo') + '</small>' : '<small>Ciudad · zona segura</small>'); ma.style.opacity = 1; document.body.classList.add('llega'); clearTimeout(G.llT); G.llT = setTimeout(() => { ma.style.opacity = 0; document.body.classList.remove('llega') }, 2200);
-  log('Entras a ' + mp.n + '.', 'sys'); S.seen[id] = 1; save(); updQuest();
+  if (!GFX.movil) log('Entras a ' + mp.n + '.', 'sys'); S.seen[id] = 1; save(); updQuest();
 }
 
 // ---------------- misiones y caminata automática ----------------
@@ -770,7 +772,7 @@ let _carril = 0;
 // Seis carriles en abanico; el texto va por tiempo real (no por cuadros) y nunca hay más de 7 a la vez: si llegan más, se va el más viejo.
 const CARRIL = [[0, 0], [-1, .55], [1, .55], [-.55, 1.15], [.55, 1.15], [0, 1.7]];
 function floatTxt(x, y, z, t, c) {
-  const mov = GFX.movil, p = new T.Vector3(x, G.W.H(x, z) + y, z), mio = /hurt|heal|cura|xp|combo/.test(c || ''), l = CARRIL[_carril = (_carril + 1) % 6], ax = mov ? 58 : 78, ay = mov ? 24 : 32, big = c === 'crit' || c === 'alerta';
+  const mov = GFX.movil, p = new T.Vector3(x, G.W.H(x, z) + y, z), mio = /hurt|heal|cura|xp|combo/.test(c || ''), l = CARRIL[_carril = (_carril + 1) % 6], ax = mov ? 74 : 92, ay = mov ? 26 : 34, big = c === 'crit' || c === 'alerta';
   const dx = l[0] * ax + rnd(-5, 5), dy = mio ? -6 : l[1] * ay, k = big ? 1.1 : .85, el = document.createElement('div'); el.className = 'dmg ' + (c || ''); el.textContent = typeof t === 'number' ? t.toLocaleString('es') : t; OV.appendChild(el);
   while (G.dmg.length >= (mov ? 7 : 10)) { const v = G.dmg.shift(); v.el.remove() } G.dmg.push({ el, p, t: 0, dx, dy, k, big }) }
 let hudT = 0;
@@ -797,7 +799,7 @@ function updTags() {
   // zonas de la pantalla con paneles: ningún nombre, globo ni signo se monta encima
   const w = innerWidth, h = innerHeight, q = QUESTS[S.q], vis = []; if (!updTags.z || (updTags.n = (updTags.n || 0) + 1) % 30 === 0) updTags.z = [...document.querySelectorAll('#menu,#quest,#me,#mapbox,#act>*,#chat,#jefeBar.on')].map(n => n.getBoundingClientRect()).filter(r => r.width).map(r => [r.left, r.top, r.right, r.bottom]);
   for (const e of G.ents) {
-    const tg = e.tag; if (!e.o.visible || !e.o.parent || dist(e, G.me) > 48 || e.dead || e.d && e.d.boss && e === G.tgt && $i('jefeBar') && $i('jefeBar').classList.contains('on')) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue }
+    const tg = e.tag; if (!e.o.visible || !e.o.parent || dist(e, G.me) > 48 || e.dead || e === G.me && (e.inCombat > 0 || G.tgt && !G.tgt.dead && dist(G.tgt, e) < 6) || e.d && e.d.boss && e === G.tgt && $i('jefeBar') && $i('jefeBar').classList.contains('on')) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue }
     const gy = e.o.position.y; _v.set(e.x, gy - .05, e.z).project(cam); if (_v.z > 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) { tg.style.display = 'none'; e.hd && (e.hd.style.display = 'none'); continue }
     tg.style.display = ''; tg.style.left = ((_v.x + 1) / 2 * w) + 'px'; tg.style.top = ((1 - _v.y) / 2 * h) + 'px';
     let html, head = '', cls;

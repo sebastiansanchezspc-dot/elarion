@@ -83,20 +83,24 @@ const PAISAJE = (() => {
   // qué rincones tiene cada campo y sus colores
   const B = {
     pradera: { l: ['jardin', 'granja', 'pozo', 'penas', 'campo', 'jardin', 'ruinas', 'guardia'], far: 1 },
-    bosque: { l: ['setas', 'lenero', 'ruinas', 'penas', 'campo', 'setas', 'tumbas'], arb: 'arbusto_oscuro', luz: '#8fffc0', far: 1, piedra: '#aeb5a2', vc: '#a2a890' },
-    dunas: { l: ['oasis', 'caravana', 'cactus', 'huesos', 'ruinas', 'cactus'], piedra: '#e0b070', mata: '#c09048', vc: '#e6bd84', luz: '#ffc85a' },
-    pantano: { l: ['setas', 'tumbas', 'huesos', 'ruinas', 'setas', 'lenero'], seta: '#7ab81e', arb: 'arbusto_oscuro', luz: '#9aff6a', vc: '#8a9478', piedra: '#8d9676' },
+    bosque: { hito: 'ruinas', l: ['setas', 'lenero', 'ruinas', 'penas', 'campo', 'setas', 'tumbas'], arb: 'arbusto_oscuro', luz: '#8fffc0', far: 1, piedra: '#aeb5a2', vc: '#a2a890' },
+    dunas: { hito: 'oasis', l: ['oasis', 'caravana', 'cactus', 'huesos', 'ruinas', 'cactus'], piedra: '#e0b070', mata: '#c09048', vc: '#e6bd84', luz: '#ffc85a' },
+    pantano: { hito: 'ruinas', l: ['setas', 'tumbas', 'huesos', 'ruinas', 'setas', 'lenero'], seta: '#7ab81e', arb: 'arbusto_oscuro', luz: '#9aff6a', vc: '#8a9478', piedra: '#8d9676' },
     picos: { l: ['cristales', 'campo', 'ruinas', 'guardia', 'penas', 'cristales'], cri: '#8fdcff', arb: 'arbusto_oscuro', luz: '#8fdcff' },
-    estepa: { l: ['menhires', 'costillas', 'campo', 'menhires', 'penas', 'costillas', 'guardia'], vc: '#e0c8a0', luz: '#ffc860', tela: '#a8402a', arb: 'arbusto1', mata: '#c8a050', kt: 'estepa', tron: 'tronco_seco' },
-    selva: { l: ['raices', 'guardianes', 'reinas', 'raices', 'campo', 'ruinas', 'reinas', 'penas'], vc: '#a8b89a', luz: '#ffd070', tela: '#2f7a5c', arb: 'arbusto1', mata: '#7fb088', piedra: '#a8b89a' },
+    estepa: { hito: 'menhires', l: ['menhires', 'costillas', 'campo', 'menhires', 'penas', 'costillas', 'guardia'], vc: '#e0c8a0', luz: '#ffc860', tela: '#a8402a', arb: 'arbusto1', mata: '#c8a050', kt: 'estepa', tron: 'tronco_seco' },
+    selva: { hito: 'guardianes', l: ['raices', 'guardianes', 'reinas', 'raices', 'campo', 'ruinas', 'reinas', 'penas'], vc: '#a8b89a', luz: '#ffd070', tela: '#2f7a5c', arb: 'arbusto1', mata: '#7fb088', piedra: '#a8b89a' },
     cristalnegro: { l: ['pilonos', 'vidriales', 'reyes', 'obeliscos', 'acacias', 'vidriales', 'obeliscos', 'pilonos', 'huesos', 'acacias'], vc: '#d8ac88', luz: '#ffc860', tela: '#2a4a8c', arb: 'arbusto1', mata: '#c0a468', piedra: '#c8987a', far: 1, fk: 'vidrio' },
-    eclipse: { l: ['lunas', 'heraldos', 'rondas', 'calendario', 'sauces', 'vigias', 'rondas', 'lunas', 'campo', 'sauces', 'heraldos', 'vigias'], vc: '#b4acc4', luz: '#ffd8a0', tela: '#8a2438', arb: 'arbusto1', mata: '#a05c70', piedra: '#a8a0b8', far: 1, fk: 'eclipse' },
+    eclipse: { hito: 'lunas', l: ['lunas', 'heraldos', 'rondas', 'calendario', 'sauces', 'vigias', 'rondas', 'lunas', 'campo', 'sauces', 'heraldos', 'vigias'], vc: '#b4acc4', luz: '#ffd8a0', tela: '#8a2438', arb: 'arbusto1', mata: '#a05c70', piedra: '#a8a0b8', far: 1, fk: 'eclipse' },
     corona: { l: ['espadones', 'aurios', 'manos', 'arcosrey', 'yelmos', 'estelas', 'coronas', 'aurios', 'espadones', 'manos', 'arcosrey', 'yelmos'], vc: '#e4dac4', luz: '#ffd890', tela: '#24408c', arb: 'arbusto1', mata: '#7ca060', piedra: '#c8bca4', far: 1, fk: 'corona' },
     marhelado: { l: ['galeones', 'corales', 'olas', 'faros', 'ballenas', 'mastiles', 'corales', 'proas', 'galeones', 'olas', 'ballenas', 'corales', 'faros', 'mastiles'], vc: '#b8ccd0', luz: '#ffc87a', tela: '#2c3a4c', arb: 'arbusto1', mata: '#8aa0a8', piedra: '#9cc4cc', far: 1, fk: 'helado' },
     aeris: { l: ['templete', 'molinos', 'arcos', 'armilares', 'cielos', 'arcos', 'campo', 'templete', 'cielos', 'molinos'], vc: '#e0dce8', luz: '#a8e4ff', tela: '#3f6fc0', arb: 'arbusto1', mata: '#8cc0a0', piedra: '#d0ccdc', far: 1, fk: 'aeris' },
     ceniza: { l: ['cristales', 'huesos', 'ruinas', 'tumbas', 'penas', 'guardia'], cri: '#ff5a1a', piedra: '#5a4a46', mata: '#5a4030', vc: '#5a4a46', luz: '#ff7a2a', tela: '#7a1a14' },
   };
   function planear(id, mp) { const b = B[id]; if (!b) return []; const R = rng(mp.seed * 31 + 5), out = [], W = mp.w, Hh = mp.h; let t = 0;
+    // el primer rincón es el hito del mapa y se ve al llegar: delante de la entrada, hacia el centro, al lado del camino
+    if (b.hito) { const [sx, sz] = mp.spawn; let q = null; for (let i = 0; i < 150 && !q; i++) { const a = Math.PI + (i % 2 ? 1 : -1) * Math.ceil((i % 15) / 2) * .13, r = 11 + Math.floor(i / 15) * 1.2, x = sx + Math.sin(a) * r, z = sz + Math.cos(a) * r;   // la cámara mira al norte: arriba al centro es donde no hay botones
+      if (distCaminos(mp, x, z) > 7.4 && Math.abs(x) < W / 2 - 14 && Math.abs(z) < Hh / 2 - 14 && !mp.portales.some(p => Math.hypot(p.x - x, p.z - z) < 13) && !(mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 8) && !(mp.simas && mp.simas.some(s => Math.hypot(s[0] - x, s[1] - z) < s[2] * 1.15 + 8))) q = { x, z } }
+      if (q) out.push({ x: q.x, z: q.z, k: b.hito, r: 6.4, tierra: 0, a: Math.atan2(sx - q.x, sz - q.z) }) }
     while (out.length < 34 && t++ < 2600) { const x = (R() - .5) * (W - 34), z = (R() - .5) * (Hh - 34), d = distCaminos(mp, x, z); if (d < 11 || (out.length < 18 && d > 21)) continue;   // primero los que se ven desde el camino
       if (mp.portales.some(p => Math.hypot(p.x - x, p.z - z) < 17) || Math.hypot(mp.spawn[0] - x, mp.spawn[1] - z) < 13) continue; if (mp.lago && Math.hypot(x - mp.lago.x, z - mp.lago.z) < mp.lago.r + 9) continue; if (mp.claro && Math.hypot(x - mp.claro.x, z - mp.claro.z) < mp.claro.r + 8) continue;
       if (mp.simas && mp.simas.some(s => Math.hypot(s[0] - x, s[1] - z) < s[2] * 1.15 + 9)) continue; if (mp.vacio && Math.min(W / 2 - Math.abs(x), Hh / 2 - Math.abs(z)) < 23) continue; if (out.some(o => Math.hypot(o.x - x, o.z - z) < 23)) continue; const k = b.l[out.length % b.l.length]; out.push({ x, z, k, r: 6.4, tierra: k === 'campo' ? 6 : /granja|caravana|tumbas|pozo|guardia/.test(k) ? 4.6 : 0, a: R() * 6.28 }) }

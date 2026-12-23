@@ -26,7 +26,7 @@
     cortesana: { b: 'espectro', d: '#1c2c60', l: '#a8c4f8', glow: '#ffd8a0' }, leon_marmol: { b: 'lobo', d: '#5a5046', l: '#b8ac98', glow: '#ffc86a' }, serafon: { b: 'alfa', d: '#5a3814', l: '#c88e40', glow: '#ffc24a' }, elarion: { b: 'varkh', d: '#1a1c30', l: '#f4e0b0', glow: '#ffd27a' },
   });
   for (const k in M) if (!MOBGLB.ids.includes(k)) MOBGLB.ids.push(k);
-  Object.assign(MH, { ciervo_alba: 2.5, aguila_estandarte: 2.4, centinela_cumbre: 2.9, cortesana: 2.7, leon_marmol: 2.9, serafon: 4.7, elarion: 5.1 });
+  Object.assign(MH, { ciervo_alba: 2.5, aguila_estandarte: 2.4, centinela_cumbre: 2.9, cortesana: 2.7, leon_marmol: 2.9, serafon: 5.2, elarion: 7.4 });
   for (const k in M) { MOBX[k] = M[k].x; delete M[k].x; const v = MOBGLB.VAR[k]; if (MATK[v.b]) MATK[k] = Object.assign({}, MATK[v.b], { c: v.glow || v.l }) }
   MATK.elarion = Object.assign({}, MATK.varkh, { c: '#ffd27a', s: ['pound', 'crystalrain', .5] });
   Object.assign(CARDS, {
@@ -47,8 +47,8 @@
     deco: { aurio: 96, aurio_alto: 40, pua: 16, roca_corona: 60, mata_alba: 130, estrella: 760, estela: 10, columna_rey: 12, estandarte_rey: 16 },
     spawn: [-92, 0] };
   MAPAS.trono = { n: 'Trono de Elarion', tipo: 'mazmorra', estilo: 'salas', kits: ['trono'], w: 100, h: 150, seed: 179, amp: 0, lv: '115–120',
-    cielo: ['#1c2c58', '#e8a88c'], niebla: ['#4a4a6c', 34, 128], sol: .74, solC: '#ffe4c4', luz: '#ffdc9c', mota: '#ffe8b8', antorcha: '#ffc870', piedra: '#9a8e78', muro: '#f4e8d0', estandarte: '#24408c', alfombra: '#1c3270', alfombraA: 6, runa: '#ffd890', bronce: '#b0843c',
-    suelo: ['#6a604e', '#7c705c'], camino: '#8a7e68',
+    cielo: ['#1c2c58', '#e8a88c'], niebla: ['#4a4a6c', 34, 128], sol: .74, solC: '#fff2e2', luz: '#c4ccf0', expo: .9, mota: '#ffe8b8', antorcha: '#ffc870', piedra: '#75748c', muro: '#f4e8d0', estandarte: '#24408c', alfombra: '#1c3270', alfombraA: 6, runa: '#ffd890', bronce: '#b0843c',
+    suelo: ['#4c4c62', '#5a5a74'], camino: '#6a6880',
     caminos: [[[0, 75], [0, -75]]],
     portales: [{ x: 0, z: 70, a: 'corona', tx: 0, tz: -92, n: 'Corona del Mundo' }],
     mobs: [['cortesana', 14], ['leon_marmol', 12], ['elarion', 1, { x: 0, z: -58 }]],
