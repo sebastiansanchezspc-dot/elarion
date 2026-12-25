@@ -45,7 +45,7 @@
   addEventListener('load', () => { if (!perdido) pon(0) });
 })();
 </script>
-<script src="ui/registro.js?v=20270112e"></script>
+<script src="ui/registro.js?v=20270112f"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crónicas de Elarion</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="app/pestana48.png"><link rel="apple-touch-icon" href="app/iphone180.png">
@@ -388,29 +388,29 @@ body.touch #log{height:84px}
 #quest .qh{background:linear-gradient(90deg,rgba(150,100,25,.95),rgba(90,60,15,.6) 60%,rgba(90,60,15,0));border-left:3px solid #fff0b8;box-shadow:inset 0 1px 0 rgba(255,240,200,.35);text-shadow:0 1px 2px #000}
 #quest .go{background:linear-gradient(#fff0b0,#e3b452 45%,#9a6a1c);border:1px solid #0b0804;box-shadow:0 2px 6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.7);font-family:var(--f-tit);font-weight:800}
 </style>
-<link rel="stylesheet" href="ui/cristal.css?v=20270112e">
-<link rel="stylesheet" href="ui/forja.css?v=20270112e">
-<link rel="stylesheet" href="ui/tipo.css?v=20270112e">
-<link rel="stylesheet" href="ui/era.css?v=20270112e">
-<link rel="stylesheet" href="ui/vista.css?v=20270112e">
-<link rel="stylesheet" href="ui/progreso.css?v=20270112e">
-<link rel="stylesheet" href="ui/nw.css?v=20270112e">
-<link rel="stylesheet" href="ui/misiones.css?v=20270112e">
-<link rel="stylesheet" href="ui/tinta.css?v=20270112e">
-<link rel="stylesheet" href="ui/equipo.css?v=20270112e">
-<link rel="stylesheet" href="ui/celu.css?v=20270112e">
-<link rel="stylesheet" href="ui/camino.css?v=20270112e">
-<link rel="stylesheet" href="ui/mando.css?v=20270112e">
-<link rel="stylesheet" href="ui/ventana.css?v=20270112e">
-<link rel="stylesheet" href="ui/hoja.css?v=20270112e">
-<link rel="stylesheet" href="ui/sendas.css?v=20270112e">
-<link rel="stylesheet" href="ui/registro.css?v=20270112e">
-<link rel="stylesheet" href="ui/aura.css?v=20270112e">
-<link rel="stylesheet" href="ui/familia.css?v=20270112e">
-<link rel="stylesheet" href="ui/epico.css?v=20270112e">
-<link rel="stylesheet" href="ui/cumbre.css?v=20270112e">
-<link rel="stylesheet" href="ui/calendario.css?v=20270112e">
-<link rel="stylesheet" href="ui/noche.css?v=20270112e"><link rel="stylesheet" href="ui/escena.css?v=20270112e">
+<link rel="stylesheet" href="ui/cristal.css?v=20270112f">
+<link rel="stylesheet" href="ui/forja.css?v=20270112f">
+<link rel="stylesheet" href="ui/tipo.css?v=20270112f">
+<link rel="stylesheet" href="ui/era.css?v=20270112f">
+<link rel="stylesheet" href="ui/vista.css?v=20270112f">
+<link rel="stylesheet" href="ui/progreso.css?v=20270112f">
+<link rel="stylesheet" href="ui/nw.css?v=20270112f">
+<link rel="stylesheet" href="ui/misiones.css?v=20270112f">
+<link rel="stylesheet" href="ui/tinta.css?v=20270112f">
+<link rel="stylesheet" href="ui/equipo.css?v=20270112f">
+<link rel="stylesheet" href="ui/celu.css?v=20270112f">
+<link rel="stylesheet" href="ui/camino.css?v=20270112f">
+<link rel="stylesheet" href="ui/mando.css?v=20270112f">
+<link rel="stylesheet" href="ui/ventana.css?v=20270112f">
+<link rel="stylesheet" href="ui/hoja.css?v=20270112f">
+<link rel="stylesheet" href="ui/sendas.css?v=20270112f">
+<link rel="stylesheet" href="ui/registro.css?v=20270112f">
+<link rel="stylesheet" href="ui/aura.css?v=20270112f">
+<link rel="stylesheet" href="ui/familia.css?v=20270112f">
+<link rel="stylesheet" href="ui/epico.css?v=20270112f">
+<link rel="stylesheet" href="ui/cumbre.css?v=20270112f">
+<link rel="stylesheet" href="ui/calendario.css?v=20270112f">
+<link rel="stylesheet" href="ui/noche.css?v=20270112f"><link rel="stylesheet" href="ui/escena.css?v=20270112f"><link rel="stylesheet" href="ui/portada.css?v=20270112f">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -448,8 +448,10 @@ body.touch #log{height:84px}
 <div id="win" class="pan win" hidden><header><h3 id="wt"></h3><button id="wx" aria-label="Cerrar">×</button></header><div class="body" id="wb"></div></div>
 <div id="lvup"></div><div id="maparea"></div><div id="toast"></div>
 
+<div id="tapa" role="button" tabindex="0" aria-label="Entrar a Elarion"><div class="pt" data-id="titulo"><img class="pt-c pt-f" src="arte/ld/titulo_f.webp?v=1" alt="" fetchpriority="high" onload="this.classList.add('va')"><img class="pt-c pt-b" src="arte/ld/titulo_b.webp?v=1" alt="" onload="this.classList.add('va')"><img class="pt-c pt-h" src="arte/ld/titulo_h.webp?v=1" alt="" onload="this.classList.add('va');this.parentNode.classList.add('pt-ya')"><div class="pt-luz"></div></div>
+  <div class="tp-t"><span>Crónicas de</span><b>Elarion</b></div><div class="tp-e">Cargando…</div><div class="tp-b"><i></i></div></div>
 <div id="start">
-  <script>document.getElementById('start').style.backgroundImage = 'url(arte/inicio.jpg?v=3)'</script>
+  <div class="pt" id="stF"></div>
   <h1>Elarion</h1>
   <p id="stLug"></p>
   <div class="desc" id="clsDesc"></div>
@@ -459,7 +461,7 @@ body.touch #log{height:84px}
   <script>document.currentScript.insertAdjacentHTML('afterend', REGISTRO.etiqueta())</script>
 </div>
 <div id="load" hidden>
-  <div class="ld-a"></div>
+  <div class="pt" id="ldA"></div>
   <div class="lb"><div class="where" id="ldw"></div><div class="tip" id="ldtip"></div></div>
   <div class="ld-p"><i id="ldb" style="transform:scaleX(0)"></i></div><div class="row"><span id="ldt"></span><span id="ldp"></span></div>
 </div>
@@ -475,61 +477,62 @@ body.touch #log{height:84px}
 <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
 <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-<script src="data.js?v=20270112e"></script>
-<script src="progresion.js?v=20270112e"></script>
-<script src="balance.js?v=20270112e"></script>
+<script src="data.js?v=20270112f"></script>
+<script src="progresion.js?v=20270112f"></script>
+<script src="balance.js?v=20270112f"></script>
 <script>var R,scene,cam,root,ticks=[],model=null,parts={epic:true};</script>
-<script src="motor.js?v=20270112e"></script>
-<script src="clases.js?v=20270112e"></script>
-<script src="pintura.js?v=20270112e"></script>
-<script src="ascenso.js?v=20270112e"></script>
-<script src="armas.js?v=20270112e"></script>
-<script src="alas.js?v=20270112e"></script>
-<script src="adornos.js?v=20270112e"></script>
-<script src="adornos2.js?v=20270112e"></script>
-<script src="arsenal.js?v=20270112e"></script>
-<script src="etapas.js?v=20270112e"></script>
-<script src="ui/tinta.js?v=20270112e"></script>
-<script src="anima.js?v=20270112e"></script>
-<script src="graficos.js?v=20270112e"></script>
-<script src="bestias.js?v=20270112e"></script>
-<script src="bestias2.js?v=20270112e"></script>
-<script src="bestias3.js?v=20270112e"></script><script src="bestias4.js?v=20270112e"></script><script src="bestias5.js?v=20270112e"></script><script src="bestias6.js?v=20270112e"></script><script src="bestias7.js?v=20270112e"></script><script src="bestias8.js?v=20270112e"></script><script src="bestias9.js?v=20270112e"></script><script src="bestias10.js?v=20270112e"></script>
-<script src="monstruos.js?v=20270112e"></script>
-<script src="trajes3d.js?v=20270112e"></script>
-<script src="mundo.js?v=20270112e"></script>
-<script src="paisaje.js?v=20270112e"></script>
-<script src="mazmorra.js?v=20270112e"></script>
-<script src="ui/ico/lista.js?v=20270112e"></script>
-<script src="ui/ico/eq/lista.js?v=20270112e"></script>
-<script src="ui/glifos.js?v=20270112e"></script>
-<script src="ui/emblemas.js?v=20270112e"></script>
-<script src="ui/emblemas2.js?v=20270112e"></script>
-<script src="ui/emblemas_menu.js?v=20270112e"></script>
-<script src="ui/ico/sk/pintadas.js?v=20270112e"></script>
-<script src="iconos.js?v=20270112e"></script>
-<script src="ui.js?v=20270112e"></script>
-<script src="ui/progreso.js?v=20270112e"></script>
-<script src="ui/inicio.js?v=20270112e"></script>
-<script src="juego.js?v=20270112e"></script>
-<script src="jugo.js?v=20270112e"></script>
-<script src="epico3d.js?v=20270112e"></script>
-<script src="torre.js?v=20270112e"></script><script src="cara.js?v=20270112e"></script><script src="marismas.js?v=20270112e"></script><script src="estepa.js?v=20270112e"></script><script src="selva.js?v=20270112e"></script><script src="aeris.js?v=20270112e"></script><script src="cristalnegro.js?v=20270112e"></script><script src="eclipse.js?v=20270112e"></script><script src="marhelado.js?v=20270112e"></script><script src="corona.js?v=20270112e"></script><script src="estaciones.js?v=20270112e"></script>
-<script src="forja.js?v=20270112e"></script>
-<script src="hazanas.js?v=20270112e"></script>
-<script src="ui/piezas_salon.js?v=20270112e"></script>
-<script src="ui/salones3d.js?v=20270112e"></script>
-<script src="ui/salones.js?v=20270112e"></script>
-<script src="ui/fondos.js?v=20270112e"></script>
-<script src="ui/heroe.js?v=20270112e"></script>
-<script src="ui/camino.js?v=20270112e"></script>
-<script src="ui/misiones.js?v=20270112e"></script>
-<script src="ui/escena.js?v=20270112e"></script><script src="ui/vista.js?v=20270112e"></script>
-<script src="ui/familia.js?v=20270112e"></script>
-<script src="ui/epico.js?v=20270112e"></script>
-<script src="ui/hoja.js?v=20270112e"></script>
-<script src="cartas.js?v=20270112e"></script>
-<script src="cumbre.js?v=20270112e"></script><script src="titulos.js?v=20270112e"></script><script src="monturas.js?v=20270112e"></script><script src="arena.js?v=20270112e"></script><script src="ui/compartir.js?v=20270112e"></script><script src="ui/calendario.js?v=20270112e"></script><script src="sonido.js?v=20270112e"></script><script src="ui/noche.js?v=20270112e"></script><script src="ui/app.js?v=20270112e"></script>
-<script src="ui/agenda.js?v=20270112e"></script><script src="grupo.js?v=20270112e"></script><script src="ui/amigos.js?v=20270112e"></script><script src="ui/diario.js?v=20270112e"></script><script src="peligros.js?v=20270112e"></script><script src="salas.js?v=20270112e"></script><script src="tramos.js?v=20270112e"></script><script src="vigilia.js?v=20270112e"></script><script src="esquiva.js?v=20270112e"></script><script src="ui/rescate.js?v=20270112e"></script>
+<script src="motor.js?v=20270112f"></script>
+<script src="clases.js?v=20270112f"></script>
+<script src="pintura.js?v=20270112f"></script>
+<script src="ascenso.js?v=20270112f"></script>
+<script src="armas.js?v=20270112f"></script>
+<script src="alas.js?v=20270112f"></script>
+<script src="adornos.js?v=20270112f"></script>
+<script src="adornos2.js?v=20270112f"></script>
+<script src="arsenal.js?v=20270112f"></script>
+<script src="etapas.js?v=20270112f"></script>
+<script src="ui/tinta.js?v=20270112f"></script>
+<script src="anima.js?v=20270112f"></script>
+<script src="graficos.js?v=20270112f"></script>
+<script src="bestias.js?v=20270112f"></script>
+<script src="bestias2.js?v=20270112f"></script>
+<script src="bestias3.js?v=20270112f"></script><script src="bestias4.js?v=20270112f"></script><script src="bestias5.js?v=20270112f"></script><script src="bestias6.js?v=20270112f"></script><script src="bestias7.js?v=20270112f"></script><script src="bestias8.js?v=20270112f"></script><script src="bestias9.js?v=20270112f"></script><script src="bestias10.js?v=20270112f"></script>
+<script src="monstruos.js?v=20270112f"></script>
+<script src="trajes3d.js?v=20270112f"></script>
+<script src="mundo.js?v=20270112f"></script>
+<script src="paisaje.js?v=20270112f"></script>
+<script src="mazmorra.js?v=20270112f"></script>
+<script src="ui/ico/lista.js?v=20270112f"></script>
+<script src="ui/ico/eq/lista.js?v=20270112f"></script>
+<script src="ui/glifos.js?v=20270112f"></script>
+<script src="ui/emblemas.js?v=20270112f"></script>
+<script src="ui/emblemas2.js?v=20270112f"></script>
+<script src="ui/emblemas_menu.js?v=20270112f"></script>
+<script src="ui/ico/sk/pintadas.js?v=20270112f"></script>
+<script src="iconos.js?v=20270112f"></script>
+<script src="ui/portada.js?v=20270112f"></script>
+<script src="ui.js?v=20270112f"></script>
+<script src="ui/progreso.js?v=20270112f"></script>
+<script src="ui/inicio.js?v=20270112f"></script>
+<script src="juego.js?v=20270112f"></script>
+<script src="jugo.js?v=20270112f"></script>
+<script src="epico3d.js?v=20270112f"></script>
+<script src="torre.js?v=20270112f"></script><script src="cara.js?v=20270112f"></script><script src="marismas.js?v=20270112f"></script><script src="estepa.js?v=20270112f"></script><script src="selva.js?v=20270112f"></script><script src="aeris.js?v=20270112f"></script><script src="cristalnegro.js?v=20270112f"></script><script src="eclipse.js?v=20270112f"></script><script src="marhelado.js?v=20270112f"></script><script src="corona.js?v=20270112f"></script><script src="estaciones.js?v=20270112f"></script>
+<script src="forja.js?v=20270112f"></script>
+<script src="hazanas.js?v=20270112f"></script>
+<script src="ui/piezas_salon.js?v=20270112f"></script>
+<script src="ui/salones3d.js?v=20270112f"></script>
+<script src="ui/salones.js?v=20270112f"></script>
+<script src="ui/fondos.js?v=20270112f"></script>
+<script src="ui/heroe.js?v=20270112f"></script>
+<script src="ui/camino.js?v=20270112f"></script>
+<script src="ui/misiones.js?v=20270112f"></script>
+<script src="ui/escena.js?v=20270112f"></script><script src="ui/vista.js?v=20270112f"></script>
+<script src="ui/familia.js?v=20270112f"></script>
+<script src="ui/epico.js?v=20270112f"></script>
+<script src="ui/hoja.js?v=20270112f"></script>
+<script src="cartas.js?v=20270112f"></script>
+<script src="cumbre.js?v=20270112f"></script><script src="titulos.js?v=20270112f"></script><script src="monturas.js?v=20270112f"></script><script src="arena.js?v=20270112f"></script><script src="ui/compartir.js?v=20270112f"></script><script src="ui/calendario.js?v=20270112f"></script><script src="sonido.js?v=20270112f"></script><script src="ui/noche.js?v=20270112f"></script><script src="ui/app.js?v=20270112f"></script>
+<script src="ui/agenda.js?v=20270112f"></script><script src="grupo.js?v=20270112f"></script><script src="ui/amigos.js?v=20270112f"></script><script src="ui/diario.js?v=20270112f"></script><script src="peligros.js?v=20270112f"></script><script src="salas.js?v=20270112f"></script><script src="tramos.js?v=20270112f"></script><script src="vigilia.js?v=20270112f"></script><script src="esquiva.js?v=20270112f"></script><script src="ui/rescate.js?v=20270112f"></script>
 </body>
 </html>

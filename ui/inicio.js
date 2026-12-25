@@ -34,11 +34,11 @@ const INICIO = (() => {
     for (const e of E) { if (!e.g) continue; e.n = Math.min(1, e.n + dt * 2.2); e.f += ((e.id === sel ? 1 : 0) - e.f) * Math.min(1, dt * 7); e.o.scale.setScalar(e.k * (.84 + e.f * .14) * (.7 + .3 * (1 - Math.pow(1 - e.n, 3)))); e.o.position.z = e.f * .6; e.o.rotation.y = -e.x0 * .12 + Math.sin(t / 2400) * .1 * e.f;
       try { charTick(e, t / 1000, dt) } catch (x) {} for (const f of e.ticks) f(t / 1000, dt) }
     if (br) { const p = br.geometry.attributes.position, a = p.array; for (let i = 0; i < p.count; i++) { a[i * 3 + 1] += dt * (.1 + i % 5 * .05); a[i * 3] += Math.sin(t / 900 + i) * dt * .06; if (a[i * 3 + 1] > 2.7) a[i * 3 + 1] = -2.7 } p.needsUpdate = true }
-    rr.render(sc, cm);
+    if (!PORTADA.tapada || E.some(e => e.g && e.n < 1)) rr.render(sc, cm);   // detrás de la portada sólo se dibuja mientras aparecen
   }
 
   // ---------- pantallas ----------
-  const precarga = m => { new Image().src = `arte/mapa_${MAPAS[m] ? m : 'lumen'}.jpg?v=${CARGA_V}` };
+  const precarga = m => PORTADA.precarga(MAPAS[m] ? m : 'lumen');
   const lugar = s => (MAPAS[s.map] || MAPAS.lumen).n, nCls = k => (ADV[k] || CL[k] || { n: '' }).n;
   const fila = (id, on, a, b) => `<button data-id="${id}" class="${on ? 'on' : ''}"><b>${es(a)}</b>${b ? `<small>${es(b)}</small>` : ''}</button>`;
   function heroes(id) {
@@ -65,5 +65,6 @@ const INICIO = (() => {
   q('#clsList').onclick = e => { const b = e.target.closest('[data-id]'); if (b) toca(b.dataset.id) };
   addEventListener('resize', () => { if (vivo) q('#clsList').style.width = ancho() + 'px' });
   function fuera() { vivo = false; tok++; if (rr) { const x = rr; rr = null; setTimeout(() => { cv.remove(); x.forceContextLoss(); x.dispose(); E = []; sc = br = sombra = null }, 300) } }   // dispose() solo no devuelve el contexto WebGL: se suelta a mano
+  PORTADA.pon(document.getElementById('stF'), 'inicio');
   return { heroes, crear, fuera, get E() { return E } };
 })();

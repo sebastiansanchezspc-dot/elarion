@@ -210,17 +210,18 @@ const TIPS = [
   'Lo que brilla (rareza, refinado, auras) solo se gana jugando. La tienda es solo apariencia.',
   'Tab elige el monstruo más cercano. Espacio ataca. Mayús esquiva.',
 ];
-let ldTipT = null;
-// cada viaje muestra una foto del lugar al que vas (ia3d/fondos.js las saca del juego)
+let ldTipT = null, ldT0 = 0;
+// cada viaje muestra la lámina del lugar al que vas (ui/portada.js); arte/mapa_*.jpg son las fotos que usan los menús de fondo
 const CARGA_V = 1;
 function showLoad(title, sub, mapId) {
   const ld = $i('load'); ld.classList.remove('out'); ld.hidden = false;
-  const a = ld.querySelector('.ld-a'); a.style.backgroundImage = `url(arte/mapa_${MAPAS[mapId] ? MAPAS[mapId].foto || mapId : 'lumen'}.jpg?v=${CARGA_V})`; a.style.animation = 'none'; void a.offsetWidth; a.style.animation = '';
+  ld.classList.toggle('der', PORTADA.pon($i('ldA'), MAPAS[mapId] ? mapId : 'lumen') && $i('ldA').classList.contains('pt-izq')); ldT0 = performance.now();
   $i('ldw').innerHTML = esc(title || '') + (sub ? `<small>${esc(sub)}</small>` : '');
   const tip = () => $i('ldtip').innerHTML = TIPS[Math.floor(Math.random() * TIPS.length)]; tip(); clearInterval(ldTipT); ldTipT = setInterval(tip, 4000);
 }
 function loadStep(k, txt) { $i('ldb').style.transform = `scaleX(${k})`; if (txt != null) $i('ldt').textContent = txt; $i('ldp').textContent = Math.round(k * 100) + '%' }
-function hideLoad() { const ld = $i('load'); loadStep(1); ld.classList.add('out'); clearInterval(ldTipT); setTimeout(() => { if (ld.classList.contains('out')) ld.hidden = true }, 500) }
+// la lámina se queda al menos segundo y medio: si el mundo ya estaba listo, que alcance a verse
+function hideLoad() { const ld = $i('load'), t0 = ldT0; loadStep(1, 'Listo'); setTimeout(() => { if (t0 !== ldT0) return; ld.classList.add('out'); clearInterval(ldTipT); setTimeout(() => { if (ld.classList.contains('out')) { ld.hidden = true; const c = $i('ldA'); c.innerHTML = ''; c.dataset.id = '' } }, 500); if (typeof G !== 'undefined' && G.map) PORTADA.vecinos(G.map) }, Math.max(0, 1500 - (performance.now() - t0))) }
 // Viaje entre mapas con su pantalla de carga (el mundo se levanta detrás).
 function travel(id, x, z) {
   if (G.traveling) return; G.traveling = true; const mp = MAPAS[id];

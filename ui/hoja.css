@@ -189,8 +189,6 @@ html:root:root #start .mini{left:0!important;right:0!important;bottom:calc(1px +
 
 /* ================= carga: el lugar al que llegas, y nada más ================= */
 html:root:root #load{background:#141a38!important;overflow:hidden}
-#load .ld-a{position:absolute;inset:-2%;background:center 60%/cover;animation:ldZ 12s ease-out both}@keyframes ldZ{from{transform:scale(1.07)}to{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){#load .ld-a{animation:none}}
 html:root:root #load::before{z-index:1;background:linear-gradient(180deg,rgba(16,21,50,.2),rgba(16,21,50,0) 30%,rgba(16,21,50,0) 48%,rgba(16,21,50,.82))!important}
 html:root:root #load .lb{z-index:2;left:max(26px,calc(var(--sl) + 10px))!important;right:max(26px,calc(var(--sr) + 10px))!important;bottom:calc(38px + var(--sb))!important;transform:none!important;width:auto!important;display:block!important}
 html:root:root #load .where{font:700 clamp(30px,4.6vw,56px)/1.05 var(--f-tit)!important;color:#fff!important;text-shadow:0 2px 12px rgba(14,20,52,.7)!important}html:root:root #load .where small{display:block;margin-top:3px;font:600 16px/1.2 var(--f-ui)!important;color:#ffe29a!important}

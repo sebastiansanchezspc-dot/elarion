@@ -1083,5 +1083,5 @@ function regreso(vis) {
     <button class="go">Recibir</button></div>`;
   document.body.appendChild(d); d.querySelector('button').onclick = () => { gainXp(xp); S.z += zn; save(); updHud(true); log('Recompensa de regreso: +' + fmt(xp) + ' EXP, +' + fmt(zn) + ' zeny.', 'sys'); d.remove() };
 }
-INICIO.heroes();
+INICIO.heroes(); PORTADA.abre();
 window.JUEGO = { G, get S() { return S }, changeMap, talk, toggleAuto, setQAuto, useSkill };
