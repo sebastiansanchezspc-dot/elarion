@@ -1,7 +1,7 @@
 // ui/portada.js — láminas de cine (ia3d/cine_lote.py): los héroes, el jefe y el mapa de verdad del juego, renderizados juntos con la misma luz.
 // Una imagen por lugar en arte/ld/<id>_f.webp. Sólo se mueve con transform y opacity, así sigue viva aunque el juego esté levantando el mundo.
 const PORTADA = (() => {
-  const V = 2;
+  const V = 3;
   // el héroe siempre va a la izquierda: el texto se va a la derecha. Color de las brasas de cada lugar.
   const TONO = { gruta: '#a8e0ff', templo: '#90f0ff', cripta: '#9affdc', picos: '#dff4ff', norte: '#dff4ff', fortaleza: '#c8ecff', forja: '#ffb050', ceniza: '#ffa060', marisma: '#a0fff0', catacumbas: '#90f0e0', pantano: '#d8ff90', bosque: '#fff0a0', selva: '#c8ffa0', santuario: '#e0ffa0', cristalnegro: '#f0b0ff', observatorio: '#d0d4ff', eclipse: '#ff9a80', bastion: '#c8a8ff', marhelado: '#e0f0ff', catedral: '#a8e8ff', est_invierno: '#e0f4ff', est_primavera: '#ffd0f0' };
   const HAY = new Set(['titulo', 'inicio', 'lumen', 'pradera', 'bosque', 'pantano', 'dunas', 'ambar', 'gruta', 'templo', 'cripta', 'norte', 'picos', 'fortaleza', 'ceniza', 'forja', 'marisma', 'catacumbas', 'estepa', 'ciudadela', 'selva', 'santuario', 'aeris', 'cristalnegro', 'tumba', 'observatorio', 'eclipse', 'bastion', 'marhelado', 'catedral', 'corona', 'trono', 'est_invierno', 'est_primavera', 'est_verano', 'est_otono']);
