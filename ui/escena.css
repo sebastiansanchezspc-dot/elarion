@@ -253,3 +253,7 @@ html:root:root:root #asc .r small{font:600 13px/1 var(--f-ui)!important}html:roo
 .esc .hev-p{min-height:71px}.hev .es-fi{left:32%}
 #asc .r .i3e,#asc .r .i3f{display:none!important}
 html:root:root:root #cumbre .cu-ax small{white-space:normal!important;overflow:visible!important;line-height:1.2!important}
+/* con la barra del monstruo a la vista, el tramo de la mazmorra va debajo y no encima */
+#tramo,#vigBar{transition:top .25s}
+body.jefe :is(#tramo,#vigBar){top:calc(132px + env(safe-area-inset-top,0px))}
+@media (min-width:1000px) and (min-height:560px){body.jefe :is(#tramo,#vigBar){top:162px}}

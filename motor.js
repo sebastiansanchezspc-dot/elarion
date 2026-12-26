@@ -1574,15 +1574,40 @@ const HERO_VER=2;
 const HEROES={guardian:'guardian',arcanista:'arcanista',rastreador:'rastreador',clerigo:'clerigo',luchador:'dragon',dragon:'dragon'},HEROE_VER=3;
 function heroeOf(id,o){const z=typeof DISFRAZ!=='undefined'&&DISFRAZ[o.traje],k=z?z.b:HEROES[id];return k&&(z||!SET_FULL.includes(o.traje))?'modelos/heroes/'+k+'.glb':null}
 // tono de los héroes de una pieza: blancos sin quemar y colores algo apagados, como la pintura a mano de los RO
-function heroeTono(m){m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.8);diffuseColor.rgb*=mix(1.,.40,smoothstep(.1,.62,l));}')}}
-const heroeHL={value:.0042};// grosor del contorno (unidades del modelo)
+// Volumen: sombra suave, relieve sacado de la propia pintura, brillo donde hay acero u oro y luz de cielo en los bordes. La misma onda de las láminas de carga, sin texturas nuevas.
+function conVolumen(f,tono,bulto){return f.replace('#include <gradientmap_pars_fragment>','vec3 vCr;float vLu;vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,l);return vec3(mix(.30,1.06,smoothstep(-.30,.92,d)));}')
+  .replace('#include <color_fragment>','#include <color_fragment>\nvCr=diffuseColor.rgb;vLu=dot(vCr,vec3(.3,.59,.11));'+tono)
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+{float dz=length(vViewPosition),kb=${bulto}*clamp(1.5-dz*.055,0.,1.);if(kb>0.){float h=sqrt(max(vLu,0.));vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec2 g=clamp(vec2(dFdx(h),dFdy(h)),-.25,.25)*kb;vec3 q=abs(dt)*normal-sign(dt)*(g.x*r1+g.y*r2);if(dot(q,q)>0.)normal=normalize(q);}}`)
+  .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+{vec3 V_=normalize(vViewPosition);float mx=max(vCr.r,max(vCr.g,vCr.b)),mn=min(vCr.r,min(vCr.g,vCr.b)),sa=(mx-mn)/(mx+.001);
+float ace=(1.-smoothstep(.16,.34,sa))*smoothstep(.03,.10,vLu)*(1.-smoothstep(.42,.62,vLu)),oro=smoothstep(.40,.22,vCr.b/(vCr.r+.001))*step(vCr.b,vCr.g)*smoothstep(.10,.24,vLu)*smoothstep(.42,.58,vCr.g/(vCr.r+.001)),me=max(ace,oro);
+vec3 up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;float nu=dot(normal,up),ru=dot(reflect(-V_,normal),up);
+#if NUM_DIR_LIGHTS>0
+vec3 H_=normalize(directionalLights[0].direction+V_);float nh=max(dot(normal,H_),0.);reflectedLight.directDiffuse+=directionalLights[0].color*(pow(nh,mix(18.,70.,me))*mix(vec3(.035),diffuseColor.rgb*1.5+.10,me));
+#endif
+reflectedLight.indirectDiffuse*=.72+.40*nu;reflectedLight.indirectDiffuse+=diffuseColor.rgb*me*(smoothstep(.05,.75,ru)*.75-.10);
+float ri=pow(1.-clamp(dot(normal,V_),0.,1.),3.2);reflectedLight.indirectDiffuse+=(diffuseColor.rgb*.7+vec3(.05,.055,.07))*ri*(.35+.65*clamp(nu*.5+.5,0.,1.));}`)}
+function heroeTono(m){m.onBeforeCompile=s=>{s.fragmentShader=conVolumen(s.fragmentShader,'{float l=vLu;diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.92);diffuseColor.rgb*=mix(1.,.42,smoothstep(.1,.62,l));}','.012')};m.customProgramCacheKey=()=>'heroevol'}
+const heroeHL={value:.0015};// grosor del contorno (unidades del modelo)
 let HEROE_OUT=null;
 function heroeContorno(b){if(!HEROE_OUT){HEROE_OUT=new T.MeshBasicMaterial({color:0x1d1418,side:T.BackSide,skinning:true});HEROE_OUT.userData.done=1;HEROE_OUT.onBeforeCompile=s=>{s.uniforms.uHL=heroeHL;
     s.vertexShader='uniform float uHL;\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normalize(normal)*uHL;')}}
   const m=new T.SkinnedMesh(b.geometry,HEROE_OUT);m.name='Contorno_heroe';m.frustumCulled=false;m.castShadow=false;m.userData.contorno=1;m.bind(b.skeleton,b.bindMatrix);m.position.copy(b.position);m.quaternion.copy(b.quaternion);m.scale.copy(b.scale);b.parent.add(m);return m}
 /* La cinta del luchador venía como ala de sombrero: se aprieta contra el pelo una sola vez al cargar el cuerpo */
 function pegaCinta(g){const v=new T.Vector3();g.scene.traverse(o=>{if(!o.isSkinnedMesh)return;const k=o.skeleton,h=k.bones.findIndex(b=>b.name==='J_Bip_C_Head');if(h<0)return;const P=o.geometry.attributes.position,I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight,M=k.boneInverses[h].clone().multiply(o.bindMatrix),N=M.clone().invert();for(let i=0;i<P.count;i++){let w=0;for(const c of ['X','Y','Z','W'])if(I['get'+c](i)===h)w+=W['get'+c](i);if(w<.6)continue;v.fromBufferAttribute(P,i).applyMatrix4(M);const r=Math.hypot(v.x,v.z);if(v.y<.085||v.y>.178||r<.127)continue;const q=(.127+(r-.127)*.12)/r;v.x*=q;v.z*=q;v.applyMatrix4(N);P.setXYZ(i,v.x,v.y,v.z)}P.needsUpdate=true});return g}
-function loadGLB(url){return EFILE[url]||(EFILE[url]=new Promise((res,rej)=>new T.GLTFLoader().load(/^modelos\/heroes\//.test(url)?url+'?v='+HEROE_VER:/^modelos\/(cuerpo|sets\/)/.test(url)?url+'?v='+HERO_VER:url,res,undefined,rej)).then(g=>typeof achicaGLB==='function'?achicaGLB(g):g).then(g=>/heroes\/dragon\.glb/.test(url)?pegaCinta(g):g).catch(e=>{delete EFILE[url];throw e}))}
+// En los héroes de Meshy el antebrazo venía soldado a la cadera: al levantar el brazo quedaba una punta de piel colgando del codo. Separa los pesos y corta esos triángulos.
+function cortaCodo(g){g.scene.traverse(m=>{if(!m.isSkinnedMesh||!/heroe/i.test(m.name)||m.userData.codo)return;m.userData.codo=1;const G=m.geometry,P=G.attributes.position,I=G.index,si=G.attributes.skinIndex,sw=G.attributes.skinWeight,B=m.skeleton.bones,lado=new Int8Array(P.count),mix=new Uint8Array(P.count),V=[0,0,0,0];let H=0;for(let i=0;i<P.count;i++)H=Math.max(H,P.getY(i));
+  const tp=B.map(b=>/(UpperArm|LowerArm|Hand|Middle1)$/.test(b.name)?1:/(Hips|Spine|Leg)$|^Tela_/.test(b.name)?2:0),q=['getX','getY','getZ','getW'];
+  for(let i=0;i<P.count;i++){if(P.getY(i)>H*.605)continue;let a=0,k=0;for(let j=0;j<4;j++){const w=V[j]=sw[q[j]](i),t=tp[si[q[j]](i)];if(t===1)a+=w;else if(t===2)k+=w}lado[i]=a>k?1:2;if(a<.01||k<.01)continue;mix[i]=1;const no=a>k?2:1;let s=0;for(let j=0;j<4;j++){if(tp[si[q[j]](i)]===no)V[j]=0;s+=V[j]}if(s>0)sw.setXYZW(i,V[0]/s,V[1]/s,V[2]/s,V[3]/s)}sw.needsUpdate=true;
+  if(I){const o=[],tapa=[];for(let t=0;t<I.count;t+=3){const a=I.getX(t),b=I.getX(t+1),c=I.getX(t+2),u=lado[a],v=lado[b],w=lado[c];if((u===1||v===1||w===1)&&(u===2||v===2||w===2)){tapa.push([a,b,c]);continue}o.push(a,b,c)}
+  // pedacitos que quedaron sueltos en el corte: fuera
+  const id=new Int32Array(P.count),K=new Map();for(let i=0;i<P.count;i++){const k=(P.getX(i)*2e4|0)+','+(P.getY(i)*2e4|0)+','+(P.getZ(i)*2e4|0);if(!K.has(k))K.set(k,i);id[i]=K.get(k)}const f=i=>{while(id[i]!==i)i=id[i]=id[id[i]];return i};for(let t=0;t<o.length;t+=3){const a=f(o[t]),b=f(o[t+1]);id[b]=a;id[f(o[t+2])]=f(a)}
+  const n=new Map(),mx=new Set();for(let t=0;t<o.length;t+=3){const a=f(o[t]);n.set(a,(n.get(a)||0)+1);if(mix[o[t]]||mix[o[t+1]]||mix[o[t+2]])mx.add(a)}const lim=o.length/3*.006,z=[];for(let t=0;t<o.length;t+=3){const a=f(o[t]);if(mx.has(a)&&n.get(a)<lim)continue;z.push(o[t],o[t+1],o[t+2])}
+  // el hueco del corte se cierra con un abanico hacia su centro, del color del borde
+  const C={},cl=i=>lado[i]+(P.getX(i)>0?'d':'i'),N=[];for(const t of tapa)for(const i of t){const c=C[cl(i)]||(C[cl(i)]=[0,0,0,0]);c[0]+=P.getX(i);c[1]+=P.getY(i);c[2]+=P.getZ(i);c[3]++}for(const t of tapa)for(const L of[1,2]){const q=t.filter(i=>lado[i]===L);if(q.length!==2||mx.has(f(q[0]))&&n.get(f(q[0]))<lim||!n.has(f(q[0])))continue;const k=t.findIndex(i=>lado[i]!==L);N.push([t[(k+1)%3],t[(k+2)%3],C[cl(q[0])]])}
+  if(N.length){for(const nm in G.attributes){const A=G.attributes[nm],e=A.itemSize,B2=new A.array.constructor((A.count+N.length*3)*e);for(let i=0;i<A.count;i++)for(let j=0;j<e;j++)B2[i*e+j]=A.isInterleavedBufferAttribute?A.data.array[i*A.data.stride+A.offset+j]:A.array[i*e+j];let w=A.count*e;for(const[a,b,c]of N)for(let v=0;v<3;v++){const src=v===1&&nm!=='uv'?b:a;for(let j=0;j<e;j++)B2[w++]=v===2&&nm==='position'?c[j]/c[3]:B2[src*e+j]}G.setAttribute(nm,new T.BufferAttribute(B2,e,A.normalized))}const n0=P.count;for(let i=0;i<N.length*3;i++)z.push(n0+i)}G.setIndex(z)}});return g}
+function loadGLB(url){return EFILE[url]||(EFILE[url]=new Promise((res,rej)=>new T.GLTFLoader().load(/^modelos\/heroes\//.test(url)?url+'?v='+HEROE_VER:/^modelos\/(cuerpo|sets\/)/.test(url)?url+'?v='+HERO_VER:url,res,undefined,rej)).then(g=>typeof achicaGLB==='function'?achicaGLB(g):g).then(g=>/heroes\/dragon\.glb/.test(url)?pegaCinta(g):g).then(g=>/^modelos\/heroes\//.test(url)?cortaCodo(g):g).catch(e=>{delete EFILE[url];throw e}))}
 let ENV=null;
 function envMap(){if(ENV)return ENV;const es=new T.Scene();
   // cielo degradado y tres paneles de luz: dan el brillo y los reflejos al acero y al oro

@@ -146,7 +146,7 @@ function adoquinMt(col, rep) {
   const t = RELIEVE.adoquin(), map = t.map.clone(), nm = t.normalMap.clone(); const r = Array.isArray(rep) ? rep : [rep, rep];
   map.needsUpdate = nm.needsUpdate = true; map.repeat.set(r[0], r[1]); nm.repeat.set(r[0], r[1]);
   const m = new T.MeshStandardMaterial({ map, normalMap: nm, normalScale: new T.Vector2(1.1, 1.1), roughness: .82, metalness: 0, envMap: envMap(), envMapIntensity: .3 });
-  m.color.set(col).multiplyScalar(1.15);; /* la textura es neutra: aquí toma el tono de cada calle */ m.userData.done = 1; m.userData.lin = 1; detail(m, .5, .16); return m;
+  m.color.set(col).multiplyScalar(.93); m.color.lerp(new T.Color('#c08a5a'), .12);; /* la textura es neutra: aquí toma el tono de cada calle */ m.userData.done = 1; m.userData.lin = 1; detail(m, .62, .62); return m;
 }
 function LMt(map, o) { map = map.clone(); map.needsUpdate = true; const m = new T.MeshStandardMaterial(Object.assign({ roughness: .9, metalness: 0, map }, o || {})); map.encoding = T.sRGBEncoding; if (!(o && o.color)) m.color.setScalar(.7); m.userData.done = 1; m.userData.lin = 1; detail(m, .5, .22); return m }
 function distSeg(px, pz, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], L = dx * dx + dz * dz; let t = L ? ((px - a[0]) * dx + (pz - a[1]) * dz) / L : 0; t = Math.max(0, Math.min(1, t)); const x = a[0] + dx * t - px, z = a[1] + dz * t - pz; return Math.sqrt(x * x + z * z) }
@@ -175,7 +175,7 @@ varying vec3 vWP;
 float hnz(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hnz(i), hnz(i + vec2(1, 0)), f.x), mix(hnz(i + vec2(0, 1)), hnz(i + vec2(1, 1)), f.x), f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-{ vec2 q = vWP.xz * ${sc.toFixed(3)}; float n = vnz(q * .18) * .45 + vnz(q) * .3 + vnz(q * 3.7) * .25; diffuseColor.rgb *= 1.0 + (n - .5) * ${amt.toFixed(3)}; }`) };
+{ vec2 q = vWP.xz * ${sc.toFixed(3)}; float n = vnz(q * .18) * .45 + vnz(q) * .3 + vnz(q * 3.7) * .25; diffuseColor.rgb *= 1.0 + (n - .5) * ${amt.toFixed(3)}; diffuseColor.rgb *= mix(vec3(1.), vec3(1.05, .95, .84), smoothstep(.42, .20, n) * ${(amt > .5 ? .9 : 0).toFixed(2)}); }`) };
   m.customProgramCacheKey = () => 'det' + sc + '_' + amt; return m;
 }
 
@@ -254,7 +254,8 @@ const KIT = (() => {
       else if (/k_vc/.test(m.name) && typeof PIEDRA === 'function') PIEDRA(m);   // piedra y madera: grano real con relieve (antes manchas de medio metro, «camuflaje»)
       else DETALLE(m, { bump: .22, freq: 7, col: .14, rough: .28 });  // tejas, metal: grano fino, sin manchones
     }
-    if (/copa/.test(m.name)) { const pv = m.onBeforeCompile, pc = m.customProgramCacheKey;
+    if (/copa/.test(m.name) && typeof COPA === 'function' && !/copavieja/.test(location.search)) COPA(m);
+    else if (/copa/.test(m.name)) { const pv = m.onBeforeCompile, pc = m.customProgramCacheKey;
       m.onBeforeCompile = (sh, r) => { pv && pv.call(m, sh, r);
         sh.vertexShader = 'varying vec3 vCo;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCo = position;');
         sh.fragmentShader = `varying vec3 vCo;
@@ -299,9 +300,15 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   const falta = id => ((MAPAS[id] || {}).kits || []).filter(k => !kits[k]);
   async function load(L = NAMES) {
     await Promise.all(L.map(k => kits[k] ? 0 : new Promise(res => loader.load('modelos/mundo/kit_' + k + '.glb?v=' + KIT_VER, g => {
-      const o = {}; for (const n of g.scene.children) { n.updateMatrixWorld(true); n.traverse(c => { if (c.isMesh) { c.geometry.userData.kit = 1; mats(c).forEach(prepMat); if (mats(c).some(m => /copa/.test(m.name)) || /palmera/.test(n.name) && mats(c).some(m => /tela/.test(m.name))) alisar(c.geometry) } }); o[n.name] = n }
+      const o = {}; for (const n of g.scene.children) { n.updateMatrixWorld(true); n.traverse(c => { if (c.isMesh) { c.geometry.userData.kit = 1; mats(c).forEach(prepMat); if (mats(c).some(m => /copa/.test(m.name)) || /palmera/.test(n.name) && mats(c).some(m => /tela/.test(m.name))) alisar(c.geometry) } }); if (n.name === 'jardinera') sinBolas(n); o[n.name] = n }
       kits[k] = o; res() }, null, e => { console.warn('kit', k, e); kits[k] = {}; res() }))));
   }
+  // jardinera: las bolas de color que traía encima parecían plástico; se quitan (todo triángulo que asoma sobre la tierra) y el mapa le planta flores de verdad
+  function sinBolas(n) { n.traverse(c => { if (!c.isMesh) return; const g = c.geometry, P = g.attributes.position, ix = g.index; if (!ix) return; g.computeBoundingBox(); const e = c.matrixWorld.elements, v = new T.Vector3(), I = [], C = g.attributes.color;
+    const alto = i => v.fromBufferAttribute(P, i).applyMatrix4(c.matrixWorld).y - (n.position.y || 0), rad = i => { v.fromBufferAttribute(P, i).applyMatrix4(c.matrixWorld); return Math.hypot(v.x - n.position.x, v.z - n.position.z) };
+    for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), d = ix.getX(i + 2), r = Math.max(rad(a), rad(b), rad(d)), h = Math.max(alto(a), alto(b), alto(d)); let mx = 0, mn = 1; if (C) for (const q of [C.getX(a), C.getY(a), C.getZ(a)]) { mx = Math.max(mx, q); mn = Math.min(mn, q) }
+      if (r < 1.36 && (h > .74 || mx - mn > .12 && h > .5 && mx > .1)) continue; I.push(a, b, d) }
+    g.setIndex(I) }) }
   function get(kit, name) { return (kits[kit] || {})[name] }
   // [geometría, material, matriz relativa] de cada malla de la pieza (para instanciar)
   // 2026-12-17: las copas y flores del kit traen esferas de miles de triángulos que, repetidas cientos de veces, hundían los fps.
@@ -335,6 +342,8 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     else { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey }
     return tints[key] = c;
   }
+  const TEJA0 = { iglesia: '#40557e', forja: '#8a5040', pozo: '#7a4e36' };   // tejado de lo que se coloca sin color propio (antes quedaba blanco)
+  function sinPintar(g) { if (g.userData.gris != null) return g.userData.gris; const a = g.attributes.color; let d = 0, k = 0; if (a) for (let i = 0; i < a.count; i += Math.max(1, a.count >> 6), k++) d += Math.max(a.getX(i), a.getY(i), a.getZ(i)) - Math.min(a.getX(i), a.getY(i), a.getZ(i)); return g.userData.gris = !a || d / k < .05 }
   const CHICAS = new Set(['barril', 'caja', 'banco', 'estandarte', 'huesos', 'lapida', 'concha']);
   // coloca una pieza. o: { y, s (escala o [x,y,z]), teja, tela, vc (tiñe la piedra/madera), sombra }
   function put(p, kit, name, x, z, ry = 0, o = {}) {
@@ -342,6 +351,7 @@ float cn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     const s = o.s || 1; Array.isArray(s) ? c.scale.set(...s) : c.scale.setScalar(s);
     const sombra = o.sombra ?? !CHICAS.has(name);
     c.traverse(n => { if (!n.isMesh) return; n.castShadow = sombra; n.receiveShadow = true; if (n.material && n.material.userData && n.material.userData.depth) n.customDepthMaterial = n.material.userData.depth;
+      if (!o.teja && !Array.isArray(n.material) && /teja/.test(n.material.name) && sinPintar(n.geometry)) { n.material = tint(n.material, TEJA0[name] || '#486284'); return }
       if (o.teja || o.tela || o.vc || o.cristal) { const ms = mats(n).map(m => /teja/.test(m.name) && o.teja ? tint(m, o.teja) : /tela/.test(m.name) && o.tela ? tint(m, o.tela) : /k_vc/.test(m.name) && o.vc ? tint(m, o.vc) : /cristal/.test(m.name) && o.cristal ? tint(m, o.cristal) : m); n.material = Array.isArray(n.material) ? ms : ms[0] } });
     p.add(c); return c;
   }
@@ -500,7 +510,7 @@ function relieveLumen(g, obs, R0) {
         for (let f = 0; f < 7; f++) { const [fx, fz] = P(q + (R0() - .5) * L / n, 6.75 + R0() * .5); planta('flor' + (1 + (i + (f >> 2)) % 4), fx, .45, fz, 1.5 + R0() * .5) } } } }
   for (let i = 0; i < 88; i++) { const a = i / 88 * TAU, x = Math.cos(a) * 19.2, z = Math.sin(a) * 19.2; if (Math.abs(x) < 4.4 || Math.abs(z) < 4.4) continue; cajas.push(M(x, .09, z, .42, .22, 1.32, -a)) }
   const inst = (geo, mat, ms, sombra) => { const im = new T.InstancedMesh(geo, mat, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.instanceMatrix.needsUpdate = true; im.castShadow = sombra; im.receiveShadow = true; im.frustumCulled = false; g.add(im); return im };
-  const pm = new T.MeshStandardMaterial({ color: new T.Color('#d8ccb0').convertSRGBToLinear(), roughness: .85, metalness: 0 }); pm.userData.done = 1; pm.userData.lin = 1; detail(pm, 1.4, .22);
+  const pm = new T.MeshStandardMaterial({ color: new T.Color('#b3a07e').convertSRGBToLinear(), roughness: .85, metalness: 0 }); pm.userData.done = 1; pm.userData.lin = 1; detail(pm, 1.4, .6);
   const tm = new T.MeshStandardMaterial({ color: new T.Color('#4d7a34').convertSRGBToLinear(), roughness: .95, metalness: 0 }); tm.userData.done = 1; tm.userData.lin = 1;
   const im = inst(new T.BoxGeometry(1, 1, 1), pm, cajas, true), tc = new T.Color(); cajas.forEach((_, i) => im.setColorAt(i, tc.setScalar(.9 + R0() * .16)));
   inst(new T.BoxGeometry(1, 1, 1), tm, tierra, false);
@@ -553,7 +563,7 @@ function barrioLumen(g, obs, R0) {
     for (const l of Object.values(cel)) { const c = new T.Vector3(), v = new T.Vector3(); l.forEach(m => c.add(v.setFromMatrixPosition(m))); c.multiplyScalar(1 / l.length); let r = 0; l.forEach(m => r = Math.max(r, v.setFromMatrixPosition(m).distanceTo(c)));
       const g2 = KIT.envuelve(geo); g2.boundingSphere = new T.Sphere(c, r + geo.boundingSphere.radius * 1.6 + 1);
       const im = new T.InstancedMesh(g2, mat, l.length), tc = new T.Color(); l.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, tc.setScalar(.84 + (i * 7 % 11) * .028)) }); im.castShadow = sombra; im.receiveShadow = true; if (dep) im.customDepthMaterial = dep; if (lejos) { im.userData.cc = [c.x, c.z]; im.userData.far = lejos + r } g.add(im) } };
-  const pm = new T.MeshStandardMaterial({ color: new T.Color('#c9bb9c').convertSRGBToLinear(), roughness: .9, metalness: 0 }); pm.userData.done = 1; pm.userData.lin = 1; detail(pm, 1.4, .22); inst(new T.BoxGeometry(1, 1, 1), pm, cajas, false);
+  const pm = new T.MeshStandardMaterial({ color: new T.Color('#a8956f').convertSRGBToLinear(), roughness: .9, metalness: 0 }); pm.userData.done = 1; pm.userData.lin = 1; detail(pm, 1.4, .6); inst(new T.BoxGeometry(1, 1, 1), pm, cajas, false);
   for (const k in lote) { const [kit, n] = k.split('/'); for (const [ge, mat, rel] of KIT.parts(kit, n)) inst(ge, mat, lote[k].map(m => m.clone().multiply(rel)), /roble|pino/.test(n), mat.userData.depth, /^flor/.test(n) ? 34 : /^(arbusto|roca)/.test(n) ? 52 : 0) }
 }
 
@@ -579,14 +589,19 @@ function ciudadLumen(g, obs, R0, mp) {
   for (const [x, z] of [[-10, 14], [10, 14], [-14, -10], [14, -10], [-30, 4.6], [30, 4.6], [4.6, -30], [4.6, 30], [-50, 4.6], [50, 4.6], [4.6, 50], [-4.6, -62], [-30, -4.6], [30, -4.6], [-4.6, 30], [-4.6, -26]]) { KIT.put(g, 'ciudad', 'farol', x, z); luzAt(g, x, 3.7, z, '#ffcf7a', 2, .5) }
   KIT.put(g, 'ciudad', 'puesto1', -14, 9, .6); KIT.put(g, 'ciudad', 'puesto2', -22, -6, 1.2); KIT.put(g, 'ciudad', 'puesto3', 18, -12, -.8);
   for (const [x, z, r] of [[-14, 9, .6], [-22, -6, 1.2], [18, -12, -.8]]) obs.push({ x, z, r: 1.9 });
-  for (const [x, z] of [[-17, 17], [17, 17], [-17, -17], [17, -17]]) { KIT.put(g, 'ciudad', 'jardinera', x, z); KIT.put(g, 'natura', 'roble2', x, z, R0() * 6, { y: .7, s: .55 }); obs.push({ x, z, r: 1.7 }) }
+  const enM = {}, brote = (n, x, y, z, e) => (enM[n] = enM[n] || []).push(MX(x, y, z, e, e, e, R0() * 6));
+  const maceta = (x, z, e) => {   // macetero lleno: matas bajas al centro y tres vueltas de flores que se derraman hacia el borde
+    if (e < 1) brote(R0() < .5 ? 'arbusto1' : 'arbusto2', x, .5, z, .42); const c0 = R0() * 4 | 0;
+    for (const [n, r, y] of [[13, 1.12, .66], [10, .82, .7], [6, .5, .74]]) for (let k = 0; k < n; k++) { const a = k / n * TAU + R0() * .4, q = (r + (R0() - .5) * .16) * e; brote('flor' + (1 + (c0 + (k % 5 === 0 ? 2 : r > 1 ? 0 : 1)) % 4), x + Math.cos(a) * q, y * e - .02, z + Math.sin(a) * q, (1.25 + R0() * .5) * (r > 1 ? .9 : 1.1)) } };
+  for (const [x, z] of [[-17, 17], [17, 17], [-17, -17], [17, -17]]) { KIT.put(g, 'ciudad', 'jardinera', x, z); KIT.put(g, 'natura', 'roble2', x, z, R0() * 6, { y: .7, s: .55 }); maceta(x, z, 1); obs.push({ x, z, r: 1.7 }) }
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + TAU / 16, r = 9.2; KIT.put(g, 'ciudad', 'banco', Math.cos(a) * r, Math.sin(a) * r, a + Math.PI / 2) }
   // borde de la plaza con vida: maceteros con flores y faroles alternados (no en las cuatro avenidas)
   for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + TAU / 32, r = 18.2, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(x) < 5.5 || Math.abs(z) < 5.5) continue;
     if (Math.hypot(x + 14, z - 9) < 4 || Math.hypot(x + 22, z + 6) < 4 || Math.hypot(x - 18, z + 12) < 4 || [[-17, 17], [17, 17], [-17, -17], [17, -17]].some(([px, pz]) => Math.hypot(x - px, z - pz) < 4)) continue;
-    if (i % 2) { KIT.put(g, 'ciudad', 'jardinera', x, z, a, { s: .8 }); for (let k = 0; k < 5; k++) KIT.put(g, 'natura', 'flor' + (1 + (k + i) % 4), x + (R0() - .5) * 1.4, z + (R0() - .5) * 1.4, R0() * 6, { y: .55, s: 1.3, sombra: false }); obs.push({ x, z, r: 1.2 }) }
+    if (i % 2) { KIT.put(g, 'ciudad', 'jardinera', x, z, a, { s: .8 }); maceta(x, z, .8); obs.push({ x, z, r: 1.2 }) }
     else { KIT.put(g, 'ciudad', 'farol', x, z); luzAt(g, x, 3.7, z, '#ffcf7a', 2, .5); obs.push({ x, z, r: .4 }) } }
   for (const z of [-30, -42, 30, 42]) for (const s of [-1, 1]) KIT.put(g, 'ciudad', 'estandarte', s * 5.2, z, s > 0 ? 0 : Math.PI, { tela: s > 0 ? '#2f4f9a' : '#9a2f3a' });
+  for (const n in enM) for (const [geo, mat, rel] of KIT.parts('natura', n)) { const im = new T.InstancedMesh(geo, mat, enM[n].length); enM[n].forEach((m, i) => im.setMatrixAt(i, m.clone().multiply(rel))); im.castShadow = /arbusto/.test(n); im.receiveShadow = true; im.frustumCulled = false; g.add(im) }
   relieveLumen(g, obs, R0);
   KIT.put(g, 'ciudad', 'pozo', -42, 42); obs.push({ x: -42, z: 42, r: 1.4 });
   KIT.put(g, 'ciudad', 'carreta', 56, 10, .3); obs.push({ x: 56, z: 10, r: 1.6 });

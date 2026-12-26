@@ -412,10 +412,10 @@ function floresMat(pm) {
 }
 function pastoGeo() {
   if (PASTO_GEO) return PASTO_GEO;
-  const P = [], C = [], N = [], I = [], B = 7; let sd = 3;   /* 2026-12-16: alfombra pareja de briznas cortas del color del suelo, sin mechones */ const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const P = [], C = [], N = [], I = [], B = GFX.movil ? 7 : 11; let sd = 3;   /* 2026-12-16: alfombra pareja de briznas cortas del color del suelo, sin mechones */ const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let b = 0; b < B; b++) {
-    const a = rnd() * 6.283, r = .12 + rnd() * .75, x0 = Math.cos(a) * r, z0 = Math.sin(a) * r, h = .6 + rnd() * .55, w = .085 + rnd() * .05, fa = rnd() * 6.283, lean = .15 + rnd() * .35;
-    const dx = Math.cos(fa), dz = Math.sin(fa), px = -dz, pz = dx, base = P.length / 3, segs = 2;
+    const a = rnd() * 6.283, r = .12 + rnd() * .75, x0 = Math.cos(a) * r, z0 = Math.sin(a) * r, h = .6 + rnd() * .55, w = (.085 + rnd() * .05) * (GFX.movil ? 1 : .62), fa = rnd() * 6.283, lean = (.15 + rnd() * .35) * (GFX.movil ? 1 : 1.5);
+    const dx = Math.cos(fa), dz = Math.sin(fa), px = -dz, pz = dx, base = P.length / 3, segs = GFX.movil ? 2 : 3;
     for (let k = 0; k <= segs; k++) { const t = k / segs, y = h * t, off = lean * t * t * h, ww = w * (1 - t * .92);
       const cx = x0 + dx * off, cz = z0 + dz * off;
       P.push(cx - px * ww, y, cz - pz * ww, cx + px * ww, y, cz + pz * ww);
@@ -577,6 +577,21 @@ const RELIEVE = (() => {
   return { adoquin, grano };
 })();
 
+// Copas y arbustos: la bola lisa se rompe en racimos de hojas (claros y huecos oscuros) con la misma textura de grano. Barato: tres lecturas.
+function COPA(m) {
+  if (!m || m.userData.cp) return m; m.userData.cp = 1; const U = { tGrano: { value: RELIEVE.grano() } }, prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
+  m.onBeforeCompile = (sh, r) => { prev && prev.call(m, sh, r); if (!/vViewPosition/.test(sh.fragmentShader)) return; Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'varying vec3 vCO; varying vec3 vCN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCO = position; vCN = normal;');
+    sh.fragmentShader = 'varying vec3 vCO; varying vec3 vCN; uniform sampler2D tGrano; float cpH;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  { vec3 b = pow(abs(normalize(vCN)), vec3(4.)); b /= b.x + b.y + b.z; vec3 q = vCO * .95;
+    float h = texture2D(tGrano, q.zy).a * b.x + texture2D(tGrano, q.xz).a * b.y + texture2D(tGrano, q.xy).a * b.z; cpH = smoothstep(.30, .72, h);
+    float cl = dot(diffuseColor.rgb, vec3(.21, .72, .07)); diffuseColor.rgb *= mix(2.5, 1., smoothstep(.03, .2, cl));   /* los verdes muy oscuros no caen a negro */
+    diffuseColor.rgb *= mix(vec3(.46, .54, .50), vec3(1.42, 1.30, .92), cpH) * mix(.7, 1.12, smoothstep(-.7, .8, normalize(vCN).y)); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); vec2 gh = clamp(vec2(dFdx(cpH), dFdy(cpH)), -.4, .4) * .16 * clamp(1.5 - length(vViewPosition) * .03, 0., 1.); vec3 n2 = abs(dt) * normal - sign(dt) * (gh.x * r1 + gh.y * r2); if (dot(n2, n2) > 0.) normal = normalize(n2); }`) };
+  m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|cp2'; if (m.extensions) m.extensions.derivatives = true; m.needsUpdate = true; return m;
+}
+
 // Grano de piedra en coordenadas de mundo (triplanar) para las piezas de Blender (k_vc). En la madera (color saturado) se suaviza.
 function PIEDRA(m) {
   if (!m || m.userData.pd) return m; m.userData.pd = 1;
@@ -608,14 +623,19 @@ function PIEDRA(m) {
     #else
       pgK = 1.;
     #endif
-    diffuseColor.rgb *= mix(1., .72 + .5 * pgH, .55 * pgK); }`);
+    diffuseColor.rgb *= mix(1., .72 + .5 * pgH, .55 * pgK);
+    /* el paso del tiempo: manchas grandes, humedad que chorrea por los muros y piedra clara con cuerpo en vez de blanco */
+    float tA = texture2D(tGrano, vPW.xz * .043 + vPW.y * .021).a, tB = texture2D(tGrano, vec2(vPW.x + vPW.z, vPW.y * .16) * .21).a, mu = 1. - abs(nW.y);
+    float ma = mix(tA, tA * .45 + tB * .55, mu); diffuseColor.rgb *= mix(vec3(.66, .62, .60), vec3(1.07, 1.05, 1.0), smoothstep(.22, .78, ma));
+    diffuseColor.rgb *= mix(1., .80, smoothstep(.1, -.7, nW.y));
+    float lu = dot(diffuseColor.rgb, vec3(.3, .59, .11)); diffuseColor.rgb *= mix(vec3(1.), vec3(.80, .76, .68), smoothstep(.34, .80, lu)); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, 1.10); }`);
     if (/roughnessFactor/.test(f)) f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor * (1.06 - (pgH - .5) * .4), .3, 1.);');
     f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   { vec3 nW = normalize((vec4(normal, 0.) * viewMatrix).xyz); nW = normalize(nW + pgP * 1.6 * pgK * clamp(1.4 - length(vViewPosition) * .012, .35, 1.));
     normal = normalize((viewMatrix * vec4(nW, 0.)).xyz); }`);
     sh.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|pd';
+  m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '|pd2';
   if (m.extensions) m.extensions.derivatives = true;
   m.needsUpdate = true; return m;
 }
